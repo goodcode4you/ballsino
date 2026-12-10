@@ -131,8 +131,8 @@ func dig_line(a: Vector2, b: Vector2) -> int:
 	return removed
 
 
-func dig_circle(p: Vector2) -> int:
-	var r := brush_radius / CELL
+func dig_circle(p: Vector2, radius := -1.0) -> int:
+	var r := (brush_radius if radius < 0.0 else radius) / CELL
 	var cx := p.x / CELL
 	var cy := p.y / CELL
 	var removed := 0

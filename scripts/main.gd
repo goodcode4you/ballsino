@@ -32,6 +32,8 @@ var _stones: Array = []
 var _lasers: Array = []
 var _bees: Array = []
 var _spikes: Array = []
+var _thorns: Array = []
+const PORTAL_COLORS := [Color(0.65, 0.35, 1.0), Color(0.2, 0.75, 1.0), Color(1.0, 0.55, 0.15)]
 var _crumbs: CPUParticles2D
 var _crumb_timer := 0.0
 var _dig_sound_cd := 0.0
@@ -127,13 +129,15 @@ func _load_level(index: int) -> void:
 		holes.append([Vector2(g["pos"]), float(g["r"]) + 5.0])
 	for sp in data.get("springs", []):
 		holes.append([Vector2(sp["pos"]) + Vector2.UP.rotated(deg_to_rad(sp.get("angle", 0.0))) * 20.0, 62.0])
+	for be in data.get("bees", []):
+		holes.append([Vector2(be["pos"]), 32.0])
 	for bo in data.get("boulders", []):
 		holes.append([Vector2(bo["pos"]), float(bo["r"]) + 4.0])
 	for sk in data.get("spikes", []):
 		holes.append([Vector2(sk["pos"]), float(sk["r"]) + 8.0])
 	for po in data.get("portals", []):
 		holes.append([Vector2(po["a"]), 44.0])
-		holes.append([Vector2(po["b"]), 44.0])
+		holes.append([Vector2(po["b"]), 60.0])
 	knete = KneteScript.new()
 	level_root.add_child(knete)
 	knete.setup(FIELD, data["dough"], _stones, data["dough_color"], holes)
@@ -141,8 +145,17 @@ func _load_level(index: int) -> void:
 	_add_walls_and_stones()
 	for sp in data.get("springs", []):
 		_add_spring(Vector2(sp["pos"]), sp.get("angle", 0.0), sp.get("power", 1250.0))
+	var pi := 0
 	for po in data.get("portals", []):
-		_add_portal(Vector2(po["a"]), Vector2(po["b"]))
+		_add_portal(Vector2(po["a"]), Vector2(po["b"]), PORTAL_COLORS[pi % PORTAL_COLORS.size()])
+		pi += 1
+	_thorns.clear()
+	for th in data.get("thorns", []):
+		var tn := Thorns.new()
+		tn.a = Vector2(th["a"])
+		tn.b = Vector2(th["b"])
+		level_root.add_child(tn)
+		_thorns.append(tn)
 	_lasers.clear()
 	_bees.clear()
 	_spikes.clear()
@@ -157,7 +170,6 @@ func _load_level(index: int) -> void:
 		var sp := SpikeBall.new()
 		sp.position = sk["pos"]
 		sp.radius = sk["r"]
-		sp.freeze = sk.get("fixed", false)
 		level_root.add_child(sp)
 		_spikes.append(sp)
 
@@ -195,10 +207,8 @@ func _load_level(index: int) -> void:
 		_lasers.append(l)
 	for be in data.get("bees", []):
 		var bee := Bee.new()
-		bee.home = Vector2(be["pos"])
-		bee.position = bee.home
-		bee.sight = be.get("sight", 230.0)
-		bee.speed = be.get("speed", 95.0)
+		bee.position = Vector2(be["pos"])
+		bee.speed = be.get("speed", 85.0)
 		bee.main = self
 		level_root.add_child(bee)
 		_bees.append(bee)
@@ -361,7 +371,11 @@ func _check_touches() -> void:
 			if hero.global_position.distance_to(g.global_position) <= hero.radius + g.radius + 3.0:
 				_on_touched(g)
 	# Gefahren: Laser und Bienen
-	var hr: float = hero.radius * hero.squeeze
+	var hr: float = hero.radius
+	for tn in _thorns:
+		if Geometry2D.get_closest_point_to_segment(hero.global_position, tn.a, tn.b).distance_to(hero.global_position) < hr + 9.0:
+			_zap_hero()
+			return
 	for l in _lasers:
 		if l.is_on() and Geometry2D.get_closest_point_to_segment(hero.global_position, l.a, l.end).distance_to(hero.global_position) < hr * 0.9 + 3.0:
 			_zap_hero()
@@ -371,7 +385,7 @@ func _check_touches() -> void:
 			_zap_hero()
 			return
 	for bee in _bees:
-		if bee.global_position.distance_to(hero.global_position) < hr + 20.0:
+		if is_instance_valid(bee) and bee.global_position.distance_to(hero.global_position) < hr + Bee.RADIUS + 3.0:
 			bee.got_you = true
 			_zap_hero()
 			return
@@ -661,9 +675,13 @@ func _show_win() -> void:
 	tw.tween_property(_win_title, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
-# --- Trampolin -------------------------------------------------------------
+# --- Trampolin (im Boden eingelassen) ----------------------------------------
+
+const PAD_POLY := [Vector2(-64, 2), Vector2(-46, -9), Vector2(46, -9), Vector2(64, 2)]
+
 
 class SpringPad extends Node2D:
+	const POLY := [Vector2(-64, 2), Vector2(-46, -9), Vector2(46, -9), Vector2(64, 2)]
 	var squash := 0.0
 
 	func _process(delta: float) -> void:
@@ -672,20 +690,28 @@ class SpringPad extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
-		var bounce := sin(squash * PI * 3.0) * squash
-		var top := -26.0 + 10.0 * bounce
-		# Sockel
-		draw_rect(Rect2(-52, 0, 104, 16), Color(0.36, 0.32, 0.45))
-		draw_rect(Rect2(-52, 0, 104, 4), Color(0.5, 0.46, 0.6))
-		# Feder als Zickzack
-		var pts := PackedVector2Array()
-		for i in 9:
-			var y := lerpf(0.0, top + 6.0, i / 8.0)
-			pts.append(Vector2(-30 if i % 2 == 0 else 30, y))
-		draw_polyline(pts, Color(0.75, 0.75, 0.8), 5.0, true)
-		# Sprungflaeche
-		draw_rect(Rect2(-48, top - 4, 96, 12), Color(1.0, 0.45, 0.25))
-		draw_rect(Rect2(-48, top - 4, 96, 4), Color(1.0, 0.75, 0.45))
+		var up := sin(squash * PI) * 26.0 # Sprungflaeche federt kurz hoch
+		if up > 1.0:
+			var pts := PackedVector2Array()
+			for i in 7:
+				pts.append(Vector2(-26 if i % 2 == 0 else 26, lerpf(-4.0, -9.0 - up, i / 6.0)))
+			draw_polyline(pts, Color(0.8, 0.8, 0.85), 5.0, true)
+		# flacher Rahmen, buendig mit dem Boden
+		draw_colored_polygon(PackedVector2Array(POLY), Color(0.36, 0.32, 0.45))
+		draw_rect(Rect2(-46, -11 - up, 92, 9), Color(1.0, 0.45, 0.25))
+		draw_rect(Rect2(-46, -11 - up, 92, 3), Color(1.0, 0.78, 0.5))
+		for x in [-30, 0, 30]:
+			draw_circle(Vector2(x, -7 - up), 2.5, Color(1.0, 0.85, 0.6))
+
+
+func _add_flat_base(pos: Vector2, rot: float) -> void:
+	var body := StaticBody2D.new()
+	body.position = pos
+	body.rotation = rot
+	var cp := CollisionPolygon2D.new()
+	cp.polygon = PackedVector2Array(PAD_POLY)
+	body.add_child(cp)
+	level_root.add_child(body)
 
 
 func _add_spring(pos: Vector2, angle_deg: float, power: float) -> void:
@@ -695,16 +721,7 @@ func _add_spring(pos: Vector2, angle_deg: float, power: float) -> void:
 	pad.position = pos
 	pad.rotation = rot
 	level_root.add_child(pad)
-	var body := StaticBody2D.new()
-	body.position = pos
-	body.rotation = rot
-	var cs := CollisionShape2D.new()
-	var rs := RectangleShape2D.new()
-	rs.size = Vector2(104, 16)
-	cs.shape = rs
-	cs.position = Vector2(0, 8)
-	body.add_child(cs)
-	level_root.add_child(body)
+	_add_flat_base(pos, rot)
 	var area := Area2D.new()
 	area.position = pos
 	area.rotation = rot
@@ -712,9 +729,9 @@ func _add_spring(pos: Vector2, angle_deg: float, power: float) -> void:
 	area.collision_mask = 2
 	var acs := CollisionShape2D.new()
 	var ars := RectangleShape2D.new()
-	ars.size = Vector2(96, 30)
+	ars.size = Vector2(88, 26)
 	acs.shape = ars
-	acs.position = Vector2(0, -12)
+	acs.position = Vector2(0, -20)
 	area.add_child(acs)
 	level_root.add_child(area)
 	area.body_entered.connect(func(b: Node) -> void:
@@ -728,10 +745,11 @@ func _add_spring(pos: Vector2, angle_deg: float, power: float) -> void:
 			_buzz(25))
 
 
-# --- Portal ----------------------------------------------------------------
+# --- Portal (nur eine Richtung: hinein beim Strudel, heraus beim Ring) -------
 
 class PortalFx extends Node2D:
-	var col := Color(0.6, 0.35, 1.0)
+	var col := Color(0.65, 0.35, 1.0)
+	var is_exit := false
 	var t := 0.0
 	var flash := 0.0
 
@@ -741,61 +759,74 @@ class PortalFx extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		draw_circle(Vector2.ZERO, 34.0, Color(col.r * 0.3, col.g * 0.3, col.b * 0.4, 0.85))
-		for i in 3:
-			var r := 34.0 - i * 9.0
-			var a0 := t * (2.5 + i) * (1.0 if i % 2 == 0 else -1.0)
-			draw_arc(Vector2.ZERO, r, a0, a0 + PI * 1.3, 24, col.lightened(0.2 * i), 4.0, true)
+		draw_circle(Vector2.ZERO, 36.0, Color(col.r * 0.25, col.g * 0.25, col.b * 0.35, 0.9))
+		draw_arc(Vector2.ZERO, 36.0, 0.0, TAU, 40, col, 4.0, true)
+		for i in 6:
+			# Punkte: beim Eingang nach innen gesogen, beim Ausgang nach aussen
+			var ph := fmod(t * 0.8 + i / 6.0, 1.0)
+			var rr := 34.0 * ((1.0 - ph) if not is_exit else ph)
+			var ang := i * TAU / 6.0 + (t * 2.0 if not is_exit else -t)
+			draw_circle(Vector2(cos(ang), sin(ang)) * rr, 4.0, Color(col.lightened(0.5), 1.0 - ph * 0.6))
+		if not is_exit:
+			for i in 2:
+				var a0 := t * 3.0 + i * PI
+				draw_arc(Vector2.ZERO, 22.0, a0, a0 + 2.2, 16, col.lightened(0.3), 3.0, true)
+		else:
+			# Pfeil nach unten: hier kommst du heraus
+			draw_colored_polygon(PackedVector2Array([Vector2(-9, -6), Vector2(9, -6), Vector2(0, 8)]), Color(1, 1, 1, 0.85))
 		if flash > 0.0:
-			draw_circle(Vector2.ZERO, 34.0 + 20.0 * (1.0 - flash), Color(1, 1, 1, flash * 0.5))
+			draw_circle(Vector2.ZERO, 36.0 + 20.0 * (1.0 - flash), Color(1, 1, 1, flash * 0.5))
 
 
-func _add_portal(a: Vector2, b: Vector2) -> void:
+func _add_portal(a: Vector2, b: Vector2, col: Color) -> void:
 	var fx_a := PortalFx.new()
 	fx_a.position = a
+	fx_a.col = col
 	level_root.add_child(fx_a)
 	var fx_b := PortalFx.new()
 	fx_b.position = b
-	fx_b.col = Color(0.25, 0.75, 1.0)
+	fx_b.col = col
+	fx_b.is_exit = true
 	level_root.add_child(fx_b)
-	for pair in [[a, b, fx_a, fx_b], [b, a, fx_b, fx_a]]:
-		var area := Area2D.new()
-		area.position = pair[0]
-		area.collision_layer = 0
-		area.collision_mask = 2
-		var cs := CollisionShape2D.new()
-		var cc := CircleShape2D.new()
-		cc.radius = 22.0
-		cs.shape = cc
-		area.add_child(cs)
-		level_root.add_child(area)
-		var target: Vector2 = pair[1]
-		var fx_in: PortalFx = pair[2]
-		var fx_out: PortalFx = pair[3]
-		area.body_entered.connect(func(body: Node) -> void:
-			if not body.has_method("teleport") or body.eaten:
-				return
-			var now := Time.get_ticks_msec() / 1000.0
-			if now < body.portal_ready_at:
-				return
-			body.portal_ready_at = now + 0.8
-			body.teleport(target)
-			fx_in.flash = 1.0
-			fx_out.flash = 1.0
-			_play(SND_PLOP, 0.0, 1.4)
-			_buzz(20))
+	var area := Area2D.new()
+	area.position = a
+	area.collision_layer = 0
+	area.collision_mask = 2
+	var cs := CollisionShape2D.new()
+	var cc := CircleShape2D.new()
+	cc.radius = 22.0
+	cs.shape = cc
+	area.add_child(cs)
+	level_root.add_child(area)
+	area.body_entered.connect(func(body: Node) -> void:
+		if not body.has_method("teleport") or body.eaten:
+			return
+		var now := Time.get_ticks_msec() / 1000.0
+		if now < body.portal_ready_at:
+			return
+		body.portal_ready_at = now + 0.8
+		# Am Ausgang Platz schaffen, damit die Kugel nicht im Sand steckt
+		knete.dig_circle(b, body.radius + 14.0)
+		fx_a.flash = 1.0
+		fx_b.flash = 1.0
+		_play(SND_PLOP, 0.0, 1.4)
+		_buzz(20)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		if is_instance_valid(body) and not body.eaten:
+			body.teleport(b))
 
 
 # --- Laser -----------------------------------------------------------------
 
 class LaserBeam extends Node2D:
-	var a := Vector2.ZERO
-	var b := Vector2.ZERO
+	var a := Vector2.ZERO # Kanone
+	var b := Vector2.ZERO # Halter am Ende
 	var end := Vector2.ZERO # wo der Strahl endet (Steine und Felsen blockieren)
-	var _ray := PhysicsRayQueryParameters2D.new()
 	var on_time := 0.0 # 0 = immer an
 	var off_time := 0.0
 	var t := 0.0
+	var _ray := PhysicsRayQueryParameters2D.new()
 
 	func is_on() -> bool:
 		if on_time <= 0.0 or off_time <= 0.0:
@@ -807,94 +838,140 @@ class LaserBeam extends Node2D:
 		queue_redraw()
 
 	func _physics_process(_delta: float) -> void:
-		_ray.from = a
+		var dir := (b - a).normalized()
+		_ray.from = a + dir * 20.0
 		_ray.to = b
 		_ray.collision_mask = 4
 		var hit := get_world_2d().direct_space_state.intersect_ray(_ray)
 		end = hit["position"] if hit else b
 
 	func _draw() -> void:
+		var dir := (b - a).normalized()
+		var muzzle := a + dir * 20.0
 		var cycle := on_time + off_time
 		var warn := false
 		if on_time > 0.0 and off_time > 0.0:
-			var ph := fmod(t, cycle)
-			warn = ph > cycle - 0.5 # kurz vor dem Einschalten blinkt er
+			warn = fmod(t, cycle) > cycle - 0.5 # kurz vor dem Einschalten blinkt er
 		if is_on():
 			var flick := 0.85 + 0.15 * sin(t * 40.0)
-			draw_line(a, end, Color(1.0, 0.1, 0.2, 0.25 * flick), 22.0)
-			draw_line(a, end, Color(1.0, 0.15, 0.25, 0.8 * flick), 9.0)
-			draw_line(a, end, Color(1.0, 0.85, 0.9, flick), 3.0)
+			draw_line(muzzle, end, Color(1.0, 0.1, 0.2, 0.25 * flick), 22.0)
+			draw_line(muzzle, end, Color(1.0, 0.15, 0.25, 0.8 * flick), 9.0)
+			draw_line(muzzle, end, Color(1.0, 0.85, 0.9, flick), 3.0)
 			if end.distance_to(b) > 2.0:
 				draw_circle(end, 9.0 + 2.0 * sin(t * 30.0), Color(1.0, 0.7, 0.75, 0.8))
 		else:
-			var alpha := 0.5 if warn and fmod(t * 8.0, 1.0) < 0.5 else 0.18
-			draw_dashed_line(a, end, Color(1.0, 0.2, 0.3, alpha), 3.0, 10.0)
-		var dir := (b - a).normalized()
-		for p in [a, b]:
-			var tr := Transform2D(dir.angle(), p)
-			draw_set_transform_matrix(tr)
-			draw_rect(Rect2(-12, -12, 24, 24), Color(0.3, 0.3, 0.38))
-			draw_rect(Rect2(-12, -12, 24, 6), Color(0.48, 0.48, 0.58))
-			draw_circle(Vector2.ZERO, 5.0, Color(1.0, 0.25, 0.3) if is_on() else Color(0.4, 0.15, 0.2))
+			var alpha := 0.55 if warn and fmod(t * 8.0, 1.0) < 0.5 else 0.2
+			draw_dashed_line(muzzle, b, Color(1.0, 0.2, 0.3, alpha), 3.0, 10.0)
+		# Pfeile zeigen die Richtung des Strahls
+		var blen := muzzle.distance_to(end if is_on() else b)
+		var nrm := dir.orthogonal()
+		var off := fmod(t * 140.0, 60.0)
+		var d := off
+		while d < blen - 8.0:
+			var p := muzzle + dir * d
+			var ca := Color(1, 1, 1, 0.75) if is_on() else Color(1.0, 0.4, 0.5, 0.35)
+			draw_polyline(PackedVector2Array([p - dir * 6.0 + nrm * 6.0, p, p - dir * 6.0 - nrm * 6.0]), ca, 2.5)
+			d += 60.0
+		# Kanone: grosses Gehaeuse mit Linse in Strahlrichtung
+		draw_set_transform_matrix(Transform2D(dir.angle(), a))
+		draw_rect(Rect2(-16, -17, 30, 34), Color(0.28, 0.28, 0.36))
+		draw_rect(Rect2(-16, -17, 30, 7), Color(0.48, 0.48, 0.58))
+		draw_rect(Rect2(10, -9, 12, 18), Color(0.22, 0.22, 0.3))
+		draw_circle(Vector2(20, 0), 6.0, Color(1.0, 0.25, 0.3) if is_on() else Color(0.45, 0.15, 0.2))
+		# Halter am Ende: nur eine kleine Platte
+		draw_set_transform_matrix(Transform2D(dir.angle(), b))
+		draw_rect(Rect2(-2, -10, 8, 20), Color(0.35, 0.35, 0.43))
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-# --- Biene -----------------------------------------------------------------
+# --- Dornen (fest, beruehren = verloren) --------------------------------------
 
-class Bee extends Node2D:
-	var home := Vector2.ZERO
-	var sight := 230.0
-	var speed := 95.0
-	var leash := 320.0
+class Thorns extends Node2D:
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+
+	func _draw() -> void:
+		# Dornen zeigen nach links von a nach b (von a nach b am Boden = nach oben)
+		var dir := (b - a).normalized()
+		var up := dir.orthogonal()
+		var blen := a.distance_to(b)
+		var n := maxi(1, int(blen / 22.0))
+		var step := blen / n
+		draw_line(a, b, Color(0.3, 0.2, 0.25), 6.0)
+		for i in n:
+			var p0 := a + dir * (i * step)
+			var p1 := p0 + dir * step
+			var tip := p0 + dir * (step * 0.5) + up * 20.0
+			draw_colored_polygon(PackedVector2Array([p0, tip, p1]), Color(0.62, 0.62, 0.7))
+			draw_polyline(PackedVector2Array([p0, tip, p1]), Color(0.3, 0.3, 0.38), 2.0, true)
+			draw_line(p0 + dir * (step * 0.5) + up * 4.0, tip - up * 3.0, Color(0.85, 0.85, 0.92), 2.0)
+
+
+# --- Biene: fliegt immer zur gruenen Kugel, wird aber vom Sand aufgehalten ---
+
+class Bee extends RigidBody2D:
+	const RADIUS := 18.0
+	var speed := 85.0
 	var main: Node
-	var got_you := false
+	var fx: BeeFx
+
+	func _ready() -> void:
+		gravity_scale = 0.0
+		lock_rotation = true
+		can_sleep = false
+		collision_layer = 2
+		collision_mask = 1 | 2 | 4
+		linear_damp = 0.0
+		var mat := PhysicsMaterial.new()
+		mat.friction = 0.2
+		mat.bounce = 0.3
+		physics_material_override = mat
+		var cs := CollisionShape2D.new()
+		var c := CircleShape2D.new()
+		c.radius = RADIUS
+		cs.shape = c
+		add_child(cs)
+		fx = BeeFx.new()
+		fx.scale = Vector2(1.4, 1.4)
+		add_child(fx)
+
+	func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+		var want := Vector2.ZERO
+		var h = main.hero
+		if not main.level_done and h != null and is_instance_valid(h) and not h.eaten:
+			want = (h.global_position - global_position).normalized() * speed
+		state.linear_velocity = state.linear_velocity.lerp(want, 0.05)
+		fx.vel = state.linear_velocity
+		fx.hunting = want != Vector2.ZERO
+
+
+class BeeFx extends Node2D:
+	var vel := Vector2.ZERO
+	var hunting := false
 	var _t := randf() * TAU
-	var _vel := Vector2.ZERO
-	var _hunting := false
 
 	func _process(delta: float) -> void:
 		_t += delta
-		var target := home + Vector2(cos(_t * 0.9) * 70.0, sin(_t * 1.7) * 18.0)
-		_hunting = false
-		var h = main.hero
-		if not main.level_done and h != null and is_instance_valid(h) and not h.eaten:
-			var hp: Vector2 = h.global_position
-			if hp.distance_to(position) < sight and hp.distance_to(home) < leash:
-				target = hp
-				_hunting = true
-		var want := (target - position).limit_length(speed * (1.0 if _hunting else 0.8))
-		if main.level_done and not got_you:
-			want = Vector2.ZERO
-		_vel = _vel.lerp(want, 0.06)
-		position += _vel * delta + Vector2(0, sin(_t * 9.0) * 0.4)
+		position.y = sin(_t * 9.0) * 1.5
 		queue_redraw()
 
-	func _ready() -> void:
-		scale = Vector2(1.5, 1.5)
-
 	func _draw() -> void:
-		var face := -1.0 if _vel.x < -5.0 else 1.0
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(face, 1.0))
-		# Fluegel (flattern)
+		var face := -1.0 if vel.x < -5.0 else 1.0
 		var flap := absf(sin(_t * 30.0))
 		draw_set_transform(Vector2(-2 * face, -12), 0.0, Vector2(face, 0.4 + 0.6 * flap))
 		draw_circle(Vector2(-6, -8), 11.0, Color(0.85, 0.95, 1.0, 0.75))
 		draw_circle(Vector2(6, -8), 9.0, Color(0.85, 0.95, 1.0, 0.75))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(face, 1.0))
-		# Koerper mit Streifen
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(face * 1.35, 1.0))
-		draw_circle(Vector2.ZERO, 14.0, Color(1.0, 0.8, 0.1))
+		draw_circle(Vector2.ZERO, 12.0, Color(1.0, 0.8, 0.1))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(face, 1.0))
-		draw_rect(Rect2(-8, -13, 6, 26), Color(0.15, 0.1, 0.1))
-		draw_rect(Rect2(2, -13, 5, 26), Color(0.15, 0.1, 0.1))
-		draw_colored_polygon(PackedVector2Array([Vector2(-18, -3), Vector2(-27, 0), Vector2(-18, 3)]), Color(0.15, 0.1, 0.1))
-		# Auge, boese wenn sie jagt
-		draw_circle(Vector2(12, -3), 4.5, Color.WHITE)
-		draw_circle(Vector2(13.5, -3), 2.3, Color.BLACK)
-		if _hunting:
-			draw_line(Vector2(7, -10), Vector2(16, -7), Color(0.15, 0.1, 0.1), 2.5)
+		draw_rect(Rect2(-7, -11, 5, 22), Color(0.15, 0.1, 0.1))
+		draw_rect(Rect2(2, -11, 4, 22), Color(0.15, 0.1, 0.1))
+		draw_colored_polygon(PackedVector2Array([Vector2(-16, -3), Vector2(-24, 0), Vector2(-16, 3)]), Color(0.15, 0.1, 0.1))
+		draw_circle(Vector2(10, -3), 4.0, Color.WHITE)
+		draw_circle(Vector2(11.5, -3), 2.0, Color.BLACK)
+		if hunting:
+			draw_line(Vector2(6, -9), Vector2(14, -6), Color(0.15, 0.1, 0.1), 2.5)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
-
 
 # --- Ventilator ------------------------------------------------------------
 
@@ -922,15 +999,15 @@ class FanFx extends Node2D:
 		for st in streaks:
 			var a: float = 1.0 - st.y / length
 			draw_line(Vector2(st.x, -st.y - 20), Vector2(st.x, -st.y - 48), Color(1, 1, 1, 0.45 * a), 3.0)
-		# Gehaeuse
-		draw_rect(Rect2(-56, -10, 112, 26), Color(0.3, 0.45, 0.6))
-		draw_rect(Rect2(-56, -10, 112, 6), Color(0.5, 0.7, 0.85))
-		# Fluegel von der Seite: drehen sich
+		# flaches Gitter, buendig mit dem Boden
+		draw_colored_polygon(PackedVector2Array([Vector2(-64, 2), Vector2(-46, -9), Vector2(46, -9), Vector2(64, 2)]), Color(0.3, 0.45, 0.6))
+		# Fluegel drehen sich (von der Seite gesehen)
 		for i in 3:
 			var ph := t * 18.0 + i * TAU / 3.0
-			var w := 44.0 * cos(ph)
-			draw_line(Vector2(0, -2), Vector2(w, -2), Color(0.9, 0.95, 1.0, 0.9), 7.0)
-		draw_circle(Vector2(0, -2), 6.0, Color(0.25, 0.3, 0.4))
+			draw_line(Vector2(0, -5), Vector2(40.0 * cos(ph), -5), Color(0.9, 0.95, 1.0, 0.9), 5.0)
+		for x in [-36, -18, 0, 18, 36]:
+			draw_line(Vector2(x, -9), Vector2(x, 1), Color(0.2, 0.3, 0.42), 2.0)
+		draw_line(Vector2(-46, -9), Vector2(46, -9), Color(0.55, 0.75, 0.9), 3.0)
 
 
 func _add_fan(pos: Vector2, angle_deg: float, length: float, strength: float) -> void:
@@ -940,16 +1017,7 @@ func _add_fan(pos: Vector2, angle_deg: float, length: float, strength: float) ->
 	fx.rotation = rot
 	fx.length = length
 	level_root.add_child(fx)
-	var body := StaticBody2D.new()
-	body.position = pos
-	body.rotation = rot
-	var bcs := CollisionShape2D.new()
-	var brs := RectangleShape2D.new()
-	brs.size = Vector2(112, 26)
-	bcs.shape = brs
-	bcs.position = Vector2(0, 3)
-	body.add_child(bcs)
-	level_root.add_child(body)
+	_add_flat_base(pos, rot)
 	var area := Area2D.new()
 	area.position = pos
 	area.rotation = rot

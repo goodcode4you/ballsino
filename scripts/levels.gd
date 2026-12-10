@@ -15,12 +15,13 @@ extends RefCounted
 ## stones: Polygone aus festem Stein (nicht wegwischbar)
 ## Optional:
 ## springs: Trampoline {pos, angle (Grad, 0 = nach oben), power}
-## portals: Portalpaare {a, b}, Kugeln springen von a nach b und zurueck
+## portals: Portale {a, b}, nur in eine Richtung: hinein bei a, heraus bei b
 ## lasers:  {a, b, on, off, phase}, on/off in Sekunden (0 = immer an); beruehren = verloren
 ## bees:    {pos, sight, speed}, jagen die gruene Kugel in der Naehe; beruehren = verloren
 ## fans:     Ventilatoren {pos, angle, length, strength}, blasen Kugeln weg
 ## boulders: Felsbrocken {pos, r}, rollen und schieben sich, blockieren Laser
-## spikes:   Stachelkugeln {pos, r, fixed}, fixed = dreht sich an Ort; beruehren = verloren
+## spikes:   Stachelkugeln {pos, r}, rollen wie die Kugeln; beruehren = verloren
+## thorns:   feste Dornen {a, b}, Spitzen zeigen links von a nach b (a links, b rechts = nach oben)
 
 const FULL := [Rect2(20, 300, 680, 940)]
 
@@ -532,37 +533,39 @@ const ALL := [
 			{"pos": Vector2(520, 1180), "r": 54.0},
 		],
 	},
-	# 31 Schleimig
+	# 31 Erst durch die Enge
 	{
-		"hint": "Quetsch dich durch die Lücke!",
+		"hint": "Erst durch die Enge, dann fressen!",
 		"dough_color": Color(0.8, 1.0, 0.8),
 		"dough": FULL,
 		"stones": [
-			[Vector2(20, 560), Vector2(342, 560), Vector2(342, 600), Vector2(20, 600)],
-			[Vector2(378, 560), Vector2(700, 560), Vector2(700, 600), Vector2(378, 600)],
+			[Vector2(20, 560), Vector2(334, 560), Vector2(334, 600), Vector2(20, 600)],
+			[Vector2(386, 560), Vector2(700, 560), Vector2(700, 600), Vector2(386, 600)],
 		],
 		"hero": {"pos": Vector2(360, 270), "r": 24.0},
 		"greens": [
-			{"pos": Vector2(150, 760), "r": 14.0},
-			{"pos": Vector2(560, 900), "r": 18.0},
-			{"pos": Vector2(300, 1150), "r": 26.0},
+			{"pos": Vector2(240, 470), "r": 16.0},
+			{"pos": Vector2(150, 800), "r": 18.0},
+			{"pos": Vector2(560, 950), "r": 22.0},
+			{"pos": Vector2(300, 1180), "r": 28.0},
 		],
 	},
-	# 32 Noch enger
+	# 32 Zwei Engen
 	{
-		"hint": "Erst fressen, dann durchquetschen!",
+		"hint": "Nicht zu dick werden vor der Enge!",
 		"dough_color": Color(0.95, 0.85, 1.0),
 		"dough": FULL,
 		"stones": [
 			[Vector2(20, 500), Vector2(160, 500), Vector2(160, 540), Vector2(20, 540)],
-			[Vector2(196, 500), Vector2(700, 500), Vector2(700, 540), Vector2(196, 540)],
+			[Vector2(212, 500), Vector2(700, 500), Vector2(700, 540), Vector2(212, 540)],
 			[Vector2(20, 850), Vector2(520, 850), Vector2(520, 890), Vector2(20, 890)],
-			[Vector2(560, 850), Vector2(700, 850), Vector2(700, 890), Vector2(560, 890)],
+			[Vector2(576, 850), Vector2(700, 850), Vector2(700, 890), Vector2(576, 890)],
 		],
-		"hero": {"pos": Vector2(100, 270), "r": 24.0},
+		"hero": {"pos": Vector2(186, 270), "r": 24.0},
 		"greens": [
-			{"pos": Vector2(500, 486), "r": 14.0},
-			{"pos": Vector2(300, 700), "r": 16.0},
+			{"pos": Vector2(330, 430), "r": 12.0},
+			{"pos": Vector2(300, 700), "r": 14.0},
+			{"pos": Vector2(440, 720), "r": 16.0},
 			{"pos": Vector2(600, 1000), "r": 20.0},
 			{"pos": Vector2(200, 1190), "r": 28.0},
 		],
@@ -584,7 +587,7 @@ const ALL := [
 			{"pos": Vector2(620, 1210), "r": 30.0},
 		],
 		"springs": [
-			{"pos": Vector2(360, 1236), "angle": 0.0},
+			{"pos": Vector2(360, 1240), "angle": 0.0},
 		],
 	},
 	# 34 Hoch hinaus
@@ -603,8 +606,8 @@ const ALL := [
 			{"pos": Vector2(360, 1212), "r": 28.0},
 		],
 		"springs": [
-			{"pos": Vector2(200, 1236), "angle": 12.0},
-			{"pos": Vector2(520, 1236), "angle": -12.0},
+			{"pos": Vector2(200, 1240), "angle": 12.0},
+			{"pos": Vector2(520, 1240), "angle": -12.0},
 		],
 	},
 	# 35 Portal
@@ -829,7 +832,7 @@ const ALL := [
 			{"pos": Vector2(620, 1218), "r": 22.0},
 		],
 		"fans": [
-			{"pos": Vector2(360, 1228), "angle": 0.0, "length": 600.0, "strength": 1900.0},
+			{"pos": Vector2(360, 1240), "angle": 0.0, "length": 600.0, "strength": 1900.0},
 		],
 	},
 	# 46 Windkanal
@@ -847,10 +850,10 @@ const ALL := [
 			{"pos": Vector2(560, 1200), "r": 28.0},
 		],
 		"fans": [
-			{"pos": Vector2(34, 900), "angle": 90.0, "length": 560.0, "strength": 1700.0},
+			{"pos": Vector2(20, 900), "angle": 90.0, "length": 560.0, "strength": 1700.0},
 		],
 		"spikes": [
-			{"pos": Vector2(360, 700), "r": 22.0, "fixed": true},
+			{"pos": Vector2(360, 700), "r": 22.0},
 		],
 	},
 	# 47 Stachelkugeln
@@ -868,9 +871,9 @@ const ALL := [
 			{"pos": Vector2(130, 1200), "r": 28.0},
 		],
 		"spikes": [
-			{"pos": Vector2(360, 600), "r": 26.0, "fixed": true},
-			{"pos": Vector2(200, 880), "r": 22.0, "fixed": true},
-			{"pos": Vector2(560, 960), "r": 22.0, "fixed": true},
+			{"pos": Vector2(360, 600), "r": 26.0},
+			{"pos": Vector2(200, 880), "r": 22.0},
+			{"pos": Vector2(560, 960), "r": 22.0},
 		],
 	},
 	# 48 Rollende Stacheln
@@ -888,7 +891,7 @@ const ALL := [
 			{"pos": Vector2(450, 1200), "r": 30.0},
 		],
 		"spikes": [
-			{"pos": Vector2(560, 480), "r": 24.0, "fixed": false},
+			{"pos": Vector2(560, 480), "r": 24.0},
 		],
 	},
 	# 49 Stachel-Treppe
@@ -909,8 +912,8 @@ const ALL := [
 			{"pos": Vector2(200, 1210), "r": 30.0},
 		],
 		"spikes": [
-			{"pos": Vector2(130, 800), "r": 22.0, "fixed": true},
-			{"pos": Vector2(560, 1100), "r": 22.0, "fixed": true},
+			{"pos": Vector2(130, 800), "r": 22.0},
+			{"pos": Vector2(560, 1100), "r": 22.0},
 		],
 	},
 	# 50 Mittelboss
@@ -932,26 +935,29 @@ const ALL := [
 			{"a": Vector2(32, 560), "b": Vector2(688, 560), "on": 1.5, "off": 2.0, "phase": 0.0},
 		],
 		"spikes": [
-			{"pos": Vector2(360, 760), "r": 24.0, "fixed": true},
+			{"pos": Vector2(360, 760), "r": 24.0},
 		],
 	},
-	# 51 Hinter dem Stein
+	# 51 Fels vor den Laser
 	{
-		"hint": "Steine halten den Laser auf.",
+		"hint": "Lass den Felsen vor den Laser fallen!",
 		"dough_color": Color(0.8, 1.0, 0.9),
 		"dough": FULL,
 		"stones": [
-			[Vector2(300, 760), Vector2(380, 760), Vector2(380, 840), Vector2(300, 840)],
+			[Vector2(120, 840), Vector2(320, 840), Vector2(320, 870), Vector2(120, 870)],
 		],
-		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"hero": {"pos": Vector2(560, 270), "r": 24.0},
 		"greens": [
-			{"pos": Vector2(130, 560), "r": 14.0},
-			{"pos": Vector2(560, 620), "r": 18.0},
+			{"pos": Vector2(560, 560), "r": 14.0},
+			{"pos": Vector2(130, 560), "r": 18.0},
 			{"pos": Vector2(560, 1000), "r": 22.0},
 			{"pos": Vector2(130, 1200), "r": 28.0},
 		],
 		"lasers": [
 			{"a": Vector2(32, 800), "b": Vector2(688, 800), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+		"boulders": [
+			{"pos": Vector2(220, 620), "r": 40.0},
 		],
 	},
 	# 52 Stachelregen
@@ -969,8 +975,8 @@ const ALL := [
 			{"pos": Vector2(360, 1200), "r": 30.0},
 		],
 		"spikes": [
-			{"pos": Vector2(200, 420), "r": 16.0, "fixed": false},
-			{"pos": Vector2(520, 420), "r": 16.0, "fixed": false},
+			{"pos": Vector2(200, 420), "r": 16.0},
+			{"pos": Vector2(520, 420), "r": 16.0},
 		],
 	},
 	# 53 Portal und Laser
@@ -1013,8 +1019,8 @@ const ALL := [
 			{"pos": Vector2(360, 800), "sight": 200.0, "speed": 95.0},
 		],
 		"spikes": [
-			{"pos": Vector2(180, 700), "r": 20.0, "fixed": true},
-			{"pos": Vector2(540, 700), "r": 20.0, "fixed": true},
+			{"pos": Vector2(180, 700), "r": 20.0},
+			{"pos": Vector2(540, 700), "r": 20.0},
 		],
 	},
 	# 55 Wind von rechts
@@ -1033,7 +1039,7 @@ const ALL := [
 			{"pos": Vector2(130, 1200), "r": 28.0},
 		],
 		"fans": [
-			{"pos": Vector2(686, 700), "angle": -90.0, "length": 600.0, "strength": 1700.0},
+			{"pos": Vector2(700, 700), "angle": -90.0, "length": 600.0, "strength": 1700.0},
 		],
 		"lasers": [
 			{"a": Vector2(32, 900), "b": Vector2(440, 900), "on": 0.0, "off": 0.0, "phase": 0.0},
@@ -1057,8 +1063,8 @@ const ALL := [
 			{"pos": Vector2(360, 1212), "r": 28.0},
 		],
 		"fans": [
-			{"pos": Vector2(180, 1228), "angle": 0.0, "length": 700.0, "strength": 1900.0},
-			{"pos": Vector2(540, 1228), "angle": 0.0, "length": 700.0, "strength": 1900.0},
+			{"pos": Vector2(180, 1240), "angle": 0.0, "length": 700.0, "strength": 1900.0},
+			{"pos": Vector2(540, 1240), "angle": 0.0, "length": 700.0, "strength": 1900.0},
 		],
 	},
 	# 57 Stachel-Labyrinth
@@ -1079,9 +1085,9 @@ const ALL := [
 			{"pos": Vector2(300, 1210), "r": 30.0},
 		],
 		"spikes": [
-			{"pos": Vector2(640, 610), "r": 18.0, "fixed": true},
-			{"pos": Vector2(60, 850), "r": 18.0, "fixed": true},
-			{"pos": Vector2(660, 1090), "r": 18.0, "fixed": true},
+			{"pos": Vector2(640, 610), "r": 18.0},
+			{"pos": Vector2(60, 850), "r": 18.0},
+			{"pos": Vector2(660, 1090), "r": 18.0},
 		],
 	},
 	# 58 Felsbruecke
@@ -1129,7 +1135,7 @@ const ALL := [
 			{"a": Vector2(32, 940), "b": Vector2(688, 940), "on": 1.5, "off": 1.5, "phase": 0.0},
 		],
 		"spikes": [
-			{"pos": Vector2(300, 700), "r": 20.0, "fixed": true},
+			{"pos": Vector2(300, 700), "r": 20.0},
 		],
 	},
 	# 60 Grosses Finale
@@ -1152,13 +1158,144 @@ const ALL := [
 			{"a": Vector2(130, 1190), "b": Vector2(590, 380)},
 		],
 		"spikes": [
-			{"pos": Vector2(100, 860), "r": 20.0, "fixed": true},
+			{"pos": Vector2(100, 860), "r": 20.0},
 		],
 		"bees": [
 			{"pos": Vector2(600, 820), "sight": 170.0, "speed": 95.0},
 		],
 		"lasers": [
 			{"a": Vector2(384, 1000), "b": Vector2(688, 1000), "on": 1.5, "off": 2.0, "phase": 0.0},
+		],
+	},
+	# 61 Dornen
+	{
+		"hint": "Spitze Dornen! Nicht berühren.",
+		"dough_color": Color(0.9, 1.0, 0.8),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 800), Vector2(360, 800), Vector2(360, 830), Vector2(20, 830)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 520), "r": 14.0},
+			{"pos": Vector2(590, 700), "r": 18.0},
+			{"pos": Vector2(560, 1000), "r": 22.0},
+			{"pos": Vector2(560, 1210), "r": 28.0},
+		],
+		"thorns": [
+			{"a": Vector2(20, 1240), "b": Vector2(420, 1240)},
+			{"a": Vector2(24, 800), "b": Vector2(356, 800)},
+		],
+	},
+	# 62 Enge und Dornen
+	{
+		"hint": "Erst durch die Enge, die Dornen meiden!",
+		"dough_color": Color(1.0, 0.9, 0.75),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 620), Vector2(330, 620), Vector2(330, 660), Vector2(20, 660)],
+			[Vector2(382, 620), Vector2(700, 620), Vector2(700, 660), Vector2(382, 660)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(200, 520), "r": 14.0},
+			{"pos": Vector2(560, 500), "r": 16.0},
+			{"pos": Vector2(150, 900), "r": 18.0},
+			{"pos": Vector2(560, 1050), "r": 24.0},
+			{"pos": Vector2(360, 1205), "r": 30.0},
+		],
+		"thorns": [
+			{"a": Vector2(24, 620), "b": Vector2(300, 620)},
+			{"a": Vector2(412, 620), "b": Vector2(696, 620)},
+		],
+	},
+	# 63 Dornenwand
+	{
+		"hint": "Die Wand hat Dornen!",
+		"dough_color": Color(0.85, 0.9, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(330, 500), Vector2(390, 500), Vector2(390, 1100), Vector2(330, 1100)],
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 600), "r": 14.0},
+			{"pos": Vector2(590, 600), "r": 18.0},
+			{"pos": Vector2(130, 1000), "r": 20.0},
+			{"pos": Vector2(590, 1000), "r": 24.0},
+			{"pos": Vector2(360, 1205), "r": 30.0},
+		],
+		"thorns": [
+			{"a": Vector2(330, 1100), "b": Vector2(330, 500)},
+			{"a": Vector2(390, 500), "b": Vector2(390, 1100)},
+		],
+	},
+	# 64 Biene im Sand
+	{
+		"hint": "Grab nicht zu früh zur Biene!",
+		"dough_color": Color(1.0, 0.88, 0.6),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 560), "r": 14.0},
+			{"pos": Vector2(400, 700), "r": 18.0},
+			{"pos": Vector2(130, 950), "r": 22.0},
+			{"pos": Vector2(560, 1200), "r": 30.0},
+		],
+		"bees": [
+			{"pos": Vector2(590, 420), "speed": 80.0},
+		],
+	},
+	# 65 Stachel-Trampolin
+	{
+		"hint": "Hüpf über die Stacheln!",
+		"dough_color": Color(0.9, 0.85, 1.0),
+		"dough": [Rect2(20, 300, 680, 260)],
+		"stones": [
+			[Vector2(20, 820), Vector2(200, 820), Vector2(200, 850), Vector2(20, 850)],
+			[Vector2(520, 820), Vector2(700, 820), Vector2(700, 850), Vector2(520, 850)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(110, 806), "r": 14.0},
+			{"pos": Vector2(610, 802), "r": 18.0},
+			{"pos": Vector2(620, 1218), "r": 22.0},
+			{"pos": Vector2(110, 1212), "r": 28.0},
+		],
+		"springs": [
+			{"pos": Vector2(360, 1240), "angle": 0.0},
+		],
+		"spikes": [
+			{"pos": Vector2(360, 420), "r": 18.0},
+		],
+	},
+	# 66 Dornen-Finale
+	{
+		"hint": "Dornen, Laser und Felsen!",
+		"dough_color": Color(1.0, 0.8, 0.6),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 760), Vector2(260, 760), Vector2(260, 790), Vector2(20, 790)],
+			[Vector2(460, 1046), Vector2(700, 1046), Vector2(700, 1080), Vector2(460, 1080)],
+		],
+		"hero": {"pos": Vector2(150, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 560), "r": 14.0},
+			{"pos": Vector2(420, 620), "r": 18.0},
+			{"pos": Vector2(150, 860), "r": 22.0},
+			{"pos": Vector2(600, 1200), "r": 28.0},
+			{"pos": Vector2(300, 1205), "r": 34.0},
+		],
+		"lasers": [
+			{"a": Vector2(688, 1000), "b": Vector2(32, 1000), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+		"boulders": [
+			{"pos": Vector2(560, 780), "r": 46.0},
+		],
+		"thorns": [
+			{"a": Vector2(24, 760), "b": Vector2(260, 760)},
 		],
 	},
 ]
