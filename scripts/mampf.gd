@@ -1,27 +1,45 @@
 extends Node2D
 ## Mampf: der hungrige Freund. Sobald ein Kulli ihn beruehrt, wird gefuttert.
+## Der Ursprung dieses Knotens liegt in der Koerpermitte; FOOT ist der Abstand
+## bis zum Boden.
 
 signal fed(kulli: RigidBody2D)
 
-const RADIUS := 56.0
+const FOOT := 56.0
+const HEIGHT := 150.0
+const TEX_CLOSED := preload("res://assets/sprites/mampf_closed.png")
+const TEX_OPEN := preload("res://assets/sprites/mampf_open.png")
+const TEX_HAPPY := preload("res://assets/sprites/mampf_happy.png")
 
-var mouth_open := 0.15
-var happy := 0.0
 var kullis: Array = []
+var happy := 0.0
 
 var _area: Area2D
-var _blink := 0.0
+var _sprite: Sprite2D
+var _t := 0.0
+var _base := 1.0
+var _pop := 0.0
 
 
 func _ready() -> void:
 	_area = Area2D.new()
 	var shape := CircleShape2D.new()
-	shape.radius = RADIUS * 0.85
+	shape.radius = 52.0
 	var cs := CollisionShape2D.new()
 	cs.shape = shape
+	cs.position = Vector2(0, 0)
 	_area.add_child(cs)
 	add_child(_area)
 	_area.body_entered.connect(_on_body_entered)
+
+	_sprite = Sprite2D.new()
+	_sprite.texture = TEX_CLOSED
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_base = HEIGHT / TEX_CLOSED.get_height()
+	# Skalieren und Huepfen rund um die Fuesse
+	_sprite.offset = Vector2(0, -TEX_CLOSED.get_height() / 2.0)
+	_sprite.position = Vector2(0, FOOT)
+	add_child(_sprite)
 
 
 func _on_body_entered(b) -> void:
@@ -30,54 +48,38 @@ func _on_body_entered(b) -> void:
 
 
 func celebrate() -> void:
-	happy = 1.6
+	happy = 1.4
+	_pop = 1.0
 
 
 func _process(delta: float) -> void:
+	_t += delta
+	happy = maxf(0.0, happy - delta)
+	_pop = maxf(0.0, _pop - delta * 3.0)
+
 	var nearest := INF
 	for k in kullis:
 		if is_instance_valid(k) and not k.eaten:
 			nearest = minf(nearest, k.global_position.distance_to(global_position))
-	var target := 1.0 if nearest < 260.0 else 0.15
-	mouth_open = lerpf(mouth_open, target, clampf(delta * 6.0, 0.0, 1.0))
-	happy = maxf(0.0, happy - delta)
-	_blink -= delta
-	if _blink < -0.15:
-		_blink = randf_range(2.0, 4.5)
-	queue_redraw()
 
-
-func _draw() -> void:
-	var bounce := sin(Time.get_ticks_msec() / 1000.0 * 12.0) * 4.0 if happy > 0.0 else 0.0
-	var o := Vector2(0, -bounce)
-	var green := Color(0.42, 0.78, 0.38)
-	draw_circle(o, RADIUS, green)
-	draw_arc(o, RADIUS - 2, 0.0, TAU, 48, green.darkened(0.35), 4.0)
-	draw_circle(o + Vector2(0, 18), RADIUS * 0.55, green.lightened(0.25))
-
-	# Augen
-	var eye_y := -20.0
-	for ex in [-20.0, 20.0]:
-		var eye := o + Vector2(ex, eye_y)
-		if _blink < 0.0 or happy > 0.0:
-			draw_arc(eye, 9.0, PI * 1.1, PI * 1.9, 10, Color(0.12, 0.1, 0.15), 4.0)
-		else:
-			draw_circle(eye, 11.0, Color.WHITE)
-			draw_circle(eye + Vector2(0, 2), 5.5, Color(0.12, 0.1, 0.15))
-
+	var sx := 1.0
+	var sy := 1.0
 	if happy > 0.0:
-		# Zufriedenes Laecheln und rote Baeckchen
-		draw_arc(o + Vector2(0, 6), 20.0, 0.15 * PI, 0.85 * PI, 16, Color(0.35, 0.12, 0.1), 5.0)
-		draw_circle(o + Vector2(-36, 4), 8.0, Color(1.0, 0.45, 0.5, 0.6))
-		draw_circle(o + Vector2(36, 4), 8.0, Color(1.0, 0.45, 0.5, 0.6))
+		_sprite.texture = TEX_HAPPY
+		# Kauen: schnelles Quetschen
+		var c := sin(_t * 18.0) * 0.06 * minf(happy, 1.0)
+		sx += c
+		sy -= c
+	elif nearest < 240.0:
+		_sprite.texture = TEX_OPEN
+		var e := 0.04 * sin(_t * 9.0)
+		sx -= e * 0.5
+		sy += e
 	else:
-		# Mund als Ellipse, oeffnet sich, wenn ein Kulli in der Naehe ist
-		var mw := 24.0
-		var mh := 5.0 + 22.0 * mouth_open
-		var pts := PackedVector2Array()
-		for i in range(24):
-			var a := TAU * i / 24.0
-			pts.append(o + Vector2(cos(a) * mw, 12.0 + sin(a) * mh))
-		draw_colored_polygon(pts, Color(0.45, 0.1, 0.12))
-		if mouth_open > 0.5:
-			draw_circle(o + Vector2(0, 12.0 + mh * 0.5), mw * 0.45, Color(1.0, 0.5, 0.55))
+		_sprite.texture = TEX_CLOSED
+		var b := 0.025 * sin(_t * 2.4)
+		sx += b * 0.6
+		sy -= b
+	# Kurzes Aufploppen beim Futtern
+	var pop := 0.18 * sin(_pop * PI) if _pop > 0.0 else 0.0
+	_sprite.scale = Vector2(_base * (sx + pop), _base * (sy + pop))

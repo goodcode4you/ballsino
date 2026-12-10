@@ -65,6 +65,13 @@ jobs:
         run: |
           "$HOME/godot/godot" --headless --import --path . || true
 
+      - name: Spiel kurz starten und auf Skriptfehler pruefen
+        run: |
+          timeout 60 "$HOME/godot/godot" --headless --path . --quit-after 600 2>&1 | tee run.log || true
+          if grep -E "SCRIPT ERROR|Parse Error|Parser Error|ERROR: .*res://" run.log; then
+            echo "Skriptfehler gefunden"; exit 1
+          fi
+
       - name: APK bauen
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/tools/debug.keystore
@@ -73,8 +80,7 @@ jobs:
         run: |
           set -e
           mkdir -p build
-          "$HOME/godot/godot" --headless --verbose --path . --export-debug "Android" build/Ballsino.apk 2>&1 | tee build/export.log || true
-          ls -la "$HOME/.config/godot" "$HOME/.local/share/godot" || true
+          "$HOME/godot/godot" --headless --path . --export-debug "Android" build/Ballsino.apk
           ls -la build
           test -s build/Ballsino.apk
 

@@ -1,17 +1,22 @@
 extends Node2D
-## Hauptszene: baut Level, Knoepfe und Steuerung auf.
+## Hauptszene: baut Level, Knoepfe, Steuerung, Geraeusche und Effekte auf.
 
 const KneteScript := preload("res://scripts/knete.gd")
 const KulliScript := preload("res://scripts/kulli.gd")
 const MampfScript := preload("res://scripts/mampf.gd")
 const Levels := preload("res://scripts/levels.gd")
 
+const TEX_BG := preload("res://assets/sprites/garten.jpg")
+const TEX_STONE := preload("res://assets/textures/stone.png")
+const SND_DIG := preload("res://assets/sounds/dig.wav")
+const SND_PLOP := preload("res://assets/sounds/plop.wav")
+const SND_CHOMP := preload("res://assets/sounds/chomp.wav")
+const SND_YAY := preload("res://assets/sounds/yay.wav")
+const SND_TAP := preload("res://assets/sounds/tap.wav")
+
 const FIELD := Vector2i(720, 1280)
 const WALL := 20.0
 const FLOOR_Y := 1240.0
-const BG_COLOR := Color(0.62, 0.85, 0.98)
-const STONE_COLOR := Color(0.58, 0.55, 0.66)
-const FRAME_COLOR := Color(0.55, 0.38, 0.25)
 
 var level_index := 0
 var level_root: Node2D
@@ -24,18 +29,46 @@ var level_done := false
 var _dragging := false
 var _last_pos := Vector2.ZERO
 var _stones: Array = []
+var _crumbs: CPUParticles2D
+var _crumb_timer := 0.0
+var _dig_sound_cd := 0.0
+var _buzz_cd := 0.0
+var _plop_cd := 0.0
+var _players: Array = []
 
 var _ui: CanvasLayer
 var _level_label: Label
 var _hint_label: Label
 var _win_box: Control
+var _win_title: Label
 var _hint_time := 0.0
 
 
 func _ready() -> void:
-	RenderingServer.set_default_clear_color(BG_COLOR)
+	RenderingServer.set_default_clear_color(Color(0.62, 0.85, 0.98))
+	for i in range(6):
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_players.append(p)
 	_build_ui()
 	_load_level(0)
+
+
+# ---------------------------------------------------------------- Ton und Vibration
+
+func _play(stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> void:
+	for p in _players:
+		if not p.playing:
+			p.stream = stream
+			p.volume_db = volume_db
+			p.pitch_scale = pitch
+			p.play()
+			return
+
+
+func _buzz(ms: int) -> void:
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)
 
 
 # ---------------------------------------------------------------- Level
@@ -54,6 +87,11 @@ func _load_level(index: int) -> void:
 	add_child(level_root)
 	move_child(level_root, 0)
 
+	var bg := Sprite2D.new()
+	bg.texture = TEX_BG
+	bg.centered = false
+	level_root.add_child(bg)
+
 	_stones.clear()
 	for s in data["stones"]:
 		_stones.append(PackedVector2Array(s))
@@ -64,6 +102,9 @@ func _load_level(index: int) -> void:
 
 	_add_walls_and_stones()
 
+	_crumbs = _make_crumbs(data["dough_color"])
+	level_root.add_child(_crumbs)
+
 	mampf = MampfScript.new()
 	mampf.position = data["mampf"]
 	level_root.add_child(mampf)
@@ -72,9 +113,9 @@ func _load_level(index: int) -> void:
 	for k in data["kullis"]:
 		var kulli = KulliScript.new()
 		kulli.position = k["pos"]
-		kulli.color = k["color"]
-		kulli.look_target = mampf.position
+		kulli.skin = k["skin"]
 		level_root.add_child(kulli)
+		kulli.bumped.connect(_on_bumped)
 		kullis.append(kulli)
 	mampf.kullis = kullis
 
@@ -83,24 +124,58 @@ func _load_level(index: int) -> void:
 	_hint_label.visible = true
 	_hint_time = 0.0
 	_win_box.visible = false
-	queue_redraw()
 
 
 func _add_walls_and_stones() -> void:
 	var walls := StaticBody2D.new()
-	var mat := PhysicsMaterial.new()
-	mat.friction = 0.6
-	walls.physics_material_override = mat
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.6
+	walls.physics_material_override = pm
 	level_root.add_child(walls)
-	# links, rechts, Boden, Decke
+	# unsichtbare Grenzen: links, rechts, Boden, Decke
 	_add_rect_shape(walls, Rect2(-100, -200, 100 + WALL, FIELD.y + 400))
 	_add_rect_shape(walls, Rect2(FIELD.x - WALL, -200, 100 + WALL, FIELD.y + 400))
 	_add_rect_shape(walls, Rect2(-100, FLOOR_Y, FIELD.x + 200, 200))
 	_add_rect_shape(walls, Rect2(-100, -300, FIELD.x + 200, 300))
+
+	# sichtbarer Rahmen und Steine mit Steintextur
+	var frame := [
+		PackedVector2Array([Vector2(0, 120), Vector2(WALL, 120), Vector2(WALL, FIELD.y), Vector2(0, FIELD.y)]),
+		PackedVector2Array([Vector2(FIELD.x - WALL, 120), Vector2(FIELD.x, 120), Vector2(FIELD.x, FIELD.y), Vector2(FIELD.x - WALL, FIELD.y)]),
+		PackedVector2Array([Vector2(0, FLOOR_Y), Vector2(FIELD.x, FLOOR_Y), Vector2(FIELD.x, FIELD.y), Vector2(0, FIELD.y)]),
+	]
+	for poly in frame:
+		_add_stone_visual(poly, false)
 	for poly in _stones:
 		var cp := CollisionPolygon2D.new()
 		cp.polygon = poly
 		walls.add_child(cp)
+		_add_stone_visual(poly, true)
+
+
+func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool) -> void:
+	if with_shadow:
+		var sh := Polygon2D.new()
+		sh.polygon = poly
+		sh.color = Color(0.1, 0.05, 0.2, 0.22)
+		sh.position = Vector2(0, 7)
+		level_root.add_child(sh)
+	var p := Polygon2D.new()
+	p.polygon = poly
+	p.uv = poly
+	p.texture = TEX_STONE
+	p.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	level_root.add_child(p)
+	var line := Line2D.new()
+	var pts := poly.duplicate()
+	pts.append(poly[0])
+	line.points = pts
+	line.width = 4.0
+	line.default_color = Color(0.32, 0.28, 0.42)
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	level_root.add_child(line)
 
 
 func _add_rect_shape(body: StaticBody2D, r: Rect2) -> void:
@@ -112,19 +187,39 @@ func _add_rect_shape(body: StaticBody2D, r: Rect2) -> void:
 	body.add_child(cs)
 
 
-func _draw() -> void:
-	# Steine und Holzrahmen. Die Knete zeichnet sich selbst.
-	for poly in _stones:
-		draw_colored_polygon(poly, STONE_COLOR)
-		var outline: PackedVector2Array = poly.duplicate()
-		outline.append(poly[0])
-		draw_polyline(outline, STONE_COLOR.darkened(0.3), 4.0)
-	draw_rect(Rect2(0, 0, WALL, FIELD.y), FRAME_COLOR)
-	draw_rect(Rect2(FIELD.x - WALL, 0, WALL, FIELD.y), FRAME_COLOR)
-	draw_rect(Rect2(0, FLOOR_Y, FIELD.x, FIELD.y - FLOOR_Y), Color(0.45, 0.72, 0.35))
+func _make_crumbs(color: Color) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.emitting = false
+	p.local_coords = false
+	p.amount = 48
+	p.lifetime = 0.7
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 18.0
+	p.direction = Vector2(0, -1)
+	p.spread = 70.0
+	p.initial_velocity_min = 60.0
+	p.initial_velocity_max = 190.0
+	p.gravity = Vector2(0, 1100)
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 6.0
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	g.colors = PackedColorArray([color.darkened(0.05), color.lightened(0.25)])
+	p.color_initial_ramp = g
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.7, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	p.color_ramp = fade
+	return p
 
 
 func _process(delta: float) -> void:
+	_dig_sound_cd -= delta
+	_buzz_cd -= delta
+	_plop_cd -= delta
+	_crumb_timer -= delta
+	if _crumbs and _crumb_timer <= 0.0:
+		_crumbs.emitting = false
 	# Sicherheitsnetz: faellt ein Kulli aus dem Feld, huepft er zurueck zum Start.
 	for k in kullis:
 		if is_instance_valid(k) and not k.eaten:
@@ -133,7 +228,8 @@ func _process(delta: float) -> void:
 	# Hinweis sanft pulsieren lassen
 	if _hint_label.visible:
 		_hint_time += delta
-		_hint_label.modulate.a = 0.65 + 0.35 * sin(_hint_time * 4.0)
+		var s := 1.0 + 0.05 * sin(_hint_time * 4.0)
+		_hint_label.scale = Vector2(s, s)
 
 
 # ---------------------------------------------------------------- Steuerung
@@ -148,17 +244,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		if touch.pressed:
 			_dragging = true
 			_last_pos = touch.position
-			if knete.dig_line(_last_pos, _last_pos):
-				_hint_label.visible = false
+			_dig(_last_pos, _last_pos)
 		else:
 			_dragging = false
 	elif event is InputEventScreenDrag and _dragging:
 		var drag := event as InputEventScreenDrag
 		if drag.index != 0:
 			return
-		if knete.dig_line(_last_pos, drag.position):
-			_hint_label.visible = false
+		_dig(_last_pos, drag.position)
 		_last_pos = drag.position
+
+
+func _dig(a: Vector2, b: Vector2) -> void:
+	var removed: int = knete.dig_line(a, b)
+	if removed <= 0:
+		return
+	_hint_label.visible = false
+	_crumbs.global_position = b
+	_crumbs.emitting = true
+	_crumb_timer = 0.08
+	if _dig_sound_cd <= 0.0:
+		_play(SND_DIG, -6.0, randf_range(0.85, 1.2))
+		_dig_sound_cd = 0.09
+	if _buzz_cd <= 0.0:
+		_buzz(8)
+		_buzz_cd = 0.12
+
+
+func _on_bumped(strength: float) -> void:
+	if strength > 320.0 and _plop_cd <= 0.0:
+		_play(SND_PLOP, clampf(-14.0 + strength / 120.0, -14.0, 0.0), randf_range(0.9, 1.15))
+		_plop_cd = 0.12
 
 
 # ---------------------------------------------------------------- Futtern
@@ -171,35 +287,41 @@ func _on_fed(kulli) -> void:
 	kulli.set_deferred("collision_layer", 0)
 	kulli.set_deferred("collision_mask", 0)
 	mampf.celebrate()
+	_play(SND_CHOMP, 0.0, randf_range(0.95, 1.1))
+	_buzz(40)
+	var mouth: Vector2 = mampf.global_position + Vector2(0, -10)
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(kulli, "global_position", mampf.global_position + Vector2(0, 12), 0.35)
-	tw.tween_property(kulli, "draw_scale", 0.0, 0.35)
+	tw.tween_property(kulli, "global_position", mouth, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(kulli, "draw_scale", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(kulli.queue_free)
 
 	fed_count += 1
 	if fed_count >= kullis.size():
 		level_done = true
-		_burst_confetti(mampf.global_position)
-		get_tree().create_timer(1.2).timeout.connect(_show_win)
+		_burst_confetti(mampf.global_position + Vector2(0, -40))
+		get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
+		get_tree().create_timer(1.1).timeout.connect(_show_win)
 
 
 func _burst_confetti(at: Vector2) -> void:
 	var p := CPUParticles2D.new()
 	p.position = at
 	p.one_shot = true
-	p.amount = 90
-	p.lifetime = 2.0
+	p.amount = 110
+	p.lifetime = 2.2
 	p.explosiveness = 0.95
 	p.direction = Vector2(0, -1)
-	p.spread = 55.0
-	p.initial_velocity_min = 450.0
-	p.initial_velocity_max = 800.0
+	p.spread = 60.0
+	p.initial_velocity_min = 500.0
+	p.initial_velocity_max = 900.0
 	p.gravity = Vector2(0, 900)
+	p.damping_min = 40.0
+	p.damping_max = 90.0
 	p.angular_velocity_min = -360.0
 	p.angular_velocity_max = 360.0
-	p.scale_amount_min = 6.0
-	p.scale_amount_max = 11.0
+	p.scale_amount_min = 7.0
+	p.scale_amount_max = 13.0
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
 	g.colors = PackedColorArray([
@@ -216,25 +338,30 @@ func _build_ui() -> void:
 	_ui = CanvasLayer.new()
 	add_child(_ui)
 
-	_level_label = Label.new()
-	_level_label.position = Vector2(30, 40)
-	_level_label.add_theme_font_size_override("font_size", 36)
-	_level_label.add_theme_color_override("font_color", Color(0.15, 0.25, 0.4))
+	var bar := Panel.new()
+	bar.position = Vector2(0, 0)
+	bar.size = Vector2(FIELD.x, 120)
+	var bar_style := StyleBoxFlat.new()
+	bar_style.bg_color = Color(1, 1, 1, 0.55)
+	bar_style.corner_radius_bottom_left = 36
+	bar_style.corner_radius_bottom_right = 36
+	bar.add_theme_stylebox_override("panel", bar_style)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(bar)
+
+	_level_label = _make_label(40, Color(0.2, 0.3, 0.55), Color.WHITE, 10)
+	_level_label.position = Vector2(30, 32)
 	_ui.add_child(_level_label)
 
-	var restart := _make_button("Nochmal", Vector2(470, 28), Vector2(220, 80))
-	restart.pressed.connect(func(): _load_level(level_index))
+	var restart := _make_button("Nochmal", Vector2(470, 22), Vector2(220, 80))
+	restart.pressed.connect(_on_restart)
 	_ui.add_child(restart)
 
-	_hint_label = Label.new()
+	_hint_label = _make_label(52, Color.WHITE, Color(0.25, 0.35, 0.6), 14)
 	_hint_label.position = Vector2(0, 150)
 	_hint_label.size = Vector2(FIELD.x, 80)
+	_hint_label.pivot_offset = Vector2(FIELD.x / 2.0, 40)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.add_theme_font_size_override("font_size", 48)
-	_hint_label.add_theme_color_override("font_color", Color.WHITE)
-	_hint_label.add_theme_color_override("font_outline_color", Color(0.2, 0.3, 0.5))
-	_hint_label.add_theme_constant_override("outline_size", 12)
-	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_hint_label)
 
 	_win_box = Control.new()
@@ -242,48 +369,73 @@ func _build_ui() -> void:
 	_win_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_win_box)
 	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.25)
+	shade.color = Color(0.1, 0.1, 0.3, 0.3)
 	shade.size = Vector2(FIELD)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_win_box.add_child(shade)
-	var title := Label.new()
-	title.text = "Super gemacht!"
-	title.position = Vector2(0, 470)
-	title.size = Vector2(FIELD.x, 100)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 72)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	title.add_theme_color_override("font_outline_color", Color(0.9, 0.4, 0.5))
-	title.add_theme_constant_override("outline_size", 16)
-	_win_box.add_child(title)
+	_win_title = _make_label(84, Color.WHITE, Color(0.95, 0.45, 0.55), 18)
+	_win_title.text = "Super gemacht!"
+	_win_title.position = Vector2(0, 460)
+	_win_title.size = Vector2(FIELD.x, 110)
+	_win_title.pivot_offset = Vector2(FIELD.x / 2.0, 55)
+	_win_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_win_box.add_child(_win_title)
 	var next := _make_button("Weiter", Vector2(210, 620), Vector2(300, 120))
-	next.pressed.connect(func(): _load_level((level_index + 1) % Levels.ALL.size()))
+	next.pressed.connect(_on_next)
 	_win_box.add_child(next)
 	_win_box.visible = false
 
 
-func _make_button(text: String, pos: Vector2, size: Vector2) -> Button:
+func _make_label(font_size: int, color: Color, outline: Color, outline_size: int) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", outline)
+	l.add_theme_constant_override("outline_size", outline_size)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _make_button(text: String, pos: Vector2, btn_size: Vector2) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.position = pos
-	b.size = size
+	b.size = btn_size
 	b.add_theme_font_size_override("font_size", 40)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(1.0, 0.75, 0.25)
+	normal.bg_color = Color(1.0, 0.76, 0.22)
 	normal.set_corner_radius_all(40)
-	normal.border_color = Color(0.8, 0.5, 0.1)
+	normal.border_color = Color(0.85, 0.5, 0.08)
 	normal.set_border_width_all(4)
-	var pressed := normal.duplicate()
-	pressed.bg_color = Color(1.0, 0.65, 0.15)
+	normal.border_width_bottom = 10
+	normal.shadow_color = Color(0, 0, 0, 0.15)
+	normal.shadow_size = 6
+	normal.shadow_offset = Vector2(0, 4)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(1.0, 0.68, 0.15)
+	pressed.border_width_bottom = 4
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", normal)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("focus", normal)
-	b.add_theme_color_override("font_color", Color(0.35, 0.2, 0.05))
-	b.add_theme_color_override("font_hover_color", Color(0.35, 0.2, 0.05))
-	b.add_theme_color_override("font_pressed_color", Color(0.35, 0.2, 0.05))
+	b.add_theme_color_override("font_color", Color(0.4, 0.22, 0.05))
+	b.add_theme_color_override("font_hover_color", Color(0.4, 0.22, 0.05))
+	b.add_theme_color_override("font_pressed_color", Color(0.4, 0.22, 0.05))
 	return b
+
+
+func _on_restart() -> void:
+	_play(SND_TAP)
+	_load_level(level_index)
+
+
+func _on_next() -> void:
+	_play(SND_TAP)
+	_load_level((level_index + 1) % Levels.ALL.size())
 
 
 func _show_win() -> void:
 	_win_box.visible = true
+	_win_title.scale = Vector2(0.3, 0.3)
+	var tw := create_tween()
+	tw.tween_property(_win_title, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

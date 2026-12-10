@@ -1,17 +1,19 @@
 extends Node2D
-## Knete: weiches Material, das das Kind mit dem Finger wegwischt.
+## Knete/Sand: weiches Material, das das Kind mit dem Finger wegwischt.
 ##
 ## Intern ist die Knete ein Raster aus Zellen (CELL x CELL Pixel).
-## - Die Optik ist ein kleines Bild (eine Zelle = ein Pixel), das hochskaliert
-##   und weich gefiltert wird. Dadurch wirken die Raender rund.
-## - Die Kollision wird in Bloecken (CHUNK x CHUNK Zellen) aus dem Raster
-##   berechnet. Nach dem Wischen werden nur die betroffenen Bloecke neu gebaut.
-##   Der Pinsel ist groesser als ein halber Block, so entstehen keine
-##   eingeschlossenen Loecher innerhalb eines Blocks.
+## - Optik: das Raster ist eine kleine Masken-Textur. Ein Shader macht daraus
+##   koernigen Sand mit weichen Raendern, dunklerer Tiefe und heller Oberkante.
+## - Kollision: wird in Bloecken (CHUNK x CHUNK Zellen) aus dem Raster berechnet.
+##   Nach dem Wischen werden nur die betroffenen Bloecke neu gebaut. Der Pinsel
+##   ist groesser als ein halber Block, so entstehen keine eingeschlossenen
+##   Loecher innerhalb eines Blocks.
 
-const CELL := 8
-const CHUNK := 6
-const BRUSH_RADIUS := 30.0
+const CELL := 4
+const CHUNK := 12
+const BRUSH_RADIUS := 32.0
+const SandTexture := preload("res://assets/textures/sand.png")
+const KneteShader := preload("res://shaders/knete.gdshader")
 
 var cols := 0
 var rows := 0
@@ -20,32 +22,31 @@ var image: Image
 var texture: ImageTexture
 var sprite: Sprite2D
 var body: StaticBody2D
+var tint := Color(1.0, 0.72, 0.42)
 
 var _chunk_shapes := {} # Vector2i -> Array von CollisionPolygon2D
 var _dirty_chunks := {} # Vector2i -> true
 var _texture_dirty := false
-var _base_color := Color(1.0, 0.62, 0.72)
 
 
 ## size_px: Groesse des Spielfelds in Pixeln.
 ## fill_rects: Array von Rect2, die mit Knete gefuellt werden.
 ## stones: Array von PackedVector2Array; dort entsteht keine Knete.
 func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) -> void:
-	_base_color = color
+	tint = color
 	cols = int(size_px.x / CELL)
 	rows = int(size_px.y / CELL)
 	solid.resize(cols * rows)
 	solid.fill(0)
 
 	image = Image.create(cols, rows, false, Image.FORMAT_RGBA8)
-	# Leere Zellen bekommen die Knetefarbe mit Alpha 0, damit beim weichen
-	# Filtern keine dunklen Raender entstehen.
-	var clear := _base_color
-	clear.a = 0.0
-	image.fill(clear)
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
+	image.fill(Color(1, 1, 1, 0))
+	var stone_boxes := []
+	for poly in stones:
+		var box := Rect2(poly[0], Vector2.ZERO)
+		for v in poly:
+			box = box.expand(v)
+		stone_boxes.append(box.grow(8.0))
 	for r in fill_rects:
 		var rect: Rect2 = r
 		var x0 := clampi(int(rect.position.x / CELL), 0, cols)
@@ -55,13 +56,15 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) ->
 		for y in range(y0, y1):
 			for x in range(x0, x1):
 				var center := Vector2((x + 0.5) * CELL, (y + 0.5) * CELL)
-				if _inside_any(center, stones):
+				var blocked := false
+				for i in range(stones.size()):
+					if stone_boxes[i].has_point(center) and _near_poly(center, stones[i], 6.0):
+						blocked = true
+						break
+				if blocked:
 					continue
 				solid[y * cols + x] = 1
-				# Leichte Farbschwankung, damit die Knete lebendig aussieht.
-				var c := _base_color.lightened(rng.randf_range(-0.04, 0.06))
-				c.a = 1.0
-				image.set_pixel(x, y, c)
+				image.set_pixel(x, y, Color(1, 1, 1, 1))
 
 	texture = ImageTexture.create_from_image(image)
 	sprite = Sprite2D.new()
@@ -69,12 +72,18 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) ->
 	sprite.centered = false
 	sprite.scale = Vector2(CELL, CELL)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var mat := ShaderMaterial.new()
+	mat.shader = KneteShader
+	mat.set_shader_parameter("sand_tex", SandTexture)
+	mat.set_shader_parameter("tint", tint)
+	mat.set_shader_parameter("field_size", Vector2(size_px))
+	sprite.material = mat
 	add_child(sprite)
 
 	body = StaticBody2D.new()
-	var mat := PhysicsMaterial.new()
-	mat.friction = 0.8
-	body.physics_material_override = mat
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.9
+	body.physics_material_override = pm
 	add_child(body)
 
 	var chunks_x := int(ceil(float(cols) / CHUNK))
@@ -85,52 +94,51 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) ->
 	_rebuild_dirty()
 
 
-func _inside_any(p: Vector2, polys: Array) -> bool:
-	for poly in polys:
-		if Geometry2D.is_point_in_polygon(p, poly):
+## true, wenn p im Polygon liegt oder naeher als margin an dessen Rand.
+func _near_poly(p: Vector2, poly: PackedVector2Array, margin: float) -> bool:
+	if Geometry2D.is_point_in_polygon(p, poly):
+		return true
+	for i in range(poly.size()):
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[(i + 1) % poly.size()]
+		if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < margin:
 			return true
 	return false
 
 
 ## Wischt entlang einer Linie (von a nach b) Knete weg.
-## Gibt true zurueck, wenn dabei Knete entfernt wurde.
-func dig_line(a: Vector2, b: Vector2) -> bool:
+## Gibt die Anzahl entfernter Zellen zurueck.
+func dig_line(a: Vector2, b: Vector2) -> int:
 	var dist := a.distance_to(b)
-	var steps := maxi(1, int(ceil(dist / (CELL * 0.75))))
-	var changed := false
+	var steps := maxi(1, int(ceil(dist / 6.0)))
+	var removed := 0
 	for i in range(steps + 1):
-		if dig_circle(a.lerp(b, float(i) / steps)):
-			changed = true
-	return changed
+		removed += dig_circle(a.lerp(b, float(i) / steps))
+	return removed
 
 
-func dig_circle(p: Vector2) -> bool:
+func dig_circle(p: Vector2) -> int:
 	var r := BRUSH_RADIUS / CELL
 	var cx := p.x / CELL
 	var cy := p.y / CELL
-	var changed := false
+	var removed := 0
+	var r2 := r * r
 	for y in range(maxi(0, int(cy - r) - 1), mini(rows, int(cy + r) + 2)):
+		var dy := (y + 0.5) - cy
+		var row := y * cols
 		for x in range(maxi(0, int(cx - r) - 1), mini(cols, int(cx + r) + 2)):
 			var dx := (x + 0.5) - cx
-			var dy := (y + 0.5) - cy
-			if dx * dx + dy * dy > r * r:
+			if dx * dx + dy * dy > r2:
 				continue
-			var i := y * cols + x
-			if solid[i] == 0:
+			if solid[row + x] == 0:
 				continue
-			solid[i] = 0
-			var c := image.get_pixel(x, y)
-			c.a = 0.0
-			image.set_pixel(x, y, c)
+			solid[row + x] = 0
+			image.set_pixel(x, y, Color(1, 1, 1, 0))
 			_dirty_chunks[Vector2i(x / CHUNK, y / CHUNK)] = true
-			changed = true
-	if changed:
+			removed += 1
+	if removed > 0:
 		_texture_dirty = true
-	return changed
-
-
-func remaining_cells() -> int:
-	return solid.count(1)
+	return removed
 
 
 func _process(_delta: float) -> void:
@@ -168,13 +176,14 @@ func _rebuild_chunk(c: Vector2i) -> void:
 	bm.create(Vector2i(w, h))
 	var any := false
 	for y in range(h):
+		var row := (y0 + y) * cols + x0
 		for x in range(w):
-			if solid[(y0 + y) * cols + x0 + x] == 1:
+			if solid[row + x] == 1:
 				bm.set_bit(x, y, true)
 				any = true
 
 	if any:
-		var polys := bm.opaque_to_polygons(Rect2i(0, 0, w, h), 0.5)
+		var polys := bm.opaque_to_polygons(Rect2i(0, 0, w, h), 0.7)
 		for poly in polys:
 			if poly.size() < 3:
 				continue
