@@ -920,7 +920,7 @@ class FanFx extends Node2D:
 	func _draw() -> void:
 		# Windstreifen (lokal nach oben = -y)
 		for st in streaks:
-			var a := 1.0 - st.y / length
+			var a: float = 1.0 - st.y / length
 			draw_line(Vector2(st.x, -st.y - 20), Vector2(st.x, -st.y - 48), Color(1, 1, 1, 0.45 * a), 3.0)
 		# Gehaeuse
 		draw_rect(Rect2(-56, -10, 112, 26), Color(0.3, 0.45, 0.6))
