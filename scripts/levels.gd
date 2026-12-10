@@ -705,7 +705,7 @@ const ALL := [
 		],
 		"lasers": [
 			{"a": Vector2(32, 560), "b": Vector2(480, 560), "on": 0.0, "off": 0.0, "phase": 0.0},
-			{"a": Vector2(240, 900), "b": Vector2(688, 900), "on": 1.5, "off": 1.5, "phase": 0.0},
+			{"a": Vector2(246, 900), "b": Vector2(688, 900), "on": 1.5, "off": 1.5, "phase": 0.0},
 		],
 	},
 	# 40 Achtung Biene
