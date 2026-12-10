@@ -135,7 +135,7 @@ func _load_level(index: int) -> void:
 		var k = KulliScript.new()
 		k.position = g["pos"]
 		k.radius = g["r"]
-		k.skin = "green"
+		k.skin = "red"
 		level_root.add_child(k)
 		k.bumped.connect(_on_bumped)
 		greens.append(k)
@@ -143,7 +143,7 @@ func _load_level(index: int) -> void:
 	hero = KulliScript.new()
 	hero.position = data["hero"]["pos"]
 	hero.radius = data["hero"]["r"]
-	hero.skin = "red"
+	hero.skin = "green"
 	hero.is_hero = true
 	level_root.add_child(hero)
 	hero.bumped.connect(_on_bumped)
@@ -261,11 +261,34 @@ func _process(delta: float) -> void:
 				k.reset_to_start()
 	if hero and is_instance_valid(hero) and not hero.eaten:
 		_update_danger()
+		knete.brush_radius = maxf(KneteScript.BRUSH_RADIUS, hero.radius + 16.0)
 	# Hinweis sanft pulsieren lassen
 	if _hint_label.visible:
 		_hint_time += delta
 		var s := 1.0 + 0.05 * sin(_hint_time * 4.0)
 		_hint_label.scale = Vector2(s, s)
+
+
+# ---------------------------------------------------------------- Kippen
+
+const MAX_TILT := 0.7854 # 45 Grad
+var _tilt := 0.0
+
+
+## Die Schwerkraft folgt der Neigung des Handys (nur seitlich, hoechstens 45 Grad).
+func _physics_process(_delta: float) -> void:
+	var g := Input.get_gravity()
+	if g.length() < 0.5:
+		g = Input.get_accelerometer()
+	var target := 0.0
+	if g.length() > 0.5:
+		target = asin(clampf(g.x / 9.81, -1.0, 1.0))
+		if absf(target) < deg_to_rad(4.0):
+			target = 0.0
+		target = clampf(target, -MAX_TILT, MAX_TILT)
+	_tilt = lerpf(_tilt, target, 0.12)
+	var dir := Vector2(sin(_tilt), cos(_tilt))
+	PhysicsServer2D.area_set_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR, dir)
 
 
 # ---------------------------------------------------------------- Steuerung

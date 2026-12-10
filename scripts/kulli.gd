@@ -1,8 +1,8 @@
 extends RigidBody2D
 ## Kulli: eine runde Kugelfigur mit echter Physik.
-## Die rote Kugel (hero) frisst kleinere Kullis und waechst dabei.
-## Kullis, die gleich gross oder groesser sind als die rote Kugel, zeigen boese
-## Augenbrauen und einen roten Ring: die fressen die rote Kugel.
+## Die gruene Kugel (hero, das bist du) frisst kleinere rote Kullis und waechst.
+## Rote, die gleich gross oder groesser sind, zeigen boese Augenbrauen und einen
+## dunkelroten Ring: die fressen die gruene Kugel.
 
 signal bumped(strength: float)
 signal touched(other: RigidBody2D)
@@ -14,10 +14,10 @@ const SKINS := {
 	"green": preload("res://assets/sprites/kulli_green.png"),
 }
 
-var skin := "green"
+var skin := "red"
 var is_hero := false
 var radius := 24.0: set = _set_radius
-var danger := false # nur fuer Gruene: groesser als die rote Kugel?
+var danger := false # nur fuer Rote: groesser als die gruene Kugel?
 var start_pos := Vector2.ZERO
 var eaten := false
 var draw_scale := 1.0
@@ -29,6 +29,7 @@ var _reset_requested := false
 var _prev_vel := Vector2.ZERO
 var _wob_t := 10.0
 var _wob_amp := 0.0
+var _wob_dir := Vector2.DOWN
 var _t := 0.0
 
 
@@ -44,12 +45,12 @@ func _ready() -> void:
 	add_child(cs)
 
 	var mat := PhysicsMaterial.new()
-	mat.bounce = 0.25
+	mat.bounce = 0.35
 	mat.friction = 0.45
 	physics_material_override = mat
 
 	_sprite = Sprite2D.new()
-	_sprite.texture = SKINS.get(skin, SKINS["green"])
+	_sprite.texture = SKINS.get(skin, SKINS["red"])
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_sprite)
 
@@ -59,7 +60,7 @@ func _ready() -> void:
 		var l := Line2D.new()
 		l.points = PackedVector2Array([Vector2(side * 36, -36), Vector2(side * 12, -26)])
 		l.width = 8.0
-		l.default_color = Color(0.15, 0.25, 0.1)
+		l.default_color = Color(0.3, 0.04, 0.04)
 		l.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		l.end_cap_mode = Line2D.LINE_CAP_ROUND
 		_brows.add_child(l)
@@ -108,9 +109,10 @@ func _physics_process(_delta: float) -> void:
 		return
 	var change := (_prev_vel - linear_velocity).length()
 	if change > 220.0:
-		var amt := clampf(change / 1500.0, 0.07, 0.3)
-		if amt > _wob_amp * exp(-_wob_t * 7.0):
-			_wob_amp = amt
+		var amt := clampf(change / 1200.0, 0.1, 0.38)
+		if amt > absf(_wob_amp) * exp(-_wob_t * 5.0):
+			_wob_amp = -amt # zuerst gestaucht in Aufprallrichtung
+			_wob_dir = (_prev_vel - linear_velocity).normalized()
 			_wob_t = 0.0
 		bumped.emit(change)
 	_prev_vel = linear_velocity
@@ -119,17 +121,43 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	_wob_t += delta
 	_t += delta
-	var w := _wob_amp * cos(_wob_t * 26.0) * exp(-_wob_t * 7.0)
-	var calm := 1.0 - clampf(linear_velocity.length() / 120.0, 0.0, 1.0)
-	w += 0.025 * sin(_t * 3.0) * calm
+	var speed := linear_velocity.length()
+	var calm := 1.0 - clampf(speed / 140.0, 0.0, 1.0)
+
+	# Gummi-Verformung als Summe von Dehnungen: jede Dehnung streckt entlang
+	# einer Richtung n um k und staucht quer dazu um k.
+	var a := 1.0
+	var b := 0.0
+	var d := 1.0
+	var parts := []
+	# 1. Beim Rollen und Fallen in Bewegungsrichtung lang gezogen
+	if speed > 30.0:
+		parts.append([linear_velocity / speed, clampf(speed / 1600.0, 0.0, 0.2)])
+	# 2. In Ruhe sackt die Kugel unter ihrem Gewicht etwas zusammen und atmet
+	var g := get_gravity()
+	var gn := g.normalized() if g.length() > 1.0 else Vector2.DOWN
+	parts.append([gn, (-0.075 + 0.02 * sin(_t * 3.0)) * calm])
+	# 3. Nach einem Aufprall wabbelt sie nach
+	parts.append([_wob_dir, _wob_amp * cos(_wob_t * 19.0) * exp(-_wob_t * 5.0)])
+	# 4. Gefaehrliche zittern vor Hunger
 	if danger and not eaten:
-		w += 0.03 * sin(_t * 10.0) # zittert vor Hunger
-	var base := (radius * 2.0 + 4.0) / _sprite.texture.get_width()
-	var s := base * draw_scale
-	_sprite.scale = Vector2(s * (1.0 + w), s * (1.0 - w))
+		parts.append([Vector2.RIGHT, 0.035 * sin(_t * 11.0)])
+	for p in parts:
+		var n: Vector2 = p[0]
+		var k: float = p[1]
+		a += k * (2.0 * n.x * n.x - 1.0)
+		b += k * (2.0 * n.x * n.y)
+		d += k * (2.0 * n.y * n.y - 1.0)
+	var deform := Transform2D(Vector2(a, b), Vector2(b, d), Vector2.ZERO)
+
+	var base := (radius * 2.0 + 4.0) / _sprite.texture.get_width() * draw_scale
 	var lean := clampf(linear_velocity.x * 0.0009, -0.28, 0.28)
-	_sprite.rotation = -rotation + lean
-	_sprite.position = Vector2(0, radius * w).rotated(-rotation)
+	var face := Transform2D(lean, Vector2(base, base), 0.0, Vector2.ZERO)
+	# Gesicht bleibt aufrecht: Drehung des Koerpers wieder herausnehmen
+	var local := Transform2D(-rotation, Vector2.ZERO) * deform * face
+	# Beim Zusammensacken bleibt die Unterseite am Boden
+	local.origin = Vector2.ZERO
+	_sprite.transform = local
 	_brows.visible = danger and not eaten
 	queue_redraw()
 
@@ -137,6 +165,6 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if danger and not eaten and draw_scale > 0.5:
 		var a := 0.45 + 0.35 * sin(_t * 6.0)
-		draw_arc(Vector2.ZERO, radius + 6.0, 0.0, TAU, 48, Color(1.0, 0.2, 0.2, a), 5.0)
+		draw_arc(Vector2.ZERO, radius + 6.0, 0.0, TAU, 48, Color(0.55, 0.0, 0.1, a), 5.0)
 	elif is_hero and not eaten:
 		draw_arc(Vector2.ZERO, radius + 5.0, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 3.0)

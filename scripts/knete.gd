@@ -12,6 +12,7 @@ extends Node2D
 const CELL := 4
 const CHUNK := 12
 const BRUSH_RADIUS := 44.0
+var brush_radius := BRUSH_RADIUS # waechst mit der Kugel mit
 const SandTexture := preload("res://assets/textures/sand.png")
 const KneteShader := preload("res://shaders/knete.gdshader")
 
@@ -131,7 +132,7 @@ func dig_line(a: Vector2, b: Vector2) -> int:
 
 
 func dig_circle(p: Vector2) -> int:
-	var r := BRUSH_RADIUS / CELL
+	var r := brush_radius / CELL
 	var cx := p.x / CELL
 	var cy := p.y / CELL
 	var removed := 0

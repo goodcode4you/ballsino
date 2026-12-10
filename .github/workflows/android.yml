@@ -76,7 +76,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq xvfb > /dev/null
           mkdir -p shots
-          for L in $(seq 0 7); do
+          for L in $(seq 0 15); do
             timeout 60 xvfb-run -a -s "-screen 0 720x1280x24" "$HOME/godot/godot" --path . --rendering-driver opengl3 --resolution 720x1280 -- --screenshot=$PWD/shots/level$L.png --level=$L || true
           done
           ls -la shots
