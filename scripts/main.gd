@@ -388,6 +388,9 @@ func _check_touches() -> void:
 		for bee in _bees:
 			if is_instance_valid(bee) and bee.global_position.distance_to(gp) < g.radius + Bee.RADIUS + 3.0:
 				hit = true
+		for l in _lasers:
+			if l.is_on() and Geometry2D.get_closest_point_to_segment(gp, l.a, l.end).distance_to(gp) < g.radius * 0.9 + 3.0:
+				hit = true
 		if hit:
 			_pop_red(g)
 	# Gefahren: Laser und Bienen
@@ -411,8 +414,8 @@ func _check_touches() -> void:
 			return
 
 
-## Eine rote Kugel wird von einer Gefahr erwischt: sie verpufft (zaehlt als weg,
-## aber die gruene Kugel waechst dabei nicht).
+## Eine rote Kugel wird von einer Gefahr erwischt: sie verpufft. Dann kann
+## man nicht mehr alle fressen, also ist das Level verloren.
 func _pop_red(g) -> void:
 	g.eaten = true
 	g.set_deferred("freeze", true)
@@ -420,16 +423,13 @@ func _pop_red(g) -> void:
 	g.set_deferred("collision_mask", 0)
 	greens.erase(g)
 	_play(SND_PLOP, -2.0, 0.8)
+	_buzz(80)
 	var tw := create_tween()
 	tw.tween_property(g, "modulate", Color(1.6, 1.6, 1.6), 0.08)
 	tw.tween_property(g, "draw_scale", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(g.queue_free)
 	_update_danger()
-	if greens.is_empty():
-		level_done = true
-		_burst_confetti(hero.global_position + Vector2(0, -20))
-		get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
-		get_tree().create_timer(1.1).timeout.connect(_show_win_if_same.bind(_load_id))
+	_lose()
 
 
 ## Die gruene Kugel wird von einer Gefahr erwischt: sie zappelt und verpufft.
