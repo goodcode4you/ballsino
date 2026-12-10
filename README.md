@@ -13,6 +13,12 @@ Dieser Prototyp prüft eine Frage: **Macht das Wegwischen und Rollen Spass?** Gr
 - Kein Verlieren: fällt ein Kulli aus dem Feld, kommt er zurück an den Start
 - Keine Werbung, keine Datensammlung, kein Internet
 
+## Test-APK aufs Handy
+
+Bei jedem Push auf `main` baut GitHub Actions die APK (`.github/workflows/android.yml`) und veröffentlicht sie als «Ballsino Test»-Version unter **Releases**. `Ballsino.apk` auf dem Handy herunterladen, das Installieren aus dem Browser erlauben und installieren.
+
+Test-APKs sind Debug-Builds, signiert mit dem Debug-Schlüssel in `tools/debug.keystore`. Für den Play Store braucht es später einen eigenen, geheimen Upload-Schlüssel.
+
 ## Am Computer ausprobieren
 
 1. [Godot 4.6](https://godotengine.org/download) herunterladen (Standard-Version, nicht .NET) und starten.
