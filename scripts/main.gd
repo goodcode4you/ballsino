@@ -3,7 +3,6 @@ extends Node2D
 
 const KneteScript := preload("res://scripts/knete.gd")
 const KulliScript := preload("res://scripts/kulli.gd")
-const MampfScript := preload("res://scripts/mampf.gd")
 const Levels := preload("res://scripts/levels.gd")
 
 const TEX_BG := preload("res://assets/sprites/garten.jpg")
@@ -21,10 +20,11 @@ const FLOOR_Y := 1240.0
 var level_index := 0
 var level_root: Node2D
 var knete
-var mampf
-var kullis: Array = []
-var fed_count := 0
+var hero
+var kullis: Array = [] # alle Kugeln, die rote zuerst
+var greens: Array = []
 var level_done := false
+var _load_id := 0
 
 var _dragging := false
 var _last_pos := Vector2.ZERO
@@ -41,6 +41,7 @@ var _level_label: Label
 var _hint_label: Label
 var _win_box: Control
 var _win_title: Label
+var _lose_label: Label
 var _hint_time := 0.0
 
 
@@ -98,9 +99,10 @@ func _load_level(index: int) -> void:
 	if level_root:
 		level_root.queue_free()
 	level_index = index
-	fed_count = 0
+	_load_id += 1
 	level_done = false
 	kullis.clear()
+	greens.clear()
 	_dragging = false
 	var data: Dictionary = Levels.ALL[index]
 
@@ -117,11 +119,11 @@ func _load_level(index: int) -> void:
 	for s in data["stones"]:
 		_stones.append(PackedVector2Array(s))
 
+	var holes := [[Vector2(data["hero"]["pos"]), float(data["hero"]["r"]) + 5.0]]
+	for g in data["greens"]:
+		holes.append([Vector2(g["pos"]), float(g["r"]) + 5.0])
 	knete = KneteScript.new()
 	level_root.add_child(knete)
-	var holes := [[Vector2(data["mampf"]) + Vector2(0, -10), 100.0]]
-	for k in data["kullis"]:
-		holes.append([Vector2(k["pos"]), 36.0])
 	knete.setup(FIELD, data["dough"], _stones, data["dough_color"], holes)
 
 	_add_walls_and_stones()
@@ -129,25 +131,33 @@ func _load_level(index: int) -> void:
 	_crumbs = _make_crumbs(data["dough_color"])
 	level_root.add_child(_crumbs)
 
-	mampf = MampfScript.new()
-	mampf.position = data["mampf"]
-	level_root.add_child(mampf)
-	mampf.fed.connect(_on_fed)
+	for g in data["greens"]:
+		var k = KulliScript.new()
+		k.position = g["pos"]
+		k.radius = g["r"]
+		k.skin = "green"
+		level_root.add_child(k)
+		k.bumped.connect(_on_bumped)
+		greens.append(k)
 
-	for k in data["kullis"]:
-		var kulli = KulliScript.new()
-		kulli.position = k["pos"]
-		kulli.skin = k["skin"]
-		level_root.add_child(kulli)
-		kulli.bumped.connect(_on_bumped)
-		kullis.append(kulli)
-	mampf.kullis = kullis
+	hero = KulliScript.new()
+	hero.position = data["hero"]["pos"]
+	hero.radius = data["hero"]["r"]
+	hero.skin = "red"
+	hero.is_hero = true
+	level_root.add_child(hero)
+	hero.bumped.connect(_on_bumped)
+	hero.touched.connect(_on_touched)
+	kullis.append(hero)
+	kullis.append_array(greens)
+	_update_danger()
 
 	_level_label.text = "Level %d / %d" % [index + 1, Levels.ALL.size()]
 	_hint_label.text = data["hint"]
 	_hint_label.visible = true
 	_hint_time = 0.0
 	_win_box.visible = false
+	_lose_label.visible = false
 
 
 func _add_walls_and_stones() -> void:
@@ -249,6 +259,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(k) and not k.eaten:
 			if k.global_position.y > FIELD.y + 60 or k.global_position.x < -60 or k.global_position.x > FIELD.x + 60:
 				k.reset_to_start()
+	if hero and is_instance_valid(hero) and not hero.eaten:
+		_update_danger()
 	# Hinweis sanft pulsieren lassen
 	if _hint_label.visible:
 		_hint_time += delta
@@ -301,31 +313,55 @@ func _on_bumped(strength: float) -> void:
 		_plop_cd = 0.12
 
 
-# ---------------------------------------------------------------- Futtern
+# ---------------------------------------------------------------- Fressen
 
-func _on_fed(kulli) -> void:
-	if kulli.eaten:
+const GROWTH := 0.7
+
+
+func _update_danger() -> void:
+	for g in greens:
+		if is_instance_valid(g) and not g.eaten:
+			g.danger = g.radius >= hero.radius
+
+
+func _on_touched(other) -> void:
+	if level_done or hero.eaten or other.eaten:
 		return
-	kulli.eaten = true
-	kulli.set_deferred("freeze", true)
-	kulli.set_deferred("collision_layer", 0)
-	kulli.set_deferred("collision_mask", 0)
-	mampf.celebrate()
+	if hero.radius > other.radius:
+		_eat(hero, other)
+		greens.erase(other)
+		_update_danger()
+		if greens.is_empty():
+			level_done = true
+			_burst_confetti(hero.global_position + Vector2(0, -20))
+			get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
+			get_tree().create_timer(1.1).timeout.connect(_show_win_if_same.bind(_load_id))
+	else:
+		_eat(other, hero)
+		level_done = true
+		_lose_label.visible = true
+		_lose_label.scale = Vector2(0.3, 0.3)
+		var tw := create_tween()
+		tw.tween_property(_lose_label, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		get_tree().create_timer(1.8).timeout.connect(_restart_if_same.bind(_load_id))
+
+
+## eater frisst food: food wird eingesaugt, eater waechst.
+func _eat(eater, food) -> void:
+	food.eaten = true
+	food.set_deferred("freeze", true)
+	food.set_deferred("collision_layer", 0)
+	food.set_deferred("collision_mask", 0)
 	_play(SND_CHOMP, 0.0, randf_range(0.95, 1.1))
 	_buzz(40)
-	var mouth: Vector2 = mampf.global_position + Vector2(0, -10)
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(kulli, "global_position", mouth, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tw.tween_property(kulli, "draw_scale", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(kulli.queue_free)
-
-	fed_count += 1
-	if fed_count >= kullis.size():
-		level_done = true
-		_burst_confetti(mampf.global_position + Vector2(0, -40))
-		get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
-		get_tree().create_timer(1.1).timeout.connect(_show_win)
+	tw.tween_property(food, "global_position", eater.global_position, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(food, "draw_scale", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(food.queue_free)
+	var new_r := sqrt(eater.radius * eater.radius + GROWTH * food.radius * food.radius)
+	var grow := create_tween()
+	grow.tween_property(eater, "radius", new_r, 0.35).set_delay(0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _burst_confetti(at: Vector2) -> void:
@@ -392,6 +428,15 @@ func _build_ui() -> void:
 	_hint_label.pivot_offset = Vector2(FIELD.x / 2.0, 40)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ui.add_child(_hint_label)
+
+	_lose_label = _make_label(84, Color.WHITE, Color(0.55, 0.3, 0.75), 18)
+	_lose_label.text = "Oh nein!"
+	_lose_label.position = Vector2(0, 500)
+	_lose_label.size = Vector2(FIELD.x, 110)
+	_lose_label.pivot_offset = Vector2(FIELD.x / 2.0, 55)
+	_lose_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lose_label.visible = false
+	_ui.add_child(_lose_label)
 
 	_win_box = Control.new()
 	_win_box.size = Vector2(FIELD)
@@ -461,6 +506,16 @@ func _on_restart() -> void:
 func _on_next() -> void:
 	_play(SND_TAP)
 	_load_level((level_index + 1) % Levels.ALL.size())
+
+
+func _restart_if_same(id: int) -> void:
+	if id == _load_id:
+		_load_level(level_index)
+
+
+func _show_win_if_same(id: int) -> void:
+	if id == _load_id:
+		_show_win()
 
 
 func _show_win() -> void:
