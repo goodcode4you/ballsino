@@ -18,6 +18,9 @@ extends RefCounted
 ## portals: Portalpaare {a, b}, Kugeln springen von a nach b und zurueck
 ## lasers:  {a, b, on, off, phase}, on/off in Sekunden (0 = immer an); beruehren = verloren
 ## bees:    {pos, sight, speed}, jagen die gruene Kugel in der Naehe; beruehren = verloren
+## fans:     Ventilatoren {pos, angle, length, strength}, blasen Kugeln weg
+## boulders: Felsbrocken {pos, r}, rollen und schieben sich, blockieren Laser
+## spikes:   Stachelkugeln {pos, r, fixed}, fixed = dreht sich an Ort; beruehren = verloren
 
 const FULL := [Rect2(20, 300, 680, 940)]
 
@@ -763,6 +766,399 @@ const ALL := [
 		],
 		"portals": [
 			{"a": Vector2(130, 1190), "b": Vector2(590, 380)},
+		],
+	},
+	# 43 Fels gegen Laser
+	{
+		"hint": "Lass den Felsen vor den Laser rollen!",
+		"dough_color": Color(0.9, 0.88, 0.8),
+		"dough": FULL,
+		"stones": [
+			[Vector2(120, 744), Vector2(300, 744), Vector2(300, 780), Vector2(120, 780)],
+		],
+		"hero": {"pos": Vector2(560, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(560, 500), "r": 14.0},
+			{"pos": Vector2(560, 900), "r": 18.0},
+			{"pos": Vector2(150, 1100), "r": 22.0},
+			{"pos": Vector2(500, 1200), "r": 28.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 700), "b": Vector2(688, 700), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+		"boulders": [
+			{"pos": Vector2(210, 560), "r": 44.0},
+		],
+	},
+	# 44 Felsen fallen
+	{
+		"hint": "Der Felsen schützt dich vor dem Laser.",
+		"dough_color": Color(0.85, 0.9, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(480, 940), Vector2(700, 940), Vector2(700, 970), Vector2(480, 970)],
+		],
+		"hero": {"pos": Vector2(150, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 500), "r": 14.0},
+			{"pos": Vector2(400, 700), "r": 18.0},
+			{"pos": Vector2(150, 1100), "r": 24.0},
+			{"pos": Vector2(380, 1200), "r": 30.0},
+		],
+		"lasers": [
+			{"a": Vector2(688, 900), "b": Vector2(32, 900), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+		"boulders": [
+			{"pos": Vector2(600, 720), "r": 40.0},
+		],
+	},
+	# 45 Ventilator
+	{
+		"hint": "Der Wind trägt dich nach oben!",
+		"dough_color": Color(0.8, 0.95, 1.0),
+		"dough": [Rect2(20, 300, 680, 250)],
+		"stones": [
+			[Vector2(20, 620), Vector2(200, 620), Vector2(200, 650), Vector2(20, 650)],
+			[Vector2(520, 620), Vector2(700, 620), Vector2(700, 650), Vector2(520, 650)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(100, 604), "r": 16.0},
+			{"pos": Vector2(600, 600), "r": 20.0},
+			{"pos": Vector2(100, 1212), "r": 28.0},
+			{"pos": Vector2(620, 1218), "r": 22.0},
+		],
+		"fans": [
+			{"pos": Vector2(360, 1228), "angle": 0.0, "length": 600.0, "strength": 1900.0},
+		],
+	},
+	# 46 Windkanal
+	{
+		"hint": "Der Wind bläst dich zur Seite!",
+		"dough_color": Color(0.9, 1.0, 0.85),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 550), "r": 14.0},
+			{"pos": Vector2(620, 880), "r": 18.0},
+			{"pos": Vector2(200, 1150), "r": 22.0},
+			{"pos": Vector2(560, 1200), "r": 28.0},
+		],
+		"fans": [
+			{"pos": Vector2(34, 900), "angle": 90.0, "length": 560.0, "strength": 1700.0},
+		],
+		"spikes": [
+			{"pos": Vector2(360, 700), "r": 22.0, "fixed": true},
+		],
+	},
+	# 47 Stachelkugeln
+	{
+		"hint": "Stachelkugeln nicht berühren!",
+		"dough_color": Color(1.0, 0.85, 0.9),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 520), "r": 14.0},
+			{"pos": Vector2(590, 720), "r": 18.0},
+			{"pos": Vector2(360, 1060), "r": 22.0},
+			{"pos": Vector2(130, 1200), "r": 28.0},
+		],
+		"spikes": [
+			{"pos": Vector2(360, 600), "r": 26.0, "fixed": true},
+			{"pos": Vector2(200, 880), "r": 22.0, "fixed": true},
+			{"pos": Vector2(560, 960), "r": 22.0, "fixed": true},
+		],
+	},
+	# 48 Rollende Stacheln
+	{
+		"hint": "Vorsicht, die Stachelkugel rollt!",
+		"dough_color": Color(0.95, 0.9, 0.7),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(150, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 600), "r": 14.0},
+			{"pos": Vector2(560, 850), "r": 18.0},
+			{"pos": Vector2(150, 1100), "r": 24.0},
+			{"pos": Vector2(450, 1200), "r": 30.0},
+		],
+		"spikes": [
+			{"pos": Vector2(560, 480), "r": 24.0, "fixed": false},
+		],
+	},
+	# 49 Stachel-Treppe
+	{
+		"hint": "Hüpf vorbei an den Stacheln!",
+		"dough_color": Color(0.85, 0.85, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 520), Vector2(240, 520), Vector2(240, 560), Vector2(20, 560)],
+			[Vector2(240, 720), Vector2(460, 720), Vector2(460, 760), Vector2(240, 760)],
+			[Vector2(460, 920), Vector2(700, 920), Vector2(700, 960), Vector2(460, 960)],
+		],
+		"hero": {"pos": Vector2(60, 496), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(180, 506), "r": 14.0},
+			{"pos": Vector2(380, 702), "r": 18.0},
+			{"pos": Vector2(600, 898), "r": 22.0},
+			{"pos": Vector2(200, 1210), "r": 30.0},
+		],
+		"spikes": [
+			{"pos": Vector2(130, 800), "r": 22.0, "fixed": true},
+			{"pos": Vector2(560, 1100), "r": 22.0, "fixed": true},
+		],
+	},
+	# 50 Mittelboss
+	{
+		"hint": "Laser und Stacheln! Du schaffst das.",
+		"dough_color": Color(1.0, 0.8, 0.65),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 460), "r": 12.0},
+			{"pos": Vector2(590, 460), "r": 16.0},
+			{"pos": Vector2(130, 900), "r": 20.0},
+			{"pos": Vector2(590, 950), "r": 26.0},
+			{"pos": Vector2(360, 1200), "r": 34.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 560), "b": Vector2(688, 560), "on": 1.5, "off": 2.0, "phase": 0.0},
+		],
+		"spikes": [
+			{"pos": Vector2(360, 760), "r": 24.0, "fixed": true},
+		],
+	},
+	# 51 Hinter dem Stein
+	{
+		"hint": "Steine halten den Laser auf.",
+		"dough_color": Color(0.8, 1.0, 0.9),
+		"dough": FULL,
+		"stones": [
+			[Vector2(300, 760), Vector2(380, 760), Vector2(380, 840), Vector2(300, 840)],
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 560), "r": 14.0},
+			{"pos": Vector2(560, 620), "r": 18.0},
+			{"pos": Vector2(560, 1000), "r": 22.0},
+			{"pos": Vector2(130, 1200), "r": 28.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 800), "b": Vector2(688, 800), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+	},
+	# 52 Stachelregen
+	{
+		"hint": "Wenn du gräbst, fallen Stacheln!",
+		"dough_color": Color(0.95, 0.85, 1.0),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(360, 600), "r": 14.0},
+			{"pos": Vector2(130, 850), "r": 18.0},
+			{"pos": Vector2(590, 850), "r": 22.0},
+			{"pos": Vector2(360, 1200), "r": 30.0},
+		],
+		"spikes": [
+			{"pos": Vector2(200, 420), "r": 16.0, "fixed": false},
+			{"pos": Vector2(520, 420), "r": 16.0, "fixed": false},
+		],
+	},
+	# 53 Portal und Laser
+	{
+		"hint": "Durchs Portal, dann aufgepasst!",
+		"dough_color": Color(0.9, 0.8, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(340, 300), Vector2(380, 300), Vector2(380, 1240), Vector2(340, 1240)],
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 700), "r": 14.0},
+			{"pos": Vector2(590, 560), "r": 18.0},
+			{"pos": Vector2(590, 950), "r": 22.0},
+			{"pos": Vector2(480, 1205), "r": 28.0},
+		],
+		"portals": [
+			{"a": Vector2(130, 1190), "b": Vector2(590, 400)},
+		],
+		"lasers": [
+			{"a": Vector2(384, 760), "b": Vector2(688, 760), "on": 1.5, "off": 1.5, "phase": 0.0},
+		],
+	},
+	# 54 Bienenwiese
+	{
+		"hint": "Die Biene wohnt zwischen den Stacheln.",
+		"dough_color": Color(0.85, 1.0, 0.8),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(360, 520), "r": 14.0},
+			{"pos": Vector2(130, 950), "r": 18.0},
+			{"pos": Vector2(590, 950), "r": 22.0},
+			{"pos": Vector2(360, 1200), "r": 30.0},
+		],
+		"bees": [
+			{"pos": Vector2(360, 800), "sight": 200.0, "speed": 95.0},
+		],
+		"spikes": [
+			{"pos": Vector2(180, 700), "r": 20.0, "fixed": true},
+			{"pos": Vector2(540, 700), "r": 20.0, "fixed": true},
+		],
+	},
+	# 55 Wind von rechts
+	{
+		"hint": "Wind von rechts und ein Laser unten!",
+		"dough_color": Color(1.0, 0.9, 0.75),
+		"dough": FULL,
+		"stones": [
+			[Vector2(440, 880), Vector2(480, 880), Vector2(480, 920), Vector2(440, 920)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(360, 500), "r": 14.0},
+			{"pos": Vector2(130, 700), "r": 18.0},
+			{"pos": Vector2(590, 1000), "r": 22.0},
+			{"pos": Vector2(130, 1200), "r": 28.0},
+		],
+		"fans": [
+			{"pos": Vector2(686, 700), "angle": -90.0, "length": 600.0, "strength": 1700.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 900), "b": Vector2(440, 900), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+	},
+	# 56 Doppel-Ventilator
+	{
+		"hint": "Lass dich hochwehen!",
+		"dough_color": Color(0.8, 0.9, 1.0),
+		"dough": [Rect2(20, 300, 680, 180)],
+		"stones": [
+			[Vector2(280, 520), Vector2(440, 520), Vector2(440, 550), Vector2(280, 550)],
+			[Vector2(20, 760), Vector2(120, 760), Vector2(120, 790), Vector2(20, 790)],
+			[Vector2(600, 760), Vector2(700, 760), Vector2(700, 790), Vector2(600, 790)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(360, 500), "r": 22.0},
+			{"pos": Vector2(70, 744), "r": 14.0},
+			{"pos": Vector2(650, 740), "r": 18.0},
+			{"pos": Vector2(360, 1212), "r": 28.0},
+		],
+		"fans": [
+			{"pos": Vector2(180, 1228), "angle": 0.0, "length": 700.0, "strength": 1900.0},
+			{"pos": Vector2(540, 1228), "angle": 0.0, "length": 700.0, "strength": 1900.0},
+		],
+	},
+	# 57 Stachel-Labyrinth
+	{
+		"hint": "Find den Weg an den Stacheln vorbei!",
+		"dough_color": Color(0.95, 0.85, 0.7),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 480), Vector2(520, 480), Vector2(520, 510), Vector2(20, 510)],
+			[Vector2(200, 720), Vector2(700, 720), Vector2(700, 750), Vector2(200, 750)],
+			[Vector2(20, 960), Vector2(520, 960), Vector2(520, 990), Vector2(20, 990)],
+		],
+		"hero": {"pos": Vector2(80, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(440, 466), "r": 14.0},
+			{"pos": Vector2(300, 702), "r": 18.0},
+			{"pos": Vector2(440, 938), "r": 22.0},
+			{"pos": Vector2(300, 1210), "r": 30.0},
+		],
+		"spikes": [
+			{"pos": Vector2(640, 610), "r": 18.0, "fixed": true},
+			{"pos": Vector2(60, 850), "r": 18.0, "fixed": true},
+			{"pos": Vector2(660, 1090), "r": 18.0, "fixed": true},
+		],
+	},
+	# 58 Felsbruecke
+	{
+		"hint": "Der Fels muss in den Laser!",
+		"dough_color": Color(0.9, 0.9, 0.8),
+		"dough": FULL,
+		"stones": [
+			[Vector2(460, 1046), Vector2(700, 1046), Vector2(700, 1080), Vector2(460, 1080)],
+		],
+		"hero": {"pos": Vector2(150, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 560), "r": 14.0},
+			{"pos": Vector2(360, 800), "r": 18.0},
+			{"pos": Vector2(150, 1150), "r": 22.0},
+			{"pos": Vector2(600, 1200), "r": 28.0},
+		],
+		"lasers": [
+			{"a": Vector2(688, 1000), "b": Vector2(32, 1000), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+		"boulders": [
+			{"pos": Vector2(560, 780), "r": 46.0},
+		],
+	},
+	# 59 Fast geschafft
+	{
+		"hint": "Fast geschafft! Biene, Laser, Stacheln.",
+		"dough_color": Color(1.0, 0.85, 0.85),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 450), "r": 12.0},
+			{"pos": Vector2(590, 450), "r": 14.0},
+			{"pos": Vector2(130, 820), "r": 18.0},
+			{"pos": Vector2(590, 800), "r": 22.0},
+			{"pos": Vector2(360, 1050), "r": 28.0},
+			{"pos": Vector2(150, 1200), "r": 36.0},
+		],
+		"bees": [
+			{"pos": Vector2(520, 620), "sight": 190.0, "speed": 95.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 940), "b": Vector2(688, 940), "on": 1.5, "off": 1.5, "phase": 0.0},
+		],
+		"spikes": [
+			{"pos": Vector2(300, 700), "r": 20.0, "fixed": true},
+		],
+	},
+	# 60 Grosses Finale
+	{
+		"hint": "Das grosse Finale mit allem!",
+		"dough_color": Color(1.0, 0.8, 0.55),
+		"dough": FULL,
+		"stones": [
+			[Vector2(340, 300), Vector2(380, 300), Vector2(380, 1240), Vector2(340, 1240)],
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 560), "r": 14.0},
+			{"pos": Vector2(590, 600), "r": 18.0},
+			{"pos": Vector2(470, 900), "r": 22.0},
+			{"pos": Vector2(620, 1210), "r": 28.0},
+			{"pos": Vector2(470, 1205), "r": 34.0},
+		],
+		"portals": [
+			{"a": Vector2(130, 1190), "b": Vector2(590, 380)},
+		],
+		"spikes": [
+			{"pos": Vector2(100, 860), "r": 20.0, "fixed": true},
+		],
+		"bees": [
+			{"pos": Vector2(600, 820), "sight": 170.0, "speed": 95.0},
+		],
+		"lasers": [
+			{"a": Vector2(384, 1000), "b": Vector2(688, 1000), "on": 1.5, "off": 2.0, "phase": 0.0},
 		],
 	},
 ]
