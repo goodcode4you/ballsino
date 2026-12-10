@@ -4,7 +4,7 @@ extends RigidBody2D
 
 signal bumped(strength: float)
 
-const RADIUS := 26.0
+const RADIUS := 32.0
 const SKINS := {
 	"yellow": preload("res://assets/sprites/kulli_yellow.png"),
 	"blue": preload("res://assets/sprites/kulli_blue.png"),

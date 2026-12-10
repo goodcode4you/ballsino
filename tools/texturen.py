@@ -36,12 +36,12 @@ def tile_noise(scale, octaves=4):
 
 
 # --- Sand: helle Basis, Koernung, ein paar Glitzerpunkte (Graustufen, im Spiel eingefaerbt)
-base = 0.82 + 0.10 * (tile_noise(6) - 0.5)
+base = 0.78 + 0.22 * (tile_noise(6) - 0.5)
 grain = rng.random((N, N))
-sand = base + 0.10 * (grain - 0.5)
+sand = base + 0.22 * (grain - 0.5)
 speck = rng.random((N, N))
-sand[speck > 0.985] -= 0.12
-sand[speck < 0.006] += 0.18
+sand[speck > 0.97] -= 0.2
+sand[speck < 0.012] += 0.25
 sand = np.clip(sand, 0, 1)
 img = Image.fromarray((sand * 255).astype(np.uint8), 'L').convert('RGB')
 img.save(f'{OUT}/sand.png')

@@ -11,7 +11,7 @@ extends Node2D
 
 const CELL := 4
 const CHUNK := 12
-const BRUSH_RADIUS := 32.0
+const BRUSH_RADIUS := 44.0
 const SandTexture := preload("res://assets/textures/sand.png")
 const KneteShader := preload("res://shaders/knete.gdshader")
 
@@ -53,9 +53,14 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) ->
 		var y0 := clampi(int(rect.position.y / CELL), 0, rows)
 		var x1 := clampi(int(rect.end.x / CELL), 0, cols)
 		var y1 := clampi(int(rect.end.y / CELL), 0, rows)
+		var phase := rect.position.x * 0.01 + rect.position.y * 0.003
 		for y in range(y0, y1):
 			for x in range(x0, x1):
 				var center := Vector2((x + 0.5) * CELL, (y + 0.5) * CELL)
+				# weiche, huegelige Oberkante statt einer geraden Linie
+				var wave := 9.0 * sin(center.x * 0.021 + phase) + 5.0 * sin(center.x * 0.057 + phase * 2.0)
+				if center.y < rect.position.y + 14.0 + wave:
+					continue
 				var blocked := false
 				for i in range(stones.size()):
 					if stone_boxes[i].has_point(center) and _near_poly(center, stones[i], 6.0):

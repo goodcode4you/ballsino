@@ -34,7 +34,7 @@ void fragment() {
 	float top = (1.0 - smoothstep(0.3, 0.7, above));
 
 	vec3 sand = texture(sand_tex, UV * field_size / tex_scale).rgb;
-	vec3 col = tint.rgb * (0.55 + 0.6 * sand);
+	vec3 col = tint.rgb * (0.4 + 0.75 * sand);
 	col *= 1.0 - 0.32 * rim;
 	col = mix(col, vec3(1.0, 0.97, 0.9), 0.35 * top);
 	COLOR = vec4(col, a);

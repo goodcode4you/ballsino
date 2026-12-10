@@ -17,7 +17,7 @@ const ALL := [
 			[Vector2(20, 1040), Vector2(450, 1200), Vector2(450, 1240), Vector2(20, 1240)],
 		],
 		"kullis": [
-			{"pos": Vector2(160, 300), "skin": "yellow"},
+			{"pos": Vector2(160, 285), "skin": "yellow"},
 		],
 		"mampf": Vector2(585, 1184),
 	},
@@ -30,8 +30,8 @@ const ALL := [
 			[Vector2(700, 1060), Vector2(260, 1200), Vector2(260, 1240), Vector2(700, 1240)],
 		],
 		"kullis": [
-			{"pos": Vector2(200, 280), "skin": "yellow"},
-			{"pos": Vector2(540, 280), "skin": "blue"},
+			{"pos": Vector2(200, 268), "skin": "yellow"},
+			{"pos": Vector2(540, 268), "skin": "blue"},
 		],
 		"mampf": Vector2(135, 1184),
 	},
@@ -45,7 +45,7 @@ const ALL := [
 			[Vector2(700, 1080), Vector2(250, 1200), Vector2(250, 1240), Vector2(700, 1240)],
 		],
 		"kullis": [
-			{"pos": Vector2(560, 280), "skin": "red"},
+			{"pos": Vector2(560, 268), "skin": "red"},
 		],
 		"mampf": Vector2(135, 1184),
 	},
