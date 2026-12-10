@@ -349,9 +349,10 @@ func _physics_process(_delta: float) -> void:
 		g = Input.get_accelerometer()
 	var target := 0.0
 	if g.length() > 0.5:
-		target = asin(clampf(g.x / 9.81, -1.0, 1.0)) * 1.3 # schon leichtes Kippen wirkt
-		if absf(target) < deg_to_rad(4.0):
-			target = 0.0
+		# Erst ab 12 Grad Neigung reagieren, damit schiefes Halten nichts bewirkt
+		var raw := asin(clampf(g.x / 9.81, -1.0, 1.0))
+		var dead := deg_to_rad(12.0)
+		target = signf(raw) * maxf(absf(raw) - dead, 0.0) * 1.5
 		target = clampf(target, -MAX_TILT, MAX_TILT)
 	_tilt = lerpf(_tilt, target, 0.12)
 	var dir := Vector2(sin(_tilt), cos(_tilt))
@@ -370,6 +371,25 @@ func _check_touches() -> void:
 		if is_instance_valid(g) and not g.eaten:
 			if hero.global_position.distance_to(g.global_position) <= hero.radius + g.radius + 3.0:
 				_on_touched(g)
+	# Rote Kugeln werden von Dornen, Stachelkugeln und Bienen ebenfalls erwischt
+	for g in greens.duplicate():
+		if level_done:
+			return
+		if not is_instance_valid(g) or g.eaten:
+			continue
+		var gp: Vector2 = g.global_position
+		var hit := false
+		for tn in _thorns:
+			if Geometry2D.get_closest_point_to_segment(gp, tn.a, tn.b).distance_to(gp) < g.radius + 9.0:
+				hit = true
+		for sp in _spikes:
+			if is_instance_valid(sp) and sp.global_position.distance_to(gp) < g.radius + sp.radius * 0.92:
+				hit = true
+		for bee in _bees:
+			if is_instance_valid(bee) and bee.global_position.distance_to(gp) < g.radius + Bee.RADIUS + 3.0:
+				hit = true
+		if hit:
+			_pop_red(g)
 	# Gefahren: Laser und Bienen
 	var hr: float = hero.radius
 	for tn in _thorns:
@@ -389,6 +409,27 @@ func _check_touches() -> void:
 			bee.got_you = true
 			_zap_hero()
 			return
+
+
+## Eine rote Kugel wird von einer Gefahr erwischt: sie verpufft (zaehlt als weg,
+## aber die gruene Kugel waechst dabei nicht).
+func _pop_red(g) -> void:
+	g.eaten = true
+	g.set_deferred("freeze", true)
+	g.set_deferred("collision_layer", 0)
+	g.set_deferred("collision_mask", 0)
+	greens.erase(g)
+	_play(SND_PLOP, -2.0, 0.8)
+	var tw := create_tween()
+	tw.tween_property(g, "modulate", Color(1.6, 1.6, 1.6), 0.08)
+	tw.tween_property(g, "draw_scale", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(g.queue_free)
+	_update_danger()
+	if greens.is_empty():
+		level_done = true
+		_burst_confetti(hero.global_position + Vector2(0, -20))
+		get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
+		get_tree().create_timer(1.1).timeout.connect(_show_win_if_same.bind(_load_id))
 
 
 ## Die gruene Kugel wird von einer Gefahr erwischt: sie zappelt und verpufft.
@@ -691,17 +732,28 @@ class SpringPad extends Node2D:
 
 	func _draw() -> void:
 		var up := sin(squash * PI) * 26.0 # Sprungflaeche federt kurz hoch
-		if up > 1.0:
-			var pts := PackedVector2Array()
-			for i in 7:
-				pts.append(Vector2(-26 if i % 2 == 0 else 26, lerpf(-4.0, -9.0 - up, i / 6.0)))
-			draw_polyline(pts, Color(0.8, 0.8, 0.85), 5.0, true)
-		# flacher Rahmen, buendig mit dem Boden
-		draw_colored_polygon(PackedVector2Array(POLY), Color(0.36, 0.32, 0.45))
-		draw_rect(Rect2(-46, -11 - up, 92, 9), Color(1.0, 0.45, 0.25))
-		draw_rect(Rect2(-46, -11 - up, 92, 3), Color(1.0, 0.78, 0.5))
+		var top := -10.0 - up
+		# Grube im Boden mit Sockel
+		draw_rect(Rect2(-50, -2, 100, 22), Color(0.22, 0.2, 0.3))
+		draw_rect(Rect2(-54, 16, 108, 8), Color(0.36, 0.32, 0.45))
+		# Feder als Zickzack von der Grube bis zur Sprungflaeche
+		var pts := PackedVector2Array()
+		for i in 9:
+			pts.append(Vector2(-30 if i % 2 == 0 else 30, lerpf(16.0, top + 8.0, i / 8.0)))
+		draw_polyline(pts, Color(0.55, 0.55, 0.62), 7.0, true)
+		draw_polyline(pts, Color(0.88, 0.88, 0.93), 3.5, true)
+		# schraege Kanten, damit man draufrollt
+		draw_colored_polygon(PackedVector2Array([Vector2(-64, 2), Vector2(-50, -6), Vector2(-50, 2)]), Color(0.42, 0.38, 0.52))
+		draw_colored_polygon(PackedVector2Array([Vector2(64, 2), Vector2(50, -6), Vector2(50, 2)]), Color(0.42, 0.38, 0.52))
+		# runde, glaenzende Sprungflaeche
+		var pad := Rect2(-48, top - 4, 96, 13)
+		draw_rect(pad, Color(0.85, 0.3, 0.2))
+		draw_circle(Vector2(-48, top + 2.5), 6.5, Color(0.85, 0.3, 0.2))
+		draw_circle(Vector2(48, top + 2.5), 6.5, Color(0.85, 0.3, 0.2))
+		draw_rect(Rect2(-48, top - 4, 96, 7), Color(1.0, 0.45, 0.3))
+		draw_rect(Rect2(-40, top - 3, 80, 2.5), Color(1.0, 0.8, 0.6))
 		for x in [-30, 0, 30]:
-			draw_circle(Vector2(x, -7 - up), 2.5, Color(1.0, 0.85, 0.6))
+			draw_circle(Vector2(x, top + 4), 2.5, Color(1.0, 0.9, 0.7))
 
 
 func _add_flat_base(pos: Vector2, rot: float) -> void:
@@ -838,10 +890,10 @@ class LaserBeam extends Node2D:
 		queue_redraw()
 
 	func _physics_process(_delta: float) -> void:
-		var dir := (b - a).normalized()
-		_ray.from = a + dir * 20.0
+		_ray.from = a
 		_ray.to = b
 		_ray.collision_mask = 4
+		_ray.hit_from_inside = true # Felsen direkt vor der Kanone blockiert alles
 		var hit := get_world_2d().direct_space_state.intersect_ray(_ray)
 		end = hit["position"] if hit else b
 
@@ -852,6 +904,8 @@ class LaserBeam extends Node2D:
 		var warn := false
 		if on_time > 0.0 and off_time > 0.0:
 			warn = fmod(t, cycle) > cycle - 0.5 # kurz vor dem Einschalten blinkt er
+		if end.distance_to(a) < 20.0:
+			muzzle = end
 		if is_on():
 			var flick := 0.85 + 0.15 * sin(t * 40.0)
 			draw_line(muzzle, end, Color(1.0, 0.1, 0.2, 0.25 * flick), 22.0)
