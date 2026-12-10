@@ -68,7 +68,7 @@ jobs:
       - name: Spiel kurz starten und auf Skriptfehler pruefen
         run: |
           timeout 60 "$HOME/godot/godot" --headless --path . --quit-after 600 2>&1 | tee run.log || true
-          if grep -E "SCRIPT ERROR|Parse Error|Parser Error|ERROR: .*res://" run.log; then
+          if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error|Parser Error|^ERROR:" run.log; then
             echo "Skriptfehler gefunden"; exit 1
           fi
 

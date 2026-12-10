@@ -1,8 +1,9 @@
 shader_type canvas_item;
-// Knete/Sand: die Textur des Sprites ist die Maske (Alpha = Knete vorhanden).
+// Knete/Sand: mask_tex ist die Maske (Alpha = Knete vorhanden).
 // Farbe kommt aus einer kachelbaren Sandtextur, eingefaerbt mit `tint`.
 // Am Rand wird es dunkler (Tiefe), an Oberkanten heller (Licht von oben).
 
+uniform sampler2D mask_tex : filter_linear, repeat_disable;
 uniform sampler2D sand_tex : repeat_enable, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0, 0.72, 0.42, 1.0);
 uniform vec2 field_size = vec2(720.0, 1280.0);
@@ -10,7 +11,7 @@ uniform float tex_scale = 200.0;
 uniform float rim_px = 14.0;
 
 float mask(vec2 uv) {
-	return texture(TEXTURE, uv).a;
+	return texture(mask_tex, uv).a;
 }
 
 void fragment() {

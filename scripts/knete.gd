@@ -74,6 +74,7 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) ->
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var mat := ShaderMaterial.new()
 	mat.shader = KneteShader
+	mat.set_shader_parameter("mask_tex", texture)
 	mat.set_shader_parameter("sand_tex", SandTexture)
 	mat.set_shader_parameter("tint", tint)
 	mat.set_shader_parameter("field_size", Vector2(size_px))
