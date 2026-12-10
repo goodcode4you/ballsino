@@ -1,0 +1,9 @@
+# Godot
+.godot/
+/android/
+*.import.bak
+export_presets.cfg
+*.apk
+*.aab
+*.keystore
+builds/
