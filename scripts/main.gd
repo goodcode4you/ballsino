@@ -52,6 +52,27 @@ func _ready() -> void:
 		_players.append(p)
 	_build_ui()
 	_load_level(0)
+	_maybe_screenshot()
+
+
+## Nur fuer die automatische Pruefung: `-- --screenshot=pfad.png [--level=N]`
+## wischt einen Weg frei, wartet kurz und speichert ein Bildschirmfoto.
+func _maybe_screenshot() -> void:
+	var path := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--screenshot="):
+			path = arg.trim_prefix("--screenshot=")
+		elif arg.begins_with("--level="):
+			_load_level(int(arg.trim_prefix("--level=")))
+	if path == "":
+		return
+	await get_tree().create_timer(0.5).timeout
+	var k = kullis[0]
+	_dig(k.position + Vector2(0, 30), k.position + Vector2(40, 260))
+	_dig(k.position + Vector2(40, 260), k.position + Vector2(120, 420))
+	await get_tree().create_timer(1.2).timeout
+	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit()
 
 
 # ---------------------------------------------------------------- Ton und Vibration

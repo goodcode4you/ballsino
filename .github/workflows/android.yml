@@ -72,6 +72,21 @@ jobs:
             echo "Skriptfehler gefunden"; exit 1
           fi
 
+      - name: Bildschirmfotos
+        run: |
+          sudo apt-get install -y -qq xvfb > /dev/null
+          mkdir -p shots
+          for L in 0 1 2; do
+            timeout 60 xvfb-run -a -s "-screen 0 720x1280x24" "$HOME/godot/godot" --path . --rendering-driver opengl3 --resolution 720x1280 -- --screenshot=$PWD/shots/level$L.png --level=$L || true
+          done
+          ls -la shots
+
+      - name: Bildschirmfotos anhaengen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ballsino-Screenshots
+          path: shots/
+
       - name: APK bauen
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/tools/debug.keystore
