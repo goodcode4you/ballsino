@@ -289,6 +289,20 @@ func _physics_process(_delta: float) -> void:
 	_tilt = lerpf(_tilt, target, 0.12)
 	var dir := Vector2(sin(_tilt), cos(_tilt))
 	PhysicsServer2D.area_set_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR, dir)
+	_check_touches()
+
+
+## Beruehren per Abstand pruefen: zuverlaessiger als die Kontaktmeldungen der
+## Physik, die bei viel Sand rundherum Kontakte verpassen koennen.
+func _check_touches() -> void:
+	if level_done or hero == null or not is_instance_valid(hero) or hero.eaten:
+		return
+	for g in greens.duplicate():
+		if level_done:
+			return
+		if is_instance_valid(g) and not g.eaten:
+			if hero.global_position.distance_to(g.global_position) <= hero.radius + g.radius + 3.0:
+				_on_touched(g)
 
 
 # ---------------------------------------------------------------- Steuerung
@@ -344,13 +358,13 @@ const GROWTH := 0.7
 func _update_danger() -> void:
 	for g in greens:
 		if is_instance_valid(g) and not g.eaten:
-			g.danger = g.radius >= hero.radius
+			g.danger = g.radius >= hero.size()
 
 
 func _on_touched(other) -> void:
 	if level_done or hero.eaten or other.eaten:
 		return
-	if hero.radius > other.radius:
+	if hero.size() > other.radius:
 		_eat(hero, other)
 		greens.erase(other)
 		_update_danger()
@@ -382,8 +396,14 @@ func _eat(eater, food) -> void:
 	tw.tween_property(food, "global_position", eater.global_position, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_property(food, "draw_scale", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(food.queue_free)
-	var new_r := sqrt(eater.radius * eater.radius + GROWTH * food.radius * food.radius)
+	# Mehrere Happen kurz nacheinander zaehlen alle (Zielradius statt aktueller Radius).
+	var base: float = eater.size()
+	var new_r := sqrt(base * base + GROWTH * food.radius * food.radius)
+	eater.grow_to = new_r
+	if eater._grow_tw and eater._grow_tw.is_valid():
+		eater._grow_tw.kill()
 	var grow := create_tween()
+	eater._grow_tw = grow
 	grow.tween_property(eater, "radius", new_r, 0.35).set_delay(0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 

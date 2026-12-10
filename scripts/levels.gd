@@ -268,4 +268,260 @@ const ALL := [
 			{"pos": Vector2(360, 1180), "r": 40.0},
 		],
 	},
+	# 17 Nicht zu frueh
+	{
+		"hint": "Nicht zu früh nach unten!",
+		"dough_color": Color(1.0, 0.8, 0.6),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 520), "r": 14.0},
+			{"pos": Vector2(360, 560), "r": 26.0},
+			{"pos": Vector2(590, 760), "r": 16.0},
+			{"pos": Vector2(360, 1190), "r": 34.0},
+		],
+	},
+	# 18 Vorsicht oben
+	{
+		"hint": "Die Grosse oben kommt erst zum Schluss!",
+		"dough_color": Color(0.8, 0.9, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(500, 380), Vector2(700, 380), Vector2(700, 410), Vector2(500, 410)],
+		],
+		"hero": {"pos": Vector2(200, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(600, 348), "r": 30.0},
+			{"pos": Vector2(150, 640), "r": 14.0},
+			{"pos": Vector2(520, 860), "r": 18.0},
+			{"pos": Vector2(200, 1100), "r": 22.0},
+		],
+	},
+	# 19 Zickzack
+	{
+		"hint": "Kipp nach links, kipp nach rechts!",
+		"dough_color": Color(0.9, 1.0, 0.75),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 560), Vector2(560, 560), Vector2(560, 600), Vector2(20, 600)],
+			[Vector2(160, 820), Vector2(700, 820), Vector2(700, 860), Vector2(160, 860)],
+			[Vector2(20, 1080), Vector2(560, 1080), Vector2(560, 1120), Vector2(20, 1120)],
+		],
+		"hero": {"pos": Vector2(100, 536), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(400, 546), "r": 14.0},
+			{"pos": Vector2(300, 802), "r": 18.0},
+			{"pos": Vector2(150, 1058), "r": 22.0},
+			{"pos": Vector2(600, 1212), "r": 28.0},
+		],
+	},
+	# 20 Zwillinge
+	{
+		"hint": "Erst klein, dann die Zwillinge!",
+		"dough_color": Color(1.0, 0.75, 0.8),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(360, 480), "r": 12.0},
+			{"pos": Vector2(200, 760), "r": 24.0},
+			{"pos": Vector2(520, 760), "r": 24.0},
+			{"pos": Vector2(130, 1050), "r": 14.0},
+			{"pos": Vector2(360, 1190), "r": 36.0},
+		],
+	},
+	# 21 Labyrinth
+	{
+		"hint": "Find den Weg durchs Labyrinth!",
+		"dough_color": Color(0.95, 0.85, 0.65),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 480), Vector2(520, 480), Vector2(520, 510), Vector2(20, 510)],
+			[Vector2(200, 720), Vector2(700, 720), Vector2(700, 750), Vector2(200, 750)],
+			[Vector2(20, 960), Vector2(520, 960), Vector2(520, 990), Vector2(20, 990)],
+		],
+		"hero": {"pos": Vector2(80, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(440, 466), "r": 14.0},
+			{"pos": Vector2(300, 702), "r": 18.0},
+			{"pos": Vector2(440, 938), "r": 22.0},
+			{"pos": Vector2(600, 1210), "r": 30.0},
+		],
+	},
+	# 22 Grosse Mitte
+	{
+		"hint": "Die Mitte ist die Grösste!",
+		"dough_color": Color(0.8, 0.95, 0.9),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 480), "r": 12.0},
+			{"pos": Vector2(590, 480), "r": 12.0},
+			{"pos": Vector2(130, 1050), "r": 12.0},
+			{"pos": Vector2(590, 1050), "r": 12.0},
+			{"pos": Vector2(360, 470), "r": 16.0},
+			{"pos": Vector2(130, 760), "r": 20.0},
+			{"pos": Vector2(590, 760), "r": 30.0},
+			{"pos": Vector2(360, 760), "r": 40.0},
+		],
+	},
+	# 23 Kugelregen
+	{
+		"hint": "Wer ist der Grösste?",
+		"dough_color": Color(1.0, 0.85, 0.7),
+		"dough": FULL,
+		"stones": [
+			[Vector2(260, 780), Vector2(460, 780), Vector2(460, 810), Vector2(260, 810)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 480), "r": 14.0},
+			{"pos": Vector2(590, 480), "r": 14.0},
+			{"pos": Vector2(360, 640), "r": 20.0},
+			{"pos": Vector2(130, 880), "r": 26.0},
+			{"pos": Vector2(590, 920), "r": 34.0},
+			{"pos": Vector2(300, 1190), "r": 42.0},
+		],
+	},
+	# 24 Loch im Boden
+	{
+		"hint": "Fall nicht zu früh durchs Loch!",
+		"dough_color": Color(0.85, 0.85, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 700), Vector2(300, 700), Vector2(300, 740), Vector2(20, 740)],
+			[Vector2(420, 700), Vector2(700, 700), Vector2(700, 740), Vector2(420, 740)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 480), "r": 12.0},
+			{"pos": Vector2(590, 480), "r": 16.0},
+			{"pos": Vector2(160, 678), "r": 22.0},
+			{"pos": Vector2(560, 678), "r": 22.0},
+			{"pos": Vector2(360, 940), "r": 30.0},
+			{"pos": Vector2(360, 1190), "r": 38.0},
+		],
+	},
+	# 25 Treppe und zurueck
+	{
+		"hint": "Runter und mit Kippen wieder zurück!",
+		"dough_color": Color(1.0, 0.9, 0.6),
+		"dough": FULL,
+		"stones": [
+			[Vector2(500, 500), Vector2(700, 500), Vector2(700, 540), Vector2(500, 540)],
+			[Vector2(320, 680), Vector2(500, 680), Vector2(500, 720), Vector2(320, 720)],
+			[Vector2(140, 860), Vector2(320, 860), Vector2(320, 900), Vector2(140, 900)],
+			[Vector2(20, 1040), Vector2(140, 1040), Vector2(140, 1080), Vector2(20, 1080)],
+		],
+		"hero": {"pos": Vector2(640, 476), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(560, 486), "r": 14.0},
+			{"pos": Vector2(380, 662), "r": 18.0},
+			{"pos": Vector2(200, 836), "r": 24.0},
+			{"pos": Vector2(80, 1010), "r": 30.0},
+			{"pos": Vector2(600, 1200), "r": 38.0},
+			{"pos": Vector2(280, 1194), "r": 46.0},
+		],
+	},
+	# 26 Wimmelbild
+	{
+		"hint": "So viele Kugeln!",
+		"dough_color": Color(0.9, 0.8, 1.0),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 460), "r": 12.0},
+			{"pos": Vector2(590, 460), "r": 12.0},
+			{"pos": Vector2(360, 560), "r": 14.0},
+			{"pos": Vector2(130, 760), "r": 18.0},
+			{"pos": Vector2(590, 800), "r": 24.0},
+			{"pos": Vector2(130, 1060), "r": 32.0},
+			{"pos": Vector2(480, 1190), "r": 40.0},
+		],
+	},
+	# 27 Riesen
+	{
+		"hint": "Werde zum Riesen!",
+		"dough_color": Color(0.75, 0.9, 0.8),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 480), "r": 16.0},
+			{"pos": Vector2(590, 560), "r": 20.0},
+			{"pos": Vector2(130, 760), "r": 26.0},
+			{"pos": Vector2(590, 880), "r": 32.0},
+			{"pos": Vector2(180, 1060), "r": 40.0},
+			{"pos": Vector2(520, 1190), "r": 50.0},
+		],
+	},
+	# 28 Ueberkopf
+	{
+		"hint": "Pass auf, was von oben kommt!",
+		"dough_color": Color(1.0, 0.78, 0.7),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 400), Vector2(200, 400), Vector2(200, 430), Vector2(20, 430)],
+			[Vector2(520, 400), Vector2(700, 400), Vector2(700, 430), Vector2(520, 430)],
+		],
+		"hero": {"pos": Vector2(360, 420), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(110, 364), "r": 36.0},
+			{"pos": Vector2(610, 356), "r": 44.0},
+			{"pos": Vector2(150, 700), "r": 12.0},
+			{"pos": Vector2(570, 700), "r": 14.0},
+			{"pos": Vector2(360, 850), "r": 16.0},
+			{"pos": Vector2(150, 1050), "r": 22.0},
+			{"pos": Vector2(570, 1100), "r": 28.0},
+		],
+	},
+	# 29 Tal der Riesen
+	{
+		"hint": "Ganz unten wartet der Riese!",
+		"dough_color": Color(0.95, 0.9, 0.7),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 1000), Vector2(360, 1140), Vector2(360, 1240), Vector2(20, 1240)],
+			[Vector2(700, 1000), Vector2(360, 1140), Vector2(360, 1240), Vector2(700, 1240)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 480), "r": 14.0},
+			{"pos": Vector2(590, 520), "r": 18.0},
+			{"pos": Vector2(360, 640), "r": 22.0},
+			{"pos": Vector2(130, 860), "r": 28.0},
+			{"pos": Vector2(590, 880), "r": 34.0},
+			{"pos": Vector2(150, 1005), "r": 42.0},
+			{"pos": Vector2(360, 1080), "r": 52.0},
+		],
+	},
+	# 30 Meister
+	{
+		"hint": "Du bist der Ballsino-Meister!",
+		"dough_color": Color(1.0, 0.82, 0.5),
+		"dough": FULL,
+		"stones": [
+			[Vector2(300, 800), Vector2(420, 800), Vector2(420, 840), Vector2(300, 840)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 450), "r": 12.0},
+			{"pos": Vector2(590, 450), "r": 12.0},
+			{"pos": Vector2(360, 520), "r": 16.0},
+			{"pos": Vector2(130, 700), "r": 20.0},
+			{"pos": Vector2(590, 700), "r": 26.0},
+			{"pos": Vector2(130, 950), "r": 26.0},
+			{"pos": Vector2(590, 960), "r": 34.0},
+			{"pos": Vector2(200, 1180), "r": 44.0},
+			{"pos": Vector2(520, 1180), "r": 54.0},
+		],
+	},
 ]

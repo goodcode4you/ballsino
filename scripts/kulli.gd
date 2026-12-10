@@ -17,6 +17,8 @@ const SKINS := {
 var skin := "red"
 var is_hero := false
 var radius := 24.0: set = _set_radius
+var grow_to := 0.0 # Zielradius, waehrend die Kugel noch waechst
+var _grow_tw: Tween
 var danger := false # nur fuer Rote: groesser als die gruene Kugel?
 var start_pos := Vector2.ZERO
 var eaten := false
@@ -70,12 +72,17 @@ func _ready() -> void:
 
 	if is_hero:
 		contact_monitor = true
-		max_contacts_reported = 8
+		max_contacts_reported = 32
 		body_entered.connect(_on_body_entered)
 
 	_set_radius(radius)
 	start_pos = global_position
 	_t = randf() * TAU
+
+
+## Radius, den die Kugel gleich haben wird (zaehlt fuers Fressen).
+func size() -> float:
+	return maxf(radius, grow_to)
 
 
 func _set_radius(r: float) -> void:
@@ -167,5 +174,3 @@ func _draw() -> void:
 	if danger and not eaten and draw_scale > 0.5:
 		var a := 0.45 + 0.35 * sin(_t * 6.0)
 		draw_arc(Vector2.ZERO, radius + 6.0, 0.0, TAU, 48, Color(0.55, 0.0, 0.1, a), 5.0)
-	elif is_hero and not eaten:
-		draw_arc(Vector2.ZERO, radius + 5.0, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 3.0)
