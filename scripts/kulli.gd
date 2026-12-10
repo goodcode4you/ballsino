@@ -36,7 +36,8 @@ var _t := 0.0
 func _ready() -> void:
 	can_sleep = false # sonst merkt der Kulli nicht, dass unter ihm Sand fehlt
 	continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
-	gravity_scale = 1.35
+	gravity_scale = 0.9
+	linear_damp = 0.8 # sanfter fallen, maximal etwa 1000 px/s
 	angular_damp = 0.4
 
 	_shape = CircleShape2D.new()

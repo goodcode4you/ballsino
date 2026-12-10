@@ -271,7 +271,7 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- Kippen
 
-const MAX_TILT := 0.7854 # 45 Grad
+const MAX_TILT := 0.96 # etwa 55 Grad
 var _tilt := 0.0
 
 
@@ -282,7 +282,7 @@ func _physics_process(_delta: float) -> void:
 		g = Input.get_accelerometer()
 	var target := 0.0
 	if g.length() > 0.5:
-		target = asin(clampf(g.x / 9.81, -1.0, 1.0))
+		target = asin(clampf(g.x / 9.81, -1.0, 1.0)) * 1.3 # schon leichtes Kippen wirkt
 		if absf(target) < deg_to_rad(4.0):
 			target = 0.0
 		target = clampf(target, -MAX_TILT, MAX_TILT)
