@@ -81,11 +81,15 @@ jobs:
           done
           ls -la shots
 
-      - name: Bildschirmfotos anhaengen
-        uses: actions/upload-artifact@v4
-        with:
-          name: Ballsino-Screenshots
-          path: shots/
+      - name: Bildschirmfotos auf Branch screenshots ablegen
+        run: |
+          cd shots
+          git init -q -b screenshots
+          git config user.name "Ballsino"
+          git config user.email "ballsino@users.noreply.github.com"
+          git add -A
+          git commit -qm "Bildschirmfotos ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
 
       - name: APK bauen
         env:
