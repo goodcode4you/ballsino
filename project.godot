@@ -1,11 +1,11 @@
 ; Engine configuration file.
-; Kullerkumpel - Prototyp
+; Ballsino - Prototyp
 
 config_version=5
 
 [application]
 
-config/name="Kullerkumpel"
+config/name="Ballsino"
 config/description="Physik-Puzzle fuer Kinder: Knete wegwischen, Kullis zu Mampf rollen lassen."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")

@@ -1,4 +1,4 @@
-# Kullerkumpel – Prototyp
+# Ballsino – Prototyp
 
 Physik-Puzzle für Kinder von 5 bis 9 Jahren. Mit dem Finger wird Knete weggewischt, damit die Kullis (kleine Kugelwesen) zu ihrem hungrigen Freund Mampf rollen.
 
