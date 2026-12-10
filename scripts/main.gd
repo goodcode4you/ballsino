@@ -119,7 +119,10 @@ func _load_level(index: int) -> void:
 
 	knete = KneteScript.new()
 	level_root.add_child(knete)
-	knete.setup(FIELD, data["dough"], _stones, data["dough_color"])
+	var holes := [[Vector2(data["mampf"]) + Vector2(0, -10), 100.0]]
+	for k in data["kullis"]:
+		holes.append([Vector2(k["pos"]), 36.0])
+	knete.setup(FIELD, data["dough"], _stones, data["dough_color"], holes)
 
 	_add_walls_and_stones()
 
@@ -377,6 +380,11 @@ func _build_ui() -> void:
 	var restart := _make_button("Nochmal", Vector2(470, 22), Vector2(220, 80))
 	restart.pressed.connect(_on_restart)
 	_ui.add_child(restart)
+
+	# Zum Testen: naechstes Level ohne es zu loesen
+	var skip := _make_button("»", Vector2(350, 22), Vector2(100, 80))
+	skip.pressed.connect(_on_next)
+	_ui.add_child(skip)
 
 	_hint_label = _make_label(52, Color.WHITE, Color(0.25, 0.35, 0.6), 14)
 	_hint_label.position = Vector2(0, 150)

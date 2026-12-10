@@ -32,7 +32,9 @@ var _texture_dirty := false
 ## size_px: Groesse des Spielfelds in Pixeln.
 ## fill_rects: Array von Rect2, die mit Knete gefuellt werden.
 ## stones: Array von PackedVector2Array; dort entsteht keine Knete.
-func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) -> void:
+## holes: Array von [Vector2 Mitte, float Radius]; dort bleibt die Knete frei
+## (z. B. um vergrabene Kullis und um Mampf).
+func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color, holes: Array = []) -> void:
 	tint = color
 	cols = int(size_px.x / CELL)
 	rows = int(size_px.y / CELL)
@@ -62,6 +64,10 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) ->
 				if center.y < rect.position.y + 14.0 + wave:
 					continue
 				var blocked := false
+				for hole in holes:
+					if center.distance_to(hole[0]) < hole[1]:
+						blocked = true
+						break
 				for i in range(stones.size()):
 					if stone_boxes[i].has_point(center) and _near_poly(center, stones[i], 6.0):
 						blocked = true
@@ -83,6 +89,7 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color) ->
 	mat.set_shader_parameter("sand_tex", SandTexture)
 	mat.set_shader_parameter("tint", tint)
 	mat.set_shader_parameter("field_size", Vector2(size_px))
+	mat.set_shader_parameter("cell_px", float(CELL))
 	sprite.material = mat
 	add_child(sprite)
 
