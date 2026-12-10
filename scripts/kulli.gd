@@ -33,6 +33,17 @@ var _wob_t := 10.0
 var _wob_amp := 0.0
 var _wob_dir := Vector2.DOWN
 var _t := 0.0
+# Schleim: die gruene Kugel quetscht sich durch enge Stellen
+var squeeze := 1.0
+var _sq_axis := Vector2.RIGHT
+var _probe := CircleShape2D.new()
+var _query := PhysicsShapeQueryParameters2D.new()
+# Trampolin und Portal
+var _launch_vel := Vector2.ZERO
+var _launch := false
+var _tele_to := Vector2.ZERO
+var _tele := false
+var portal_ready_at := 0.0
 
 
 func _ready() -> void:
@@ -41,6 +52,8 @@ func _ready() -> void:
 	gravity_scale = 0.9
 	linear_damp = 0.8 # sanfter fallen, maximal etwa 1000 px/s
 	angular_damp = 0.4
+	collision_layer = 2 # Kugeln; Sand, Steine und Waende liegen auf Ebene 1
+	collision_mask = 3
 
 	_shape = CircleShape2D.new()
 	var cs := CollisionShape2D.new()
@@ -89,7 +102,7 @@ func _set_radius(r: float) -> void:
 	radius = r
 	if _shape == null:
 		return
-	_shape.radius = r
+	_shape.radius = r * squeeze
 	mass = pow(r / 24.0, 2.0)
 
 
@@ -110,11 +123,66 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.angular_velocity = 0.0
 		_reset_requested = false
 		call_deferred("reset_physics_interpolation")
+	if _tele:
+		state.transform = Transform2D(state.transform.get_rotation(), _tele_to)
+		_tele = false
+		call_deferred("reset_physics_interpolation")
+	if _launch:
+		state.linear_velocity = _launch_vel
+		_launch = false
+
+
+## Trampolin: Geschwindigkeit setzen (wird im naechsten Physikschritt uebernommen).
+func launch(vel: Vector2) -> void:
+	_launch_vel = vel
+	_launch = true
+	_wob_amp = -0.35
+	_wob_dir = vel.normalized()
+	_wob_t = 0.0
+
+
+## Portal: an eine andere Stelle springen, Tempo bleibt.
+func teleport(to: Vector2) -> void:
+	_tele_to = to
+	_tele = true
+
+
+## Prueft, ob die Kugel zwischen zwei Waenden eingeklemmt ist. Dann wird ihr
+## Kollisionskreis kleiner (bis 60 %) und sie flutscht durch, sichtbar
+## zusammengedrueckt. Danach dehnt sie sich wieder aus.
+func _update_squeeze() -> void:
+	_probe.radius = radius * squeeze + 2.5
+	_query.shape = _probe
+	_query.transform = Transform2D(0.0, global_position)
+	_query.collision_mask = 1
+	_query.exclude = [get_rid()]
+	var pts := get_world_2d().direct_space_state.collide_shape(_query, 16)
+	var dirs := []
+	for i in range(0, pts.size(), 2):
+		var d: Vector2 = pts[i] - global_position
+		if d.length() > 0.5:
+			dirs.append(d.normalized())
+	var best := 1.0
+	var axis := _sq_axis
+	for i in dirs.size():
+		for j in range(i + 1, dirs.size()):
+			var dt: float = dirs[i].dot(dirs[j])
+			if dt < best:
+				best = dt
+				axis = (dirs[i] - dirs[j]).normalized()
+	var target := 1.0
+	if best < -0.3:
+		target = 0.6
+		_sq_axis = axis
+	squeeze = lerpf(squeeze, target, 0.15 if target < squeeze else 0.06)
+	_shape.radius = radius * squeeze
 
 
 func _physics_process(_delta: float) -> void:
 	if eaten:
 		return
+	if is_hero:
+		_update_squeeze()
 	var change := (_prev_vel - linear_velocity).length()
 	if change > 220.0:
 		var amt := clampf(change / 1200.0, 0.1, 0.38)
@@ -147,7 +215,10 @@ func _process(delta: float) -> void:
 	parts.append([gn, (-0.075 + 0.02 * sin(_t * 3.0)) * calm])
 	# 3. Nach einem Aufprall wabbelt sie nach
 	parts.append([_wob_dir, _wob_amp * cos(_wob_t * 19.0) * exp(-_wob_t * 5.0)])
-	# 4. Gefaehrliche zittern vor Hunger
+	# 4. Durch enge Stellen gequetscht
+	if squeeze < 0.98:
+		parts.append([_sq_axis, (squeeze - 1.0) * 0.9])
+	# 5. Gefaehrliche zittern vor Hunger
 	if danger and not eaten:
 		parts.append([Vector2.RIGHT, 0.035 * sin(_t * 11.0)])
 	for p in parts:

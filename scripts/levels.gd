@@ -13,6 +13,11 @@ extends RefCounted
 ## dough:  Rechtecke, die mit Sand gefuellt werden. Um alle Kugeln bleibt
 ##         automatisch ein Hohlraum frei.
 ## stones: Polygone aus festem Stein (nicht wegwischbar)
+## Optional:
+## springs: Trampoline {pos, angle (Grad, 0 = nach oben), power}
+## portals: Portalpaare {a, b}, Kugeln springen von a nach b und zurueck
+## lasers:  {a, b, on, off, phase}, on/off in Sekunden (0 = immer an); beruehren = verloren
+## bees:    {pos, sight, speed}, jagen die gruene Kugel in der Naehe; beruehren = verloren
 
 const FULL := [Rect2(20, 300, 680, 940)]
 
@@ -522,6 +527,242 @@ const ALL := [
 			{"pos": Vector2(590, 960), "r": 34.0},
 			{"pos": Vector2(200, 1180), "r": 44.0},
 			{"pos": Vector2(520, 1180), "r": 54.0},
+		],
+	},
+	# 31 Schleimig
+	{
+		"hint": "Quetsch dich durch die Lücke!",
+		"dough_color": Color(0.8, 1.0, 0.8),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 560), Vector2(342, 560), Vector2(342, 600), Vector2(20, 600)],
+			[Vector2(378, 560), Vector2(700, 560), Vector2(700, 600), Vector2(378, 600)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 760), "r": 14.0},
+			{"pos": Vector2(560, 900), "r": 18.0},
+			{"pos": Vector2(300, 1150), "r": 26.0},
+		],
+	},
+	# 32 Noch enger
+	{
+		"hint": "Erst fressen, dann durchquetschen!",
+		"dough_color": Color(0.95, 0.85, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 500), Vector2(160, 500), Vector2(160, 540), Vector2(20, 540)],
+			[Vector2(196, 500), Vector2(700, 500), Vector2(700, 540), Vector2(196, 540)],
+			[Vector2(20, 850), Vector2(520, 850), Vector2(520, 890), Vector2(20, 890)],
+			[Vector2(560, 850), Vector2(700, 850), Vector2(700, 890), Vector2(560, 890)],
+		],
+		"hero": {"pos": Vector2(100, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(500, 486), "r": 14.0},
+			{"pos": Vector2(300, 700), "r": 16.0},
+			{"pos": Vector2(600, 1000), "r": 20.0},
+			{"pos": Vector2(200, 1190), "r": 28.0},
+		],
+	},
+	# 33 Trampolin
+	{
+		"hint": "Hüpf aufs Trampolin!",
+		"dough_color": Color(1.0, 0.85, 0.6),
+		"dough": [Rect2(20, 300, 680, 300)],
+		"stones": [
+			[Vector2(20, 820), Vector2(220, 820), Vector2(220, 850), Vector2(20, 850)],
+			[Vector2(500, 820), Vector2(700, 820), Vector2(700, 850), Vector2(500, 850)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(110, 806), "r": 14.0},
+			{"pos": Vector2(600, 802), "r": 18.0},
+			{"pos": Vector2(100, 1216), "r": 24.0},
+			{"pos": Vector2(620, 1210), "r": 30.0},
+		],
+		"springs": [
+			{"pos": Vector2(360, 1236), "angle": 0.0},
+		],
+	},
+	# 34 Hoch hinaus
+	{
+		"hint": "Spring hoch zur Mitte!",
+		"dough_color": Color(0.85, 0.95, 1.0),
+		"dough": [Rect2(20, 300, 680, 280)],
+		"stones": [
+			[Vector2(260, 700), Vector2(460, 700), Vector2(460, 730), Vector2(260, 730)],
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(360, 678), "r": 20.0},
+			{"pos": Vector2(90, 1222), "r": 14.0},
+			{"pos": Vector2(630, 1220), "r": 16.0},
+			{"pos": Vector2(360, 1212), "r": 28.0},
+		],
+		"springs": [
+			{"pos": Vector2(200, 1236), "angle": 12.0},
+			{"pos": Vector2(520, 1236), "angle": -12.0},
+		],
+	},
+	# 35 Portal
+	{
+		"hint": "Spring ins Portal!",
+		"dough_color": Color(0.9, 0.8, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(340, 300), Vector2(380, 300), Vector2(380, 1240), Vector2(340, 1240)],
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 700), "r": 14.0},
+			{"pos": Vector2(590, 700), "r": 18.0},
+			{"pos": Vector2(590, 1000), "r": 22.0},
+			{"pos": Vector2(480, 1205), "r": 28.0},
+		],
+		"portals": [
+			{"a": Vector2(130, 1190), "b": Vector2(590, 420)},
+		],
+	},
+	# 36 Portal-Kette
+	{
+		"hint": "Von Portal zu Portal!",
+		"dough_color": Color(0.8, 0.9, 1.0),
+		"dough": FULL,
+		"stones": [
+			[Vector2(240, 300), Vector2(260, 300), Vector2(260, 1240), Vector2(240, 1240)],
+			[Vector2(460, 300), Vector2(480, 300), Vector2(480, 1240), Vector2(460, 1240)],
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 700), "r": 14.0},
+			{"pos": Vector2(360, 750), "r": 16.0},
+			{"pos": Vector2(590, 750), "r": 20.0},
+			{"pos": Vector2(590, 1200), "r": 26.0},
+		],
+		"portals": [
+			{"a": Vector2(130, 1190), "b": Vector2(360, 400)},
+			{"a": Vector2(360, 1190), "b": Vector2(590, 400)},
+		],
+	},
+	# 37 Laser
+	{
+		"hint": "Nicht den Laser berühren!",
+		"dough_color": Color(1.0, 0.85, 0.85),
+		"dough": FULL,
+		"stones": [
+			[Vector2(500, 680), Vector2(540, 680), Vector2(540, 720), Vector2(500, 720)],
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 560), "r": 14.0},
+			{"pos": Vector2(600, 900), "r": 18.0},
+			{"pos": Vector2(200, 1150), "r": 24.0},
+			{"pos": Vector2(550, 1200), "r": 28.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 700), "b": Vector2(500, 700), "on": 0.0, "off": 0.0, "phase": 0.0},
+		],
+	},
+	# 38 Blink-Laser
+	{
+		"hint": "Warte, bis der Laser aus ist!",
+		"dough_color": Color(0.9, 0.95, 0.8),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(150, 500), "r": 14.0},
+			{"pos": Vector2(560, 860), "r": 18.0},
+			{"pos": Vector2(150, 1050), "r": 22.0},
+			{"pos": Vector2(500, 1200), "r": 28.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 640), "b": Vector2(688, 640), "on": 2.0, "off": 2.0, "phase": 0.0},
+		],
+	},
+	# 39 Laser-Gitter
+	{
+		"hint": "Zwei Laser! Pass gut auf.",
+		"dough_color": Color(1.0, 0.9, 0.7),
+		"dough": FULL,
+		"stones": [
+			[Vector2(480, 540), Vector2(520, 540), Vector2(520, 580), Vector2(480, 580)],
+			[Vector2(200, 880), Vector2(240, 880), Vector2(240, 920), Vector2(200, 920)],
+		],
+		"hero": {"pos": Vector2(100, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(300, 450), "r": 14.0},
+			{"pos": Vector2(620, 720), "r": 18.0},
+			{"pos": Vector2(120, 1050), "r": 22.0},
+			{"pos": Vector2(560, 1200), "r": 30.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 560), "b": Vector2(480, 560), "on": 0.0, "off": 0.0, "phase": 0.0},
+			{"a": Vector2(240, 900), "b": Vector2(688, 900), "on": 1.5, "off": 1.5, "phase": 0.0},
+		],
+	},
+	# 40 Achtung Biene
+	{
+		"hint": "Die Biene jagt dich! Weich aus.",
+		"dough_color": Color(0.85, 1.0, 0.85),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 520), "r": 14.0},
+			{"pos": Vector2(130, 880), "r": 18.0},
+			{"pos": Vector2(560, 1050), "r": 22.0},
+			{"pos": Vector2(300, 1200), "r": 28.0},
+		],
+		"bees": [
+			{"pos": Vector2(520, 700), "sight": 230.0, "speed": 95.0},
+		],
+	},
+	# 41 Bienenstock
+	{
+		"hint": "Zwei Bienen! Sei schnell.",
+		"dough_color": Color(1.0, 0.9, 0.6),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(360, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(580, 460), "r": 14.0},
+			{"pos": Vector2(130, 760), "r": 16.0},
+			{"pos": Vector2(600, 800), "r": 20.0},
+			{"pos": Vector2(130, 1100), "r": 26.0},
+			{"pos": Vector2(500, 1200), "r": 32.0},
+		],
+		"bees": [
+			{"pos": Vector2(200, 600), "sight": 200.0, "speed": 95.0},
+			{"pos": Vector2(520, 950), "sight": 200.0, "speed": 95.0},
+		],
+	},
+	# 42 Alles zusammen
+	{
+		"hint": "Laser, Biene und Portal!",
+		"dough_color": Color(0.9, 0.85, 1.0),
+		"dough": FULL,
+		"stones": [
+		],
+		"hero": {"pos": Vector2(130, 270), "r": 24.0},
+		"greens": [
+			{"pos": Vector2(130, 500), "r": 14.0},
+			{"pos": Vector2(360, 820), "r": 18.0},
+			{"pos": Vector2(590, 700), "r": 22.0},
+			{"pos": Vector2(130, 1000), "r": 26.0},
+			{"pos": Vector2(500, 1200), "r": 34.0},
+		],
+		"lasers": [
+			{"a": Vector2(32, 600), "b": Vector2(688, 600), "on": 1.5, "off": 2.0, "phase": 0.0},
+		],
+		"bees": [
+			{"pos": Vector2(560, 950), "sight": 200.0, "speed": 95.0},
+		],
+		"portals": [
+			{"a": Vector2(130, 1190), "b": Vector2(590, 380)},
 		],
 	},
 ]
