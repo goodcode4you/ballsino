@@ -77,3 +77,83 @@ img = Image.fromarray((np.clip(stone, 0, 1) * 255).astype(np.uint8), 'RGB')
 img = tiled_blur(img, 0.6)
 img.save(f'{OUT}/stone.png')
 print('ok')
+
+
+# --- Welt-Materialien (farbig, kachelbar) -----------------------------------
+
+def save_rgb(arr, name):
+    img = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8), 'RGB')
+    img.save(f'{OUT}/{name}.png')
+
+
+def blob_layer(count, rmin, rmax, seed):
+    """Kachelbare runde Flecken: liefert Hoehe (0..1) und Fleck-Index."""
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    h = np.zeros((N, N))
+    for _ in range(count):
+        cx, cy = r.random(2) * N
+        rad = r.uniform(rmin, rmax)
+        sx = r.uniform(0.7, 1.3)
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                d = np.hypot((xx - cx - ox) / sx, yy - cy - oy) / rad
+                h = np.maximum(h, np.sqrt(np.clip(1 - d * d, 0, 1)))
+    return h
+
+
+# Erde: dunkelbraun, krumelig, mit Kieselsteinchen
+n1 = tile_noise(5)
+n2 = tile_noise(18)
+grain = rng.random((N, N))
+earth = np.stack([0.42, 0.27, 0.15], 0)[:, None, None] * (0.75 + 0.35 * n1 + 0.25 * (n2 - 0.5) + 0.12 * (grain - 0.5))
+earth = earth.transpose(1, 2, 0)
+peb = blob_layer(14, 3.0, 7.0, 7)
+gy, gx = np.gradient(peb)
+shade = np.clip(0.85 - (gx + gy) * 2.5, 0.5, 1.3)
+peb_col = np.array([0.62, 0.55, 0.47])[None, None, :] * shade[..., None]
+earth = np.where(peb[..., None] > 0.05, peb_col, earth)
+dark = rng.random((N, N)) > 0.985
+earth[dark] *= 0.6
+save_rgb(earth, 'earth')
+
+# Schnee: weiss mit zart blauen Schatten und Glitzer
+n1 = tile_noise(4)
+n2 = tile_noise(14)
+snow = np.stack([
+    0.86 + 0.10 * n1 + 0.04 * n2,
+    0.91 + 0.07 * n1 + 0.03 * n2,
+    0.98 + 0.02 * n1,
+], -1)
+snow -= 0.04 * (rng.random((N, N, 1)) - 0.5)
+sp = rng.random((N, N))
+snow[sp > 0.996] = [1.0, 1.0, 1.0]
+snow[sp < 0.004] = [0.75, 0.84, 1.0]
+save_rgb(snow, 'snow')
+
+# Zuckerwatte: rosa, flauschig, mit feinen Fasern und ein paar Streuseln
+n1 = tile_noise(3)
+n2 = tile_noise(10)
+fib = np.array(tiled_blur(Image.fromarray((rng.random((N, N)) * 255).astype(np.uint8)), 1.2)).astype(float) / 255
+fluff = 0.6 * n1 + 0.3 * n2 + 0.25 * (fib - 0.5)
+candy = np.stack([
+    0.97 + 0.03 * fluff,
+    0.66 + 0.2 * fluff,
+    0.84 + 0.12 * fluff,
+], -1)
+r2 = np.random.default_rng(11)
+cols_s = [[1.0, 0.95, 0.5], [0.55, 0.85, 1.0], [0.7, 1.0, 0.7], [1.0, 1.0, 1.0]]
+yy, xx = np.mgrid[0:N, 0:N].astype(float)
+for i in range(16):
+    cx, cy = r2.random(2) * N
+    ang = r2.random() * np.pi
+    c = cols_s[i % 4]
+    for t in np.linspace(-4, 4, 17):
+        px = int(cx + np.cos(ang) * t) % N
+        py = int(cy + np.sin(ang) * t) % N
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if abs(dx) + abs(dy) < 2:
+                    candy[(py + dy) % N, (px + dx) % N] = c
+save_rgb(candy, 'candy')
+print('welten ok')

@@ -5,7 +5,31 @@ const KneteScript := preload("res://scripts/knete.gd")
 const KulliScript := preload("res://scripts/kulli.gd")
 const Levels := preload("res://scripts/levels.gd")
 
-const TEX_BG := preload("res://assets/sprites/garten.jpg")
+const LEVELS_PER_WORLD := 22
+## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
+const WORLDS := [
+	{
+		"name": "Gartenerde", "bg": preload("res://assets/sprites/garten.jpg"),
+		"tex": preload("res://assets/textures/earth.png"), "colored": 1.0, "tint": Color(1, 1, 1),
+		"rim_col": Color(0.35, 0.22, 0.12), "rim_amt": 0.55,
+		"top_col": Color(0.42, 0.78, 0.28), "top_amt": 1.0, "top_px": 11.0, "tex_scale": 180.0,
+		"crumbs": Color(0.45, 0.3, 0.17), "grass": true, "low_top_col": Color(0.66, 0.48, 0.32),
+	},
+	{
+		"name": "Schneeland", "bg": preload("res://assets/sprites/winter.jpg"),
+		"tex": preload("res://assets/textures/snow.png"), "colored": 1.0, "tint": Color(1, 1, 1),
+		"rim_col": Color(0.55, 0.68, 0.92), "rim_amt": 0.6,
+		"top_col": Color(1.0, 1.0, 1.0), "top_amt": 0.8, "top_px": 8.0, "tex_scale": 220.0,
+		"crumbs": Color(0.92, 0.96, 1.0),
+	},
+	{
+		"name": "Zuckerwatte", "bg": preload("res://assets/sprites/candy.jpg"),
+		"tex": preload("res://assets/textures/candy.png"), "colored": 1.0, "tint": Color(1, 1, 1),
+		"rim_col": Color(0.85, 0.35, 0.6), "rim_amt": 0.55,
+		"top_col": Color(1.0, 0.92, 0.97), "top_amt": 0.7, "top_px": 9.0, "tex_scale": 230.0,
+		"crumbs": Color(1.0, 0.7, 0.86),
+	},
+]
 const TEX_STONE := preload("res://assets/textures/stone.png")
 const SND_DIG := preload("res://assets/sounds/dig.wav")
 const SND_PLOP := preload("res://assets/sounds/plop.wav")
@@ -116,7 +140,8 @@ func _load_level(index: int) -> void:
 	move_child(level_root, 0)
 
 	var bg := Sprite2D.new()
-	bg.texture = TEX_BG
+	var world: Dictionary = WORLDS[mini(index / LEVELS_PER_WORLD, WORLDS.size() - 1)]
+	bg.texture = world["bg"]
 	bg.centered = false
 	level_root.add_child(bg)
 
@@ -140,7 +165,8 @@ func _load_level(index: int) -> void:
 		holes.append([Vector2(po["b"]), 60.0])
 	knete = KneteScript.new()
 	level_root.add_child(knete)
-	knete.setup(FIELD, data["dough"], _stones, data["dough_color"], holes)
+	knete.look = world
+	knete.setup(FIELD, data["dough"], _stones, world["tint"], holes)
 
 	_add_walls_and_stones()
 	for sp in data.get("springs", []):
@@ -173,7 +199,7 @@ func _load_level(index: int) -> void:
 		level_root.add_child(sp)
 		_spikes.append(sp)
 
-	_crumbs = _make_crumbs(data["dough_color"])
+	_crumbs = _make_crumbs(world["crumbs"])
 	level_root.add_child(_crumbs)
 
 	for g in data["greens"]:
@@ -216,6 +242,8 @@ func _load_level(index: int) -> void:
 
 	_level_label.text = "Level %d / %d" % [index + 1, Levels.ALL.size()]
 	_hint_label.text = data["hint"]
+	if index % LEVELS_PER_WORLD == 0:
+		_hint_label.text = "Welt %d: %s\n%s" % [index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
 	_hint_label.visible = true
 	_hint_time = 0.0
 	_win_box.visible = false

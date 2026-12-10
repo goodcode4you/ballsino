@@ -24,6 +24,8 @@ var texture: ImageTexture
 var sprite: Sprite2D
 var body: StaticBody2D
 var tint := Color(1.0, 0.72, 0.42)
+# Welt-Look (vor setup() setzen); leer = alter Sand-Look
+var look := {}
 
 var _chunk_shapes := {} # Vector2i -> Array von CollisionPolygon2D
 var _dirty_chunks := {} # Vector2i -> true
@@ -87,8 +89,17 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color, ho
 	var mat := ShaderMaterial.new()
 	mat.shader = KneteShader
 	mat.set_shader_parameter("mask_tex", texture)
-	mat.set_shader_parameter("sand_tex", SandTexture)
+	mat.set_shader_parameter("sand_tex", look.get("tex", SandTexture))
 	mat.set_shader_parameter("tint", tint)
+	if look.has("grass"):
+		var gy := 100000.0
+		for r in fill_rects:
+			gy = minf(gy, (r as Rect2).position.y + 40.0)
+		mat.set_shader_parameter("grass_y", gy)
+		mat.set_shader_parameter("low_top_col", look.get("low_top_col", Color(0.75, 0.6, 0.45)))
+	for key in ["colored", "rim_col", "rim_amt", "top_col", "top_amt", "top_px", "tex_scale"]:
+		if look.has(key):
+			mat.set_shader_parameter(key, look[key])
 	mat.set_shader_parameter("field_size", Vector2(size_px))
 	mat.set_shader_parameter("cell_px", float(CELL))
 	sprite.material = mat
