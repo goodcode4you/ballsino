@@ -9,21 +9,21 @@ const LEVELS_PER_WORLD := 22
 ## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
 const WORLDS := [
 	{
-		"name": "Gartenerde", "bg": preload("res://assets/sprites/garten.jpg"),
+		"name": "Gartenerde", "bg": preload("res://assets/sprites/bg_erde.jpg"),
 		"tex": preload("res://assets/textures/earth.png"), "colored": 1.0, "tint": Color(1, 1, 1),
 		"rim_col": Color(0.35, 0.22, 0.12), "rim_amt": 0.55,
 		"top_col": Color(0.42, 0.78, 0.28), "top_amt": 1.0, "top_px": 11.0, "tex_scale": 180.0,
 		"crumbs": Color(0.45, 0.3, 0.17), "grass": true, "low_top_col": Color(0.66, 0.48, 0.32),
 	},
 	{
-		"name": "Schneeland", "bg": preload("res://assets/sprites/winter.jpg"),
+		"name": "Schneeland", "bg": preload("res://assets/sprites/bg_schnee.jpg"),
 		"tex": preload("res://assets/textures/snow.png"), "colored": 1.0, "tint": Color(1, 1, 1),
 		"rim_col": Color(0.55, 0.68, 0.92), "rim_amt": 0.6,
 		"top_col": Color(1.0, 1.0, 1.0), "top_amt": 0.8, "top_px": 8.0, "tex_scale": 220.0,
 		"crumbs": Color(0.92, 0.96, 1.0),
 	},
 	{
-		"name": "Zuckerwatte", "bg": preload("res://assets/sprites/candy.jpg"),
+		"name": "Zuckerwatte", "bg": preload("res://assets/sprites/bg_watte.jpg"),
 		"tex": preload("res://assets/textures/candy.png"), "colored": 1.0, "tint": Color(1, 1, 1),
 		"rim_col": Color(0.85, 0.35, 0.6), "rim_amt": 0.55,
 		"top_col": Color(1.0, 0.92, 0.97), "top_amt": 0.7, "top_px": 9.0, "tex_scale": 230.0,
@@ -240,7 +240,7 @@ func _load_level(index: int) -> void:
 		_bees.append(bee)
 	_update_danger()
 
-	_level_label.text = "Level %d / %d" % [index + 1, Levels.ALL.size()]
+	_level_label.text = "%d / %d" % [index + 1, Levels.ALL.size()]
 	_hint_label.text = data["hint"]
 	if index % LEVELS_PER_WORLD == 0:
 		_hint_label.text = "Welt %d: %s\n%s" % [index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
@@ -632,12 +632,15 @@ func _build_ui() -> void:
 	_level_label.position = Vector2(30, 32)
 	_ui.add_child(_level_label)
 
-	var restart := _make_button("Nochmal", Vector2(470, 22), Vector2(220, 80))
+	var restart := _make_button("Nochmal", Vector2(460, 22), Vector2(230, 80))
 	restart.pressed.connect(_on_restart)
 	_ui.add_child(restart)
 
 	# Zum Testen: naechstes Level ohne es zu loesen
-	var skip := _make_button("»", Vector2(350, 22), Vector2(100, 80))
+	var back := _make_button("«", Vector2(230, 22), Vector2(100, 80))
+	back.pressed.connect(_on_prev)
+	_ui.add_child(back)
+	var skip := _make_button("»", Vector2(345, 22), Vector2(100, 80))
 	skip.pressed.connect(_on_next)
 	_ui.add_child(skip)
 
@@ -720,6 +723,12 @@ func _make_button(text: String, pos: Vector2, btn_size: Vector2) -> Button:
 func _on_restart() -> void:
 	_play(SND_TAP)
 	_load_level(level_index)
+
+
+## Zum Testen: ein Level zurueck
+func _on_prev() -> void:
+	_play(SND_TAP)
+	_load_level((level_index - 1 + Levels.ALL.size()) % Levels.ALL.size())
 
 
 func _on_next() -> void:

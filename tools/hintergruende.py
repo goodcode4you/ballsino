@@ -1,50 +1,62 @@
-"""Erzeugt winter.jpg und candy.jpg aus garten.jpg (Umfaerben, Boden weichzeichnen)."""
+"""Ruhige Hintergruende pro Welt: weicher Verlauf und ein paar sehr zarte Formen.
+Sie sollen klar im Kontrast zum Grabmaterial stehen, damit man sofort sieht,
+wo man graben kann."""
 import numpy as np
-from PIL import Image
-def rgb2hsv(im):
-    r,g,b=im[...,0],im[...,1],im[...,2]
-    mx=im.max(-1); mn=im.min(-1); d=mx-mn+1e-9
-    h=np.where(mx==r,((g-b)/d)%6,np.where(mx==g,(b-r)/d+2,(r-g)/d+4))/6
-    s=np.where(mx>0,(mx-mn)/(mx+1e-9),0); return h%1,s,mx
-def hsv2rgb(h,s,v):
-    i=np.floor(h*6)%6; f=h*6-np.floor(h*6); p=v*(1-s); q=v*(1-f*s); t=v*(1-(1-f)*s)
-    out=np.zeros(h.shape+(3,))
-    for k,(a,b,c) in enumerate([(v,t,p),(q,v,p),(p,v,t),(p,q,v),(t,p,v),(v,p,q)]):
-        m=i==k; out[m]=np.stack([a[m],b[m],c[m]],-1)
-    return out
-im=np.asarray(Image.open('assets/sprites/garten.jpg').convert('RGB')).astype(float)/255
-h,s,v=rgb2hsv(im)
-green=np.clip(1-np.abs(h-0.25)/0.13,0,1)*np.clip(s*2.5,0,1)
-lum=0.3*im[...,0]+0.59*im[...,1]+0.11*im[...,2]
-snow=np.stack([0.80+0.22*lum,0.87+0.15*lum,0.96+0.06*lum],-1)*(0.85+0.35*(v[...,None]-0.5))
-gray=lum[...,None]*np.array([0.95,1.0,1.08])*1.08
-skym=np.clip(1-np.abs(h-0.57)/0.08,0,1)*np.clip(s*3,0,1)
-rest=np.clip(1-green-skym,0,1)
-winter=green[...,None]*snow+skym[...,None]*(im*np.array([0.95,0.98,1.03]))+rest[...,None]*gray
-Image.fromarray((np.clip(winter,0,1)*255).astype(np.uint8)).save('/tmp/winter.jpg',quality=90)
-h2=np.where(green>0.15,(0.93+(h-0.25)*0.6)%1,h)
-h2=np.where(skym>0.3,0.80,h2)
-s2=np.where(green>0.15,s*0.55,np.where(skym>0.3,s*0.5,s*0.9))
-v2=np.clip(v*1.05+0.05,0,1)
-candy=hsv2rgb(h2,s2,v2)
-Image.fromarray((np.clip(candy,0,1)*255).astype(np.uint8)).save('/tmp/candy.jpg',quality=90)
-a=Image.open('/tmp/winter.jpg').resize((360,640)); b=Image.open('/tmp/candy.jpg').resize((360,640)); g=Image.open('assets/sprites/garten.jpg').resize((360,640))
-c=Image.new('RGB',(1080,640)); c.paste(g,(0,0)); c.paste(a,(360,0)); c.paste(b,(720,0)); c.save('/tmp/bgs.png')
-from PIL import ImageFilter
-rng=np.random.default_rng(3)
-def soften(path,mask,r,sparkle):
-    a=Image.open(path); b=a.filter(ImageFilter.GaussianBlur(r))
-    A=np.asarray(a).astype(float)/255; B=np.asarray(b).astype(float)/255
-    m=np.asarray(Image.fromarray((np.clip(mask*1.3,0,1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))).astype(float)[...,None]/255
-    out=A*(1-m)+B*m
-    sp=(rng.random(out.shape[:2])>0.9985)&(m[...,0]>0.5)
-    out[sp]=np.clip(out[sp]+sparkle,0,1)
-    out=np.asarray(Image.fromarray((np.clip(out,0,1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))).astype(float)/255
-    return out
-w=soften('/tmp/winter.jpg',green,7,0.25)
-w=np.clip(w*1.06+0.02,0,1)
-Image.fromarray((w*255).astype(np.uint8)).save('assets/sprites/winter.jpg',quality=88)
-c=soften('/tmp/candy.jpg',green,7,0.2)
-Image.fromarray((c*255).astype(np.uint8)).save('assets/sprites/candy.jpg',quality=88)
-a=Image.open('assets/sprites/winter.jpg').resize((360,640)); b=Image.open('assets/sprites/candy.jpg').resize((360,640))
-cc=Image.new('RGB',(720,640)); cc.paste(a,(0,0)); cc.paste(b,(360,0)); cc.save('/tmp/bgs2.png')
+from PIL import Image, ImageDraw, ImageFilter
+
+W, H = 720, 1280
+rng = np.random.default_rng(5)
+
+
+def hexc(h):
+    return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+
+
+def make(name, top, bottom, deco, deco_col, alpha):
+    t = np.linspace(0, 1, H)[:, None, None]
+    img = hexc(top) * (1 - t) + hexc(bottom) * t
+    img = np.repeat(img, W, axis=1)
+    base = Image.fromarray((img * 255).astype(np.uint8), 'RGB').convert('RGBA')
+    c = tuple(int(v * 255) for v in hexc(deco_col))
+    layer = Image.new('RGBA', (W, H), c + (0,))  # Farbe ueberall, nur Alpha wird geblurrt
+    d = ImageDraw.Draw(layer)
+    if deco == 'clouds':
+        for _ in range(7):
+            x, y = rng.uniform(-50, W + 50), rng.uniform(80, H - 100)
+            for k in range(5):
+                r = rng.uniform(40, 80)
+                d.ellipse([x + k * 45 - r, y - r * 0.6, x + k * 45 + r, y + r * 0.6], fill=c + (alpha,))
+        layer = layer.filter(ImageFilter.GaussianBlur(18))
+    elif deco == 'stars':
+        for _ in range(140):
+            x, y = rng.uniform(0, W), rng.uniform(0, H)
+            r = rng.uniform(1.0, 2.6)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=c + (int(alpha * rng.uniform(0.4, 1.0)),))
+        layer = layer.filter(ImageFilter.GaussianBlur(0.8))
+    elif deco == 'bubbles':
+        for _ in range(26):
+            x, y = rng.uniform(0, W), rng.uniform(0, H)
+            r = rng.uniform(14, 60)
+            d.ellipse([x - r, y - r, x + r, y + r], outline=c + (alpha,), width=4)
+        layer = layer.filter(ImageFilter.GaussianBlur(2.5))
+    elif deco == 'hex':
+        s = 70
+        for row in range(-1, H // s + 2):
+            for col in range(-1, W // s + 2):
+                cx = col * s * 1.5
+                cy = row * s * 1.732 + (col % 2) * s * 0.866
+                pts = [(cx + s * np.cos(a), cy + s * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 7)]
+                d.line(pts, fill=c + (alpha,), width=4)
+        layer = layer.filter(ImageFilter.GaussianBlur(3))
+    out = Image.alpha_composite(base, layer).convert('RGB')
+    out.save(f'assets/sprites/{name}.jpg', quality=90)
+
+
+make('bg_erde', '#a9dcff', '#e6f6ff', 'clouds', '#ffffff', 90)
+make('bg_schnee', '#203a78', '#3b5fa8', 'stars', '#ffffff', 200)
+make('bg_watte', '#6fd3c8', '#bff2e9', 'bubbles', '#ffffff', 70)
+make('bg_weltall', '#0b0b26', '#241a4a', 'stars', '#ffffff', 230)
+make('bg_bienen', '#fff3c4', '#ffe08a', 'hex', '#f0b030', 60)
+make('bg_meer', '#1f8fc0', '#0a3f78', 'bubbles', '#bfefff', 80)
+make('bg_vulkan', '#2a1010', '#4a1a12', 'stars', '#ff9a40', 150)
+print('ok')
