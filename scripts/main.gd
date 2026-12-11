@@ -4,6 +4,7 @@ extends Node2D
 const KneteScript := preload("res://scripts/knete.gd")
 const KulliScript := preload("res://scripts/kulli.gd")
 const Levels := preload("res://scripts/levels.gd")
+const LevelsHard := preload("res://scripts/levels_hard.gd")
 
 const LEVELS_PER_WORLD := 22
 ## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
@@ -28,6 +29,27 @@ const WORLDS := [
 		"rim_col": Color(0.85, 0.35, 0.6), "rim_amt": 0.55,
 		"top_col": Color(1.0, 0.92, 0.97), "top_amt": 0.7, "top_px": 9.0, "tex_scale": 230.0,
 		"crumbs": Color(1.0, 0.7, 0.86),
+	},
+	{
+		"name": "Weltall", "bg": preload("res://assets/sprites/bg_weltall.jpg"),
+		"tex": preload("res://assets/textures/moon.png"), "colored": 1.0, "tint": Color(1, 1, 1),
+		"rim_col": Color(0.4, 0.38, 0.55), "rim_amt": 0.6,
+		"top_col": Color(0.92, 0.92, 1.0), "top_amt": 0.6, "top_px": 6.0, "tex_scale": 260.0,
+		"crumbs": Color(0.7, 0.68, 0.78),
+	},
+	{
+		"name": "Unterwasser", "bg": preload("res://assets/sprites/bg_meer.jpg"),
+		"tex": preload("res://assets/textures/sponge.png"), "colored": 1.0, "tint": Color(1, 1, 1),
+		"rim_col": Color(0.75, 0.45, 0.1), "rim_amt": 0.6,
+		"top_col": Color(1.0, 0.95, 0.65), "top_amt": 0.55, "top_px": 6.0, "tex_scale": 240.0,
+		"crumbs": Color(0.98, 0.84, 0.35),
+	},
+	{
+		"name": "Bienenstock", "bg": preload("res://assets/sprites/bg_bienen.jpg"),
+		"tex": preload("res://assets/textures/wax.png"), "colored": 1.0, "tint": Color(1, 1, 1),
+		"rim_col": Color(0.7, 0.35, 0.05), "rim_amt": 0.6,
+		"top_col": Color(1.0, 0.92, 0.6), "top_amt": 0.6, "top_px": 6.0, "tex_scale": 320.0,
+		"crumbs": Color(1.0, 0.7, 0.15),
 	},
 ]
 const TEX_STONE := preload("res://assets/textures/stone.png")
@@ -54,6 +76,7 @@ var _dragging := false
 var _last_pos := Vector2.ZERO
 var _stones: Array = []
 var _lasers: Array = []
+var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL
 var _bees: Array = []
 var _spikes: Array = []
 var _thorns: Array = []
@@ -133,7 +156,7 @@ func _load_level(index: int) -> void:
 	kullis.clear()
 	greens.clear()
 	_dragging = false
-	var data: Dictionary = Levels.ALL[index]
+	var data: Dictionary = ALL_LEVELS[index]
 
 	level_root = Node2D.new()
 	add_child(level_root)
@@ -240,7 +263,7 @@ func _load_level(index: int) -> void:
 		_bees.append(bee)
 	_update_danger()
 
-	_level_label.text = "%d / %d" % [index + 1, Levels.ALL.size()]
+	_level_label.text = "%d / %d" % [index + 1, ALL_LEVELS.size()]
 	_hint_label.text = data["hint"]
 	if index % LEVELS_PER_WORLD == 0:
 		_hint_label.text = "Welt %d: %s\n%s" % [index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
@@ -728,12 +751,12 @@ func _on_restart() -> void:
 ## Zum Testen: ein Level zurueck
 func _on_prev() -> void:
 	_play(SND_TAP)
-	_load_level((level_index - 1 + Levels.ALL.size()) % Levels.ALL.size())
+	_load_level((level_index - 1 + ALL_LEVELS.size()) % ALL_LEVELS.size())
 
 
 func _on_next() -> void:
 	_play(SND_TAP)
-	_load_level((level_index + 1) % Levels.ALL.size())
+	_load_level((level_index + 1) % ALL_LEVELS.size())
 
 
 func _restart_if_same(id: int) -> void:

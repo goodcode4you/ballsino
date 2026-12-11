@@ -157,3 +157,61 @@ for i in range(16):
                     candy[(py + dy) % N, (px + dx) % N] = c
 save_rgb(candy, 'candy')
 print('welten ok')
+
+
+# --- Welten 4-6 ----------------------------------------------------------------
+
+def crater_layer(count, rmin, rmax, seed):
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    h = np.zeros((N, N))
+    for _ in range(count):
+        cx, cy = r.random(2) * N
+        rad = r.uniform(rmin, rmax)
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                d = np.hypot(xx - cx - ox, yy - cy - oy) / rad
+                bowl = np.where(d < 1, -(1 - d * d), 0) + np.where((d >= 0.85) & (d < 1.25), 0.35 * (1 - np.abs(d - 1.05) / 0.2).clip(0), 0)
+                h += bowl
+    return h
+
+
+# Mondgestein: grau-lila mit Kratern
+n1 = tile_noise(5)
+cr = crater_layer(12, 8, 22, 21)
+gy, gx = np.gradient(cr)
+light = np.clip(1.0 - (gx + gy) * 1.6, 0.6, 1.35)
+base = np.stack([0.66, 0.64, 0.74])[None, None, :] * (0.85 + 0.25 * n1[..., None] + 0.08 * (rng.random((N, N, 1)) - 0.5))
+moon = base * light[..., None]
+save_rgb(moon, 'moon')
+
+# Meerschwamm: gelb mit runden Poren
+n1 = tile_noise(4)
+pores = blob_layer(40, 3.0, 9.0, 33)
+sponge = np.stack([0.98, 0.84, 0.32])[None, None, :] * (0.9 + 0.15 * n1[..., None])
+hole = np.array([0.72, 0.48, 0.1])
+sponge = sponge * (1 - 0.6 * pores[..., None]) + hole * 0.6 * pores[..., None] * 0.7
+save_rgb(sponge, 'sponge')
+
+# Honigwachs: Waben (Voronoi auf einem leicht gestauchten Sechseck-Gitter, kachelbar)
+yy, xx = np.mgrid[0:N, 0:N].astype(float)
+w_, rows_ = N / 8, 10
+h_ = N / rows_
+centers = [((ix + (iy % 2) * 0.5) * w_, iy * h_) for ix in range(8) for iy in range(rows_)]
+d1 = np.full((N, N), 1e9)
+d2 = np.full((N, N), 1e9)
+for cx, cy in centers:
+    for ox in (-N, 0, N):
+        for oy in (-N, 0, N):
+            d = np.hypot(xx - cx - ox, (yy - cy - oy) * 1.1)
+            closer = d < d1
+            d2 = np.where(closer, d1, np.minimum(d2, d))
+            d1 = np.where(closer, d, d1)
+edge = np.clip((d2 - d1) / 5.0, 0, 1)  # 0 an der Wabenwand
+n1 = tile_noise(4)
+inner = np.clip(d1 / (w_ * 0.55), 0, 1)
+wax = np.stack([1.0, 0.68, 0.12])[None, None, :] * (0.95 + 0.12 * n1[..., None]) * (1.05 - 0.25 * inner[..., None])
+wall = np.array([1.0, 0.88, 0.5])
+wax = wax * edge[..., None] + wall * (1 - edge[..., None])
+save_rgb(wax, 'wax')
+print('welten 4-6 ok')
