@@ -52,7 +52,8 @@ const WORLDS := [
 		"crumbs": Color(1.0, 0.7, 0.15),
 	},
 ]
-const TEX_STONE := preload("res://assets/textures/stone.png")
+const TEX_STONE := preload("res://assets/textures/stein_block.png")
+const TEX_FRAME := preload("res://assets/textures/stein_rahmen.png")
 const SND_DIG := preload("res://assets/sounds/dig.wav")
 const SND_PLOP := preload("res://assets/sounds/plop.wav")
 const SND_CHOMP := preload("res://assets/sounds/chomp.wav")
@@ -292,7 +293,7 @@ func _add_walls_and_stones() -> void:
 		PackedVector2Array([Vector2(0, FLOOR_Y), Vector2(FIELD.x, FLOOR_Y), Vector2(FIELD.x, FIELD.y), Vector2(0, FIELD.y)]),
 	]
 	for poly in frame:
-		_add_stone_visual(poly, false)
+		_add_stone_visual(poly, false, TEX_FRAME if poly[1].x - poly[0].x <= WALL else TEX_STONE)
 	# Steine: eigener Koerper auf Ebene 1 + 3 (Ebene 3 blockiert Laser)
 	var rocks := StaticBody2D.new()
 	rocks.collision_layer = 1 | 4
@@ -302,10 +303,36 @@ func _add_walls_and_stones() -> void:
 		var cp := CollisionPolygon2D.new()
 		cp.polygon = poly
 		rocks.add_child(cp)
-		_add_stone_visual(poly, true)
+		_add_stone_visual(poly, true, TEX_STONE)
 
 
-func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool) -> void:
+## Legt eine Reihe Steinbloecke entlang der laengsten Kante, auch bei schraegen Steinen.
+## Die Hoehe der Textur entspricht genau der Dicke des Steins.
+func _stone_uv(poly: PackedVector2Array, tex: Texture2D) -> PackedVector2Array:
+	var axis := Vector2.RIGHT
+	var longest := 0.0
+	for i in poly.size():
+		var edge := poly[(i + 1) % poly.size()] - poly[i]
+		if edge.length() > longest:
+			longest = edge.length()
+			axis = edge.normalized()
+	# Oberseite der Textur zeigt immer nach oben
+	if axis.x < -0.001 or (absf(axis.x) <= 0.001 and axis.y > 0.0):
+		axis = -axis
+	var down := Vector2(-axis.y, axis.x)
+	var lo := Vector2(INF, INF)
+	var hi := -INF
+	for v in poly:
+		lo = Vector2(minf(lo.x, v.dot(axis)), minf(lo.y, v.dot(down)))
+		hi = maxf(hi, v.dot(down))
+	var px := tex.get_height() / maxf(hi - lo.y, 1.0)
+	var uv := PackedVector2Array()
+	for v in poly:
+		uv.append((Vector2(v.dot(axis), v.dot(down)) - lo) * px)
+	return uv
+
+
+func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool, tex: Texture2D) -> void:
 	if with_shadow:
 		var sh := Polygon2D.new()
 		sh.polygon = poly
@@ -314,8 +341,8 @@ func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool) -> void:
 		level_root.add_child(sh)
 	var p := Polygon2D.new()
 	p.polygon = poly
-	p.uv = poly
-	p.texture = TEX_STONE
+	p.uv = _stone_uv(poly, tex)
+	p.texture = tex
 	p.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	level_root.add_child(p)
 	var line := Line2D.new()
@@ -323,7 +350,7 @@ func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool) -> void:
 	pts.append(poly[0])
 	line.points = pts
 	line.width = 4.0
-	line.default_color = Color(0.32, 0.28, 0.42)
+	line.default_color = Color(0.24, 0.2, 0.31)
 	line.joint_mode = Line2D.LINE_JOINT_ROUND
 	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	line.end_cap_mode = Line2D.LINE_CAP_ROUND
@@ -1062,7 +1089,7 @@ class BeeFx extends Node2D:
 	const TEX_CALM := preload("res://assets/sprites/biene.png")
 	const TEX_HUNT := preload("res://assets/sprites/biene_jagd.png")
 	const TEX_WING := preload("res://assets/sprites/biene_fluegel.png")
-	const BODY_PX := 54.0 # Breite des Koerperbilds am Bildschirm
+	const BODY_PX := 62.0 # Breite des Koerperbilds am Bildschirm
 
 	var vel := Vector2.ZERO
 	var hunting := false
@@ -1077,12 +1104,12 @@ class BeeFx extends Node2D:
 		_flip = Node2D.new()
 		add_child(_flip)
 		# Reihenfolge: hinterer Fluegel, Koerper, vorderer Fluegel
-		_wing_back = _make_wing(Vector2(0, -16), 0.17)
+		_wing_back = _make_wing(Vector2(0, -8), 0.4)
 		_body = Sprite2D.new()
 		_body.texture = TEX_CALM
 		_body.scale = Vector2.ONE * BODY_PX / TEX_CALM.get_width()
 		_flip.add_child(_body)
-		_wing_front = _make_wing(Vector2(-12, -6), 0.24)
+		_wing_front = _make_wing(Vector2(-4, -3), 0.5)
 
 	## Der Drehpunkt des Fluegels liegt an seiner Wurzel (unten in der Mitte).
 	func _make_wing(pos: Vector2, size: float) -> Sprite2D:
@@ -1105,8 +1132,8 @@ class BeeFx extends Node2D:
 		_flip.rotation = clampf(vel.y * 0.002, -0.25, 0.25) * _face
 		_body.texture = TEX_HUNT if hunting else TEX_CALM
 		var flap := sin(_t * 40.0)
-		_wing_back.rotation = deg_to_rad(-5.0 + 18.0 * flap)
-		_wing_front.rotation = deg_to_rad(-48.0 + 24.0 * flap)
+		_wing_back.rotation = deg_to_rad(-19.0 + 14.0 * flap)
+		_wing_front.rotation = deg_to_rad(-57.0 + 20.0 * flap)
 
 
 # --- Ventilator ------------------------------------------------------------
@@ -1174,6 +1201,7 @@ func _add_fan(pos: Vector2, angle_deg: float, length: float, strength: float) ->
 # --- Felsbrocken (schiebbar, blockiert Laser) -------------------------------
 
 class Boulder extends RigidBody2D:
+	const TEX_ROCK := preload("res://assets/sprites/fels.png")
 	var radius := 40.0
 
 	func _ready() -> void:
@@ -1196,13 +1224,7 @@ class Boulder extends RigidBody2D:
 
 	func _draw() -> void:
 		draw_circle(Vector2(4, 6), radius, Color(0, 0, 0, 0.18))
-		draw_circle(Vector2.ZERO, radius, Color(0.5, 0.48, 0.58))
-		draw_circle(Vector2(-radius * 0.15, -radius * 0.15), radius * 0.82, Color(0.6, 0.58, 0.68))
-		draw_circle(Vector2(-radius * 0.35, -radius * 0.38), radius * 0.25, Color(0.75, 0.73, 0.82))
-		draw_arc(Vector2.ZERO, radius - 1.5, 0.0, TAU, 40, Color(0.3, 0.28, 0.38), 3.0, true)
-		# Risse, drehen sich mit
-		draw_polyline(PackedVector2Array([Vector2(radius * 0.2, -radius * 0.7), Vector2(radius * 0.05, -radius * 0.2), Vector2(radius * 0.35, radius * 0.15)]), Color(0.35, 0.33, 0.43), 2.5)
-		draw_polyline(PackedVector2Array([Vector2(-radius * 0.6, radius * 0.3), Vector2(-radius * 0.2, radius * 0.45), Vector2(-radius * 0.1, radius * 0.75)]), Color(0.35, 0.33, 0.43), 2.5)
+		draw_texture_rect(TEX_ROCK, Rect2(-radius, -radius, radius * 2.0, radius * 2.0), false)
 
 
 # --- Stachelkugel (beruehren = verloren) ------------------------------------
