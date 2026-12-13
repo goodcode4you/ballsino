@@ -1046,7 +1046,6 @@ class Bee extends RigidBody2D:
 		cs.shape = c
 		add_child(cs)
 		fx = BeeFx.new()
-		fx.scale = Vector2(1.4, 1.4)
 		add_child(fx)
 
 	func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
@@ -1060,32 +1059,55 @@ class Bee extends RigidBody2D:
 
 
 class BeeFx extends Node2D:
+	const TEX_CALM := preload("res://assets/sprites/biene.png")
+	const TEX_HUNT := preload("res://assets/sprites/biene_jagd.png")
+	const TEX_WING := preload("res://assets/sprites/biene_fluegel.png")
+	const BODY_PX := 54.0 # Breite des Koerperbilds am Bildschirm
+
 	var vel := Vector2.ZERO
 	var hunting := false
 	var _t := randf() * TAU
+	var _face := 1.0
+	var _flip: Node2D
+	var _body: Sprite2D
+	var _wing_back: Sprite2D
+	var _wing_front: Sprite2D
+
+	func _ready() -> void:
+		_flip = Node2D.new()
+		add_child(_flip)
+		# Reihenfolge: hinterer Fluegel, Koerper, vorderer Fluegel
+		_wing_back = _make_wing(Vector2(0, -16), 0.17)
+		_body = Sprite2D.new()
+		_body.texture = TEX_CALM
+		_body.scale = Vector2.ONE * BODY_PX / TEX_CALM.get_width()
+		_flip.add_child(_body)
+		_wing_front = _make_wing(Vector2(-12, -6), 0.24)
+
+	## Der Drehpunkt des Fluegels liegt an seiner Wurzel (unten in der Mitte).
+	func _make_wing(pos: Vector2, size: float) -> Sprite2D:
+		var w := Sprite2D.new()
+		w.texture = TEX_WING
+		w.centered = false
+		w.offset = Vector2(-TEX_WING.get_width() * 0.5, -TEX_WING.get_height())
+		w.position = pos
+		w.scale = Vector2.ONE * size
+		_flip.add_child(w)
+		return w
 
 	func _process(delta: float) -> void:
 		_t += delta
 		position.y = sin(_t * 9.0) * 1.5
-		queue_redraw()
+		# Blickrichtung erst bei deutlicher Bewegung wechseln, sonst zittert sie
+		if absf(vel.x) > 8.0:
+			_face = signf(vel.x)
+		_flip.scale.x = _face
+		_flip.rotation = clampf(vel.y * 0.002, -0.25, 0.25) * _face
+		_body.texture = TEX_HUNT if hunting else TEX_CALM
+		var flap := sin(_t * 40.0)
+		_wing_back.rotation = deg_to_rad(-5.0 + 18.0 * flap)
+		_wing_front.rotation = deg_to_rad(-48.0 + 24.0 * flap)
 
-	func _draw() -> void:
-		var face := -1.0 if vel.x < -5.0 else 1.0
-		var flap := absf(sin(_t * 30.0))
-		draw_set_transform(Vector2(-2 * face, -12), 0.0, Vector2(face, 0.4 + 0.6 * flap))
-		draw_circle(Vector2(-6, -8), 11.0, Color(0.85, 0.95, 1.0, 0.75))
-		draw_circle(Vector2(6, -8), 9.0, Color(0.85, 0.95, 1.0, 0.75))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(face * 1.35, 1.0))
-		draw_circle(Vector2.ZERO, 12.0, Color(1.0, 0.8, 0.1))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(face, 1.0))
-		draw_rect(Rect2(-7, -11, 5, 22), Color(0.15, 0.1, 0.1))
-		draw_rect(Rect2(2, -11, 4, 22), Color(0.15, 0.1, 0.1))
-		draw_colored_polygon(PackedVector2Array([Vector2(-16, -3), Vector2(-24, 0), Vector2(-16, 3)]), Color(0.15, 0.1, 0.1))
-		draw_circle(Vector2(10, -3), 4.0, Color.WHITE)
-		draw_circle(Vector2(11.5, -3), 2.0, Color.BLACK)
-		if hunting:
-			draw_line(Vector2(6, -9), Vector2(14, -6), Color(0.15, 0.1, 0.1), 2.5)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 # --- Ventilator ------------------------------------------------------------
 
