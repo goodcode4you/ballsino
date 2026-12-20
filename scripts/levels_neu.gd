@@ -82,4 +82,164 @@ const ALL := [
 			{"pos": Vector2(600, 1199), "r": 40.0},
 		],
 	},
+	# 137 Kettenreaktion
+	{
+		"hint": "Bombe zündet Bombe!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 560), Vector2(200, 560), Vector2(200, 590), Vector2(20, 590)],
+		],
+		"bricks": [Rect2(300, 900, 400, 40), Rect2(300, 940, 40, 300)],
+		"bombs": [{"pos": Vector2(250, 760)}, {"pos": Vector2(390, 840)}],
+		"boulders": [{"pos": Vector2(110, 508), "r": 50.0}],
+		"hero": {"pos": Vector2(560, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(560, 620), "r": 24.0},
+			{"pos": Vector2(120, 1209), "r": 30.0},
+			{"pos": Vector2(450, 1201), "r": 38.0},
+			{"pos": Vector2(610, 1193), "r": 46.0},
+		],
+	},
+	# 138 Zwei Loecher
+	{
+		"hint": "Pass auf die Löcher auf!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [
+			[Vector2(300, 560), Vector2(460, 560), Vector2(460, 590), Vector2(300, 590)],
+		],
+		"floor_holes": [{"x": 250, "w": 90}, {"x": 500, "w": 90}],
+		"boulders": [{"pos": Vector2(380, 502), "r": 58.0}],
+		"hero": {"pos": Vector2(150, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(130, 700), "r": 24.0},
+			{"pos": Vector2(375, 1209), "r": 30.0},
+			{"pos": Vector2(625, 1201), "r": 38.0},
+			{"pos": Vector2(100, 1195), "r": 44.0},
+		],
+	},
+	# 139 Blase und Bombe
+	{
+		"hint": "Erst hoch, dann Bumm!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 560), Vector2(220, 560), Vector2(220, 590), Vector2(20, 590)],
+			[Vector2(360, 520), Vector2(700, 520), Vector2(700, 550), Vector2(360, 550)],
+			[Vector2(360, 550), Vector2(390, 550), Vector2(390, 730), Vector2(360, 730)],
+			[Vector2(500, 700), Vector2(700, 700), Vector2(700, 730), Vector2(500, 730)],
+		],
+		"bricks": [Rect2(20, 960, 300, 40), Rect2(280, 1000, 40, 240)],
+		"bombs": [{"pos": Vector2(255, 928)}],
+		"boulders": [{"pos": Vector2(120, 508), "r": 50.0}],
+		"bubbles": [{"pos": Vector2(445, 1050)}],
+		"hero": {"pos": Vector2(300, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(580, 1209), "r": 24.0},
+			{"pos": Vector2(620, 669), "r": 30.0},
+			{"pos": Vector2(90, 1201), "r": 38.0},
+			{"pos": Vector2(200, 1193), "r": 46.0},
+		],
+	},
+	# 140 Grosses Karussell
+	{
+		"hint": "Hol sie aus dem Karussell!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [],
+		"carousels": [{"pos": Vector2(360, 720), "r": 170.0, "speed": 30.0, "spokes": 6}],
+		"floor_holes": [{"x": 200, "w": 90}],
+		"spikes": [{"pos": Vector2(360, 610), "r": 20.0}],
+		"hero": {"pos": Vector2(360, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(455, 665), "r": 22.0},
+			{"pos": Vector2(265, 775), "r": 26.0},
+			{"pos": Vector2(600, 1205), "r": 32.0},
+			{"pos": Vector2(450, 1197), "r": 40.0},
+			{"pos": Vector2(90, 1191), "r": 46.0},
+		],
+	},
+	# 141 Zwei Blasen
+	{
+		"hint": "Zwei Blasen, zwei Verstecke!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [
+			[Vector2(360, 520), Vector2(700, 520), Vector2(700, 550), Vector2(360, 550)],
+			[Vector2(360, 550), Vector2(390, 550), Vector2(390, 730), Vector2(360, 730)],
+			[Vector2(500, 700), Vector2(700, 700), Vector2(700, 730), Vector2(500, 730)],
+			[Vector2(20, 800), Vector2(330, 800), Vector2(330, 830), Vector2(20, 830)],
+			[Vector2(300, 830), Vector2(330, 830), Vector2(330, 1000), Vector2(300, 1000)],
+			[Vector2(20, 970), Vector2(190, 970), Vector2(190, 1000), Vector2(20, 1000)],
+		],
+		"bubbles": [{"pos": Vector2(245, 1160)}, {"pos": Vector2(445, 1100)}],
+		"hero": {"pos": Vector2(400, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(560, 1211), "r": 22.0},
+			{"pos": Vector2(100, 939), "r": 26.0},
+			{"pos": Vector2(620, 665), "r": 34.0},
+			{"pos": Vector2(150, 640), "r": 40.0},
+			{"pos": Vector2(640, 1191), "r": 46.0},
+		],
+	},
+	# 142 Drei Bomben
+	{
+		"hint": "Drei Bomben, ein Felsen!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [
+			[Vector2(480, 520), Vector2(700, 520), Vector2(700, 550), Vector2(480, 550)],
+		],
+		"bricks": [Rect2(20, 760, 680, 40)],
+		"bombs": [{"pos": Vector2(200, 728)}, {"pos": Vector2(360, 728)}, {"pos": Vector2(500, 728)}],
+		"boulders": [{"pos": Vector2(610, 468), "r": 50.0}],
+		"hero": {"pos": Vector2(130, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(330, 450), "r": 24.0},
+			{"pos": Vector2(300, 1209), "r": 30.0},
+			{"pos": Vector2(480, 1201), "r": 38.0},
+			{"pos": Vector2(630, 1193), "r": 46.0},
+		],
+	},
+	# 143 Karussell ueber dem Loch
+	{
+		"hint": "Erst das Loch stopfen!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [
+			[Vector2(20, 520), Vector2(170, 520), Vector2(170, 550), Vector2(20, 550)],
+		],
+		"carousels": [{"pos": Vector2(400, 820), "r": 160.0, "speed": 25.0, "spokes": 4}],
+		"floor_holes": [{"x": 400, "w": 100}],
+		"boulders": [{"pos": Vector2(95, 460), "r": 60.0}],
+		"spikes": [{"pos": Vector2(333, 753), "r": 20.0}],
+		"hero": {"pos": Vector2(450, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(467, 753), "r": 24.0},
+			{"pos": Vector2(467, 887), "r": 28.0},
+			{"pos": Vector2(120, 1205), "r": 34.0},
+			{"pos": Vector2(630, 1197), "r": 42.0},
+		],
+	},
+	# 144 Alles zusammen
+	{
+		"hint": "Felsen, Bombe, Loch: los!",
+		"dough_color": Color(1, 1, 1),
+		"dough": FULL,
+		"stones": [
+			[Vector2(400, 560), Vector2(700, 560), Vector2(700, 590), Vector2(400, 590)],
+		],
+		"bricks": [Rect2(380, 900, 320, 40), Rect2(380, 940, 40, 300)],
+		"bombs": [{"pos": Vector2(430, 868)}],
+		"floor_holes": [{"x": 200, "w": 90}],
+		"boulders": [{"pos": Vector2(650, 508), "r": 50.0}],
+		"hero": {"pos": Vector2(150, 270), "r": 36.0},
+		"greens": [
+			{"pos": Vector2(150, 650), "r": 24.0},
+			{"pos": Vector2(300, 1209), "r": 30.0},
+			{"pos": Vector2(500, 1201), "r": 38.0},
+			{"pos": Vector2(630, 1193), "r": 46.0},
+		],
+	},
 ]

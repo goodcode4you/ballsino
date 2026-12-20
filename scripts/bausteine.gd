@@ -65,7 +65,7 @@ class BrickWall extends StaticBody2D:
 # --- Bombe: explodiert, sobald etwas sie beruehrt ---------------------------
 
 class Bomb extends Node2D:
-	const RADIUS := 22.0
+	const RADIUS := 30.0
 	const BLAST := 175.0 # Wirkungsradius
 	var fired := false
 	var _t := 0.0
@@ -79,7 +79,7 @@ class Bomb extends Node2D:
 		draw_circle(Vector2.ZERO, RADIUS, Color(0.3, 0.05, 0.2))
 		draw_circle(Vector2.ZERO, RADIUS - 3.0, Color(0.86, 0.16, 0.47))
 		draw_circle(Vector2(-7, -8), RADIUS * 0.32, Color(1.0, 0.62, 0.82))
-		draw_rect(Rect2(-7, -RADIUS - 7, 14, 10), Color(0.25, 0.22, 0.3))
+		draw_rect(Rect2(-8, -RADIUS - 8, 16, 11), Color(0.25, 0.22, 0.3))
 		var tip := Vector2(9, -RADIUS - 17)
 		draw_line(Vector2(0, -RADIUS - 7), tip, Color(0.45, 0.32, 0.2), 3.0)
 		var spark := 5.0 + 2.5 * sin(_t * 22.0)
