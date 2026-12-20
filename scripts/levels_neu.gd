@@ -13,7 +13,7 @@ const FULL := [Rect2(20, 300, 680, 940)]
 const ALL := [
 	# 133 Bumm!
 	{
-		"hint": "Lass den Felsen auf die Bombe fallen! Aber bleib weg.",
+		"hint": "Felsen auf die Bombe!",
 		"dough_color": Color(1, 1, 1),
 		"dough": FULL,
 		"stones": [
@@ -55,9 +55,9 @@ const ALL := [
 		"stones": [
 			[Vector2(360, 520), Vector2(700, 520), Vector2(700, 550), Vector2(360, 550)],
 			[Vector2(360, 550), Vector2(390, 550), Vector2(390, 730), Vector2(360, 730)],
-			[Vector2(480, 700), Vector2(700, 700), Vector2(700, 730), Vector2(480, 730)],
+			[Vector2(500, 700), Vector2(700, 700), Vector2(700, 730), Vector2(500, 730)],
 		],
-		"bubbles": [{"pos": Vector2(435, 1000)}],
+		"bubbles": [{"pos": Vector2(445, 1000)}],
 		"hero": {"pos": Vector2(150, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 620), "r": 24.0},
@@ -68,7 +68,7 @@ const ALL := [
 	},
 	# 136 Karussell
 	{
-		"hint": "Warte, bis das richtige Fach oben ist!",
+		"hint": "Warte aufs richtige Fach!",
 		"dough_color": Color(1, 1, 1),
 		"dough": FULL,
 		"stones": [],

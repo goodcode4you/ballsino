@@ -119,14 +119,37 @@ func _ready() -> void:
 ## wischt einen Weg frei, wartet kurz und speichert ein Bildschirmfoto.
 func _maybe_screenshot() -> void:
 	var path := ""
+	var steps := "" # zum Testen: "dig:x1,y1,x2,y2;tilt:0.5;wait:1.5;shot:name;..."
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			path = arg.trim_prefix("--screenshot=")
 		elif arg.begins_with("--level="):
 			_load_level(int(arg.trim_prefix("--level=")))
+		elif arg.begins_with("--steps="):
+			steps = arg.trim_prefix("--steps=")
 	if path == "":
 		return
 	await get_tree().create_timer(0.5).timeout
+	if steps != "":
+		for st in steps.split(";"):
+			var kv := st.split(":")
+			var v: String = kv[1] if kv.size() > 1 else ""
+			match kv[0]:
+				"dig":
+					var n := v.split_floats(",")
+					_dig(Vector2(n[0], n[1]), Vector2(n[2], n[3]))
+				"tilt":
+					_test_tilt = float(v)
+				"wait":
+					await get_tree().create_timer(float(v)).timeout
+				"shot":
+					get_viewport().get_texture().get_image().save_png(path.get_basename() + "_" + v + ".png")
+				"log":
+					for bd in _boulders:
+						print("TEST boulder ", bd.global_position, " sleeping=", bd.sleeping, " freeze=", bd.freeze)
+					print("TEST hero ", hero.global_position, " tilt=", _tilt, " grav=", PhysicsServer2D.area_get_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR))
+		get_tree().quit()
+		return
 	var k = kullis[0]
 	_dig(k.position + Vector2(0, 30), k.position + Vector2(40, 260))
 	_dig(k.position + Vector2(40, 260), k.position + Vector2(120, 420))
@@ -488,6 +511,7 @@ func _process(delta: float) -> void:
 
 const MAX_TILT := 0.96 # etwa 55 Grad
 var _tilt := 0.0
+var _test_tilt := 0.0 # nur fuer automatische Tests
 
 
 ## Die Schwerkraft folgt der Neigung des Handys (nur seitlich, hoechstens 45 Grad).
@@ -502,6 +526,8 @@ func _physics_process(_delta: float) -> void:
 		var dead := deg_to_rad(12.0)
 		target = signf(raw) * maxf(absf(raw) - dead, 0.0) * 1.5
 		target = clampf(target, -MAX_TILT, MAX_TILT)
+	if _test_tilt != 0.0:
+		target = _test_tilt
 	_tilt = lerpf(_tilt, target, 0.12)
 	var dir := Vector2(sin(_tilt), cos(_tilt))
 	PhysicsServer2D.area_set_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR, dir)
