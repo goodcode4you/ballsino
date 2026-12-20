@@ -102,6 +102,10 @@ class Bomb extends RigidBody2D:
 	func _physics_process(delta: float) -> void:
 		if fired:
 			return
+		if global_position.y > 1500.0: # durch ein Loch im Boden gefallen
+			fired = true
+			queue_free()
+			return
 		if _arm > 0.0:
 			_arm -= delta
 			_prev = linear_velocity
