@@ -104,6 +104,9 @@ var _win_box: Control
 var _win_title: Label
 var _lose_label: Label
 var _hint_time := 0.0
+var _menu: Control # Weltenuebersicht und Levelgitter
+var _done := {} # geschaffte Level (Index -> true)
+const SAVE_PATH := "user://fortschritt.cfg"
 
 
 func _ready() -> void:
@@ -113,7 +116,10 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_build_ui()
-	_load_level(0)
+	var start := _load_progress()
+	if OS.get_cmdline_user_args().size() > 0:
+		start = 0
+	_load_level(start)
 	_maybe_screenshot()
 
 
@@ -142,6 +148,12 @@ func _maybe_screenshot() -> void:
 					_dig(Vector2(n[0], n[1]), Vector2(n[2], n[3]))
 				"tilt":
 					_test_tilt = float(v)
+				"menu":
+					_open_worlds()
+				"world":
+					_done[3] = true
+					_done[5] = true
+					_open_world(int(v))
 				"wait":
 					await get_tree().create_timer(float(v)).timeout
 				"shot":
@@ -184,6 +196,7 @@ func _load_level(index: int) -> void:
 		level_root.queue_free()
 	level_index = index
 	_load_id += 1
+	_save_progress()
 	level_done = false
 	kullis.clear()
 	greens.clear()
@@ -195,7 +208,7 @@ func _load_level(index: int) -> void:
 	move_child(level_root, 0)
 
 	var bg := Sprite2D.new()
-	var world: Dictionary = WORLDS[mini(index / LEVELS_PER_WORLD, WORLDS.size() - 1)]
+	var world: Dictionary = WORLDS[(index / LEVELS_PER_WORLD) % WORLDS.size()]
 	bg.texture = world["bg"]
 	bg.centered = false
 	level_root.add_child(bg)
@@ -872,8 +885,24 @@ func _build_ui() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(bar)
 
-	_level_label = _make_label(40, Color(0.2, 0.3, 0.55), Color.WHITE, 10)
-	_level_label.position = Vector2(30, 32)
+	# Levelnummer: antippen oeffnet die Levelauswahl
+	var pick := Button.new()
+	pick.position = Vector2(14, 22)
+	pick.size = Vector2(206, 80)
+	var pick_style := StyleBoxFlat.new()
+	pick_style.bg_color = Color(1, 1, 1, 0.75)
+	pick_style.set_corner_radius_all(26)
+	pick_style.border_color = Color(0.55, 0.65, 0.85)
+	pick_style.set_border_width_all(3)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		pick.add_theme_stylebox_override(st, pick_style)
+	pick.pressed.connect(_open_worlds)
+	_ui.add_child(pick)
+	_level_label = _make_label(38, Color(0.2, 0.3, 0.55), Color.WHITE, 10)
+	_level_label.position = Vector2(14, 22)
+	_level_label.size = Vector2(206, 80)
+	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_ui.add_child(_level_label)
 
 	var restart := _make_button("Nochmal", Vector2(460, 22), Vector2(230, 80))
@@ -964,6 +993,210 @@ func _make_button(text: String, pos: Vector2, btn_size: Vector2) -> Button:
 	return b
 
 
+# ---------------------------------------------------------------- Fortschritt
+
+func _load_progress() -> int:
+	var cf := ConfigFile.new()
+	if cf.load(SAVE_PATH) != OK:
+		return 0
+	for i in cf.get_value("spiel", "geschafft", []):
+		_done[int(i)] = true
+	return clampi(int(cf.get_value("spiel", "level", 0)), 0, ALL_LEVELS.size() - 1)
+
+
+func _save_progress() -> void:
+	if OS.get_cmdline_user_args().size() > 0:
+		return # automatische Pruefung: nichts speichern
+	var cf := ConfigFile.new()
+	cf.set_value("spiel", "level", level_index)
+	cf.set_value("spiel", "geschafft", _done.keys())
+	cf.save(SAVE_PATH)
+
+
+# ---------------------------------------------------------------- Levelauswahl
+
+func _world_count() -> int:
+	return int(ceil(ALL_LEVELS.size() / float(LEVELS_PER_WORLD)))
+
+
+func _world_name(w: int) -> String:
+	return WORLDS[w % WORLDS.size()]["name"]
+
+
+func _world_stars(w: int) -> int:
+	# Schwierigkeit 1 bis 5, steigt mit den Welten
+	return clampi(1 + int(round(4.0 * w / maxf(1.0, _world_count() - 1.0))), 1, 5)
+
+
+func _menu_page(title: String) -> Control:
+	if _menu:
+		_menu.queue_free()
+	_menu = Control.new()
+	_menu.size = Vector2(FIELD)
+	_ui.add_child(_menu)
+	var shade := ColorRect.new()
+	shade.color = Color(0.93, 0.96, 1.0, 0.97)
+	shade.size = Vector2(FIELD)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_menu.add_child(shade)
+	var t := _make_label(56, Color(0.2, 0.3, 0.55), Color.WHITE, 12)
+	t.text = title
+	t.position = Vector2(0, 40)
+	t.size = Vector2(FIELD.x, 80)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_menu.add_child(t)
+	return _menu
+
+
+func _close_menu() -> void:
+	_play(SND_TAP)
+	if _menu:
+		_menu.queue_free()
+		_menu = null
+
+
+func _open_worlds() -> void:
+	_play(SND_TAP)
+	var m := _menu_page("Welten")
+	var close := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
+	close.pressed.connect(_close_menu)
+	m.add_child(close)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(20, 140)
+	scroll.size = Vector2(680, 1000)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 24
+	m.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 20)
+	scroll.add_child(grid)
+	var cur := level_index / LEVELS_PER_WORLD
+	for w in _world_count():
+		grid.add_child(_world_tile(w, w == cur))
+	# aktuelle Welt sichtbar machen
+	await get_tree().process_frame
+	if is_instance_valid(scroll):
+		scroll.scroll_vertical = maxi(0, (cur / 2) * 250 - 300)
+
+
+func _world_tile(w: int, current: bool) -> Control:
+	var tile := Button.new()
+	tile.custom_minimum_size = Vector2(330, 230)
+	tile.clip_contents = true
+	var st := StyleBoxTexture.new()
+	st.texture = WORLDS[w % WORLDS.size()]["bg"]
+	st.region_rect = Rect2(0, 420, 720, 500)
+	var st_p := st.duplicate() as StyleBoxTexture
+	st_p.modulate_color = Color(0.85, 0.85, 0.85)
+	for s2 in ["normal", "hover", "focus"]:
+		tile.add_theme_stylebox_override(s2, st)
+	tile.add_theme_stylebox_override("pressed", st_p)
+	tile.pressed.connect(_open_world.bind(w))
+	var frame := Panel.new()
+	frame.size = Vector2(330, 230)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0, 0, 0, 0)
+	fs.set_corner_radius_all(24)
+	fs.border_color = Color(1.0, 0.76, 0.22) if current else Color(1, 1, 1, 0.9)
+	fs.set_border_width_all(8 if current else 4)
+	frame.add_theme_stylebox_override("panel", fs)
+	tile.add_child(frame)
+	var name_l := _make_label(34, Color.WHITE, Color(0.2, 0.25, 0.45), 10)
+	name_l.text = "Welt %d\n%s" % [w + 1, _world_name(w)]
+	name_l.position = Vector2(0, 14)
+	name_l.size = Vector2(330, 100)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tile.add_child(name_l)
+	var first := w * LEVELS_PER_WORLD
+	var last := mini(first + LEVELS_PER_WORLD, ALL_LEVELS.size())
+	var n_done := 0
+	for i in range(first, last):
+		if _done.has(i):
+			n_done += 1
+	var info := _make_label(26, Color.WHITE, Color(0.2, 0.25, 0.45), 8)
+	info.text = "Level %d-%d  (%d/%d)" % [first + 1, last, n_done, last - first]
+	info.position = Vector2(0, 178)
+	info.size = Vector2(330, 40)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tile.add_child(info)
+	var stars := StarRow.new()
+	stars.count = _world_stars(w)
+	stars.position = Vector2(65, 120)
+	stars.size = Vector2(200, 44)
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(stars)
+	return tile
+
+
+func _open_world(w: int) -> void:
+	_play(SND_TAP)
+	var m := _menu_page("Welt %d: %s" % [w + 1, _world_name(w)])
+	var stars := StarRow.new()
+	stars.count = _world_stars(w)
+	stars.position = Vector2(260, 125)
+	stars.size = Vector2(200, 44)
+	m.add_child(stars)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.position = Vector2(35, 200)
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 20)
+	m.add_child(grid)
+	var first := w * LEVELS_PER_WORLD
+	for i in range(first, mini(first + LEVELS_PER_WORLD, ALL_LEVELS.size())):
+		var b := _make_button(str(i + 1), Vector2.ZERO, Vector2(114, 114))
+		b.custom_minimum_size = Vector2(114, 114)
+		if _done.has(i):
+			# geschafft: gruen
+			for s2 in ["normal", "hover", "focus", "pressed"]:
+				var sb := (b.get_theme_stylebox(s2) as StyleBoxFlat).duplicate() as StyleBoxFlat
+				sb.bg_color = Color(0.55, 0.85, 0.4) if s2 != "pressed" else Color(0.45, 0.75, 0.32)
+				sb.border_color = Color(0.3, 0.6, 0.2)
+				b.add_theme_stylebox_override(s2, sb)
+			for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+				b.add_theme_color_override(c, Color(0.12, 0.32, 0.08))
+		if i == level_index:
+			b.add_theme_color_override("font_color", Color(0.85, 0.1, 0.25))
+		b.pressed.connect(_pick_level.bind(i))
+		grid.add_child(b)
+	var legend := _make_label(28, Color(0.3, 0.4, 0.6), Color.WHITE, 6)
+	legend.text = "Grün = geschafft"
+	legend.position = Vector2(0, 1060)
+	legend.size = Vector2(FIELD.x, 50)
+	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	m.add_child(legend)
+	var back := _make_button("Alle Welten", Vector2(200, 1150), Vector2(320, 90))
+	back.pressed.connect(_open_worlds)
+	m.add_child(back)
+
+
+func _pick_level(i: int) -> void:
+	_close_menu()
+	_load_level(i)
+
+
+## Reihe von 1 bis 5 Sternen fuer die Schwierigkeit
+class StarRow extends Control:
+	var count := 1
+
+	func _draw() -> void:
+		var r := 18.0
+		for k in 5:
+			var c := Vector2(20 + k * 40, size.y / 2.0)
+			var pts := PackedVector2Array()
+			for j in 10:
+				var rr := r if j % 2 == 0 else r * 0.45
+				var a := -PI / 2.0 + j * PI / 5.0
+				pts.append(c + Vector2(cos(a), sin(a)) * rr)
+			var outline := pts.duplicate()
+			outline.append(pts[0])
+			draw_colored_polygon(pts, Color(1.0, 0.8, 0.15) if k < count else Color(1, 1, 1, 0.55))
+			draw_polyline(outline, Color(0.6, 0.38, 0.05), 2.5, true)
+
+
 func _on_restart() -> void:
 	_play(SND_TAP)
 	_load_level(level_index)
@@ -991,6 +1224,8 @@ func _show_win_if_same(id: int) -> void:
 
 
 func _show_win() -> void:
+	_done[level_index] = true
+	_save_progress()
 	_win_box.visible = true
 	_win_title.scale = Vector2(0.3, 0.3)
 	var tw := create_tween()
