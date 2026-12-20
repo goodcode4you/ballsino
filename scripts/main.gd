@@ -5,6 +5,8 @@ const KneteScript := preload("res://scripts/knete.gd")
 const KulliScript := preload("res://scripts/kulli.gd")
 const Levels := preload("res://scripts/levels.gd")
 const LevelsHard := preload("res://scripts/levels_hard.gd")
+const LevelsNeu := preload("res://scripts/levels_neu.gd")
+const Bausteine := preload("res://scripts/bausteine.gd")
 
 const LEVELS_PER_WORLD := 22
 ## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
@@ -77,10 +79,15 @@ var _dragging := false
 var _last_pos := Vector2.ZERO
 var _stones: Array = []
 var _lasers: Array = []
-var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL
+var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL + LevelsNeu.ALL
 var _bees: Array = []
 var _spikes: Array = []
 var _thorns: Array = []
+var _bombs: Array = []
+var _bricks: Array = []
+var _boulders: Array = []
+var _floor_holes: Array = [] # [x, Breite]
+const KILL := 0.55 # Anteil des Bombenradius, in dem Kugeln kaputtgehen
 const PORTAL_COLORS := [Color(0.65, 0.35, 1.0), Color(0.2, 0.75, 1.0), Color(1.0, 0.55, 0.15)]
 var _crumbs: CPUParticles2D
 var _crumb_timer := 0.0
@@ -113,14 +120,37 @@ func _ready() -> void:
 ## wischt einen Weg frei, wartet kurz und speichert ein Bildschirmfoto.
 func _maybe_screenshot() -> void:
 	var path := ""
+	var steps := "" # zum Testen: "dig:x1,y1,x2,y2;tilt:0.5;wait:1.5;shot:name;..."
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			path = arg.trim_prefix("--screenshot=")
 		elif arg.begins_with("--level="):
 			_load_level(int(arg.trim_prefix("--level=")))
+		elif arg.begins_with("--steps="):
+			steps = arg.trim_prefix("--steps=")
 	if path == "":
 		return
 	await get_tree().create_timer(0.5).timeout
+	if steps != "":
+		for st in steps.split(";"):
+			var kv := st.split(":")
+			var v: String = kv[1] if kv.size() > 1 else ""
+			match kv[0]:
+				"dig":
+					var n := v.split_floats(",")
+					_dig(Vector2(n[0], n[1]), Vector2(n[2], n[3]))
+				"tilt":
+					_test_tilt = float(v)
+				"wait":
+					await get_tree().create_timer(float(v)).timeout
+				"shot":
+					get_viewport().get_texture().get_image().save_png(path.get_basename() + "_" + v + ".png")
+				"log":
+					for bd in _boulders:
+						print("TEST boulder ", bd.global_position, " sleeping=", bd.sleeping, " freeze=", bd.freeze)
+					print("TEST hero ", hero.global_position, " tilt=", _tilt, " grav=", PhysicsServer2D.area_get_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR))
+		get_tree().quit()
+		return
 	var k = kullis[0]
 	_dig(k.position + Vector2(0, 30), k.position + Vector2(40, 260))
 	_dig(k.position + Vector2(40, 260), k.position + Vector2(120, 420))
@@ -187,10 +217,24 @@ func _load_level(index: int) -> void:
 	for po in data.get("portals", []):
 		holes.append([Vector2(po["a"]), 44.0])
 		holes.append([Vector2(po["b"]), 60.0])
+	for bm in data.get("bombs", []):
+		holes.append([Vector2(bm["pos"]), Bausteine.Bomb.RADIUS + 6.0])
+	for bu in data.get("bubbles", []):
+		holes.append([Vector2(bu["pos"]), Bausteine.Bubble.RADIUS + 8.0])
+	for ca in data.get("carousels", []):
+		holes.append([Vector2(ca["pos"]), float(ca.get("r", 170.0)) + 8.0])
+	# Ziegelmauern sind wie Steine frei von Sand
+	var solid: Array = _stones.duplicate()
+	for br in data.get("bricks", []):
+		var r: Rect2 = br
+		solid.append(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]))
+	_floor_holes.clear()
+	for fh in data.get("floor_holes", []):
+		_floor_holes.append([float(fh["x"]), float(fh["w"])])
 	knete = KneteScript.new()
 	level_root.add_child(knete)
 	knete.look = world
-	knete.setup(FIELD, data["dough"], _stones, world["tint"], holes)
+	knete.setup(FIELD, data["dough"], solid, world["tint"], holes)
 
 	_add_walls_and_stones()
 	for sp in data.get("springs", []):
@@ -211,11 +255,35 @@ func _load_level(index: int) -> void:
 	_spikes.clear()
 	for fa in data.get("fans", []):
 		_add_fan(Vector2(fa["pos"]), fa.get("angle", 0.0), fa.get("length", 420.0), fa.get("strength", 1900.0))
+	_boulders.clear()
 	for bo in data.get("boulders", []):
 		var bd := Boulder.new()
 		bd.position = bo["pos"]
 		bd.radius = bo["r"]
 		level_root.add_child(bd)
+		_boulders.append(bd)
+	_bricks.clear()
+	for br in data.get("bricks", []):
+		var bw := Bausteine.BrickWall.new()
+		bw.rect = br
+		level_root.add_child(bw)
+		_bricks.append(bw)
+	_bombs.clear()
+	for bm in data.get("bombs", []):
+		var b := Bausteine.Bomb.new()
+		b.position = bm["pos"]
+		b.on_boom = _explode
+		b.watch = _boulders
+		level_root.add_child(b)
+		_bombs.append(b)
+	for ca in data.get("carousels", []):
+		var c := Bausteine.Carousel.new()
+		c.position = ca["pos"]
+		c.radius = ca.get("r", 170.0)
+		c.speed = ca.get("speed", 25.0)
+		c.spokes = int(ca.get("spokes", 4))
+		c.rotation = deg_to_rad(ca.get("angle", 0.0))
+		level_root.add_child(c)
 	for sk in data.get("spikes", []):
 		var sp := SpikeBall.new()
 		sp.position = sk["pos"]
@@ -245,6 +313,11 @@ func _load_level(index: int) -> void:
 	hero.touched.connect(_on_touched)
 	kullis.append(hero)
 	kullis.append_array(greens)
+	for bu in data.get("bubbles", []):
+		var bb := Bausteine.Bubble.new()
+		bb.position = bu["pos"]
+		bb.kullis = kullis
+		level_root.add_child(bb)
 	for la in data.get("lasers", []):
 		var l := LaserBeam.new()
 		l.a = Vector2(la["a"])
@@ -283,15 +356,25 @@ func _add_walls_and_stones() -> void:
 	# unsichtbare Grenzen: links, rechts, Boden, Decke
 	_add_rect_shape(walls, Rect2(-100, -200, 100 + WALL, FIELD.y + 400))
 	_add_rect_shape(walls, Rect2(FIELD.x - WALL, -200, 100 + WALL, FIELD.y + 400))
-	_add_rect_shape(walls, Rect2(-100, FLOOR_Y, FIELD.x + 200, 200))
+	# Boden, mit Loechern, wo das Level welche hat
+	for fh in _floor_parts():
+		_add_rect_shape(walls, Rect2(fh[0], FLOOR_Y, fh[1] - fh[0], 200))
 	_add_rect_shape(walls, Rect2(-100, -300, FIELD.x + 200, 300))
 
 	# sichtbarer Rahmen und Steine mit Steintextur
 	var frame := [
 		PackedVector2Array([Vector2(0, 120), Vector2(WALL, 120), Vector2(WALL, FIELD.y), Vector2(0, FIELD.y)]),
 		PackedVector2Array([Vector2(FIELD.x - WALL, 120), Vector2(FIELD.x, 120), Vector2(FIELD.x, FIELD.y), Vector2(FIELD.x - WALL, FIELD.y)]),
-		PackedVector2Array([Vector2(0, FLOOR_Y), Vector2(FIELD.x, FLOOR_Y), Vector2(FIELD.x, FIELD.y), Vector2(0, FIELD.y)]),
 	]
+	for fp in _floor_parts():
+		var a := maxf(fp[0], 0.0)
+		var b := minf(fp[1], FIELD.x)
+		frame.append(PackedVector2Array([Vector2(a, FLOOR_Y), Vector2(b, FLOOR_Y), Vector2(b, FIELD.y), Vector2(a, FIELD.y)]))
+	for fh in _floor_holes:
+		var pit := Polygon2D.new()
+		pit.polygon = PackedVector2Array([Vector2(fh[0] - fh[1] * 0.5, FLOOR_Y), Vector2(fh[0] + fh[1] * 0.5, FLOOR_Y), Vector2(fh[0] + fh[1] * 0.5, FIELD.y), Vector2(fh[0] - fh[1] * 0.5, FIELD.y)])
+		pit.color = Color(0.08, 0.05, 0.12)
+		level_root.add_child(pit)
 	for poly in frame:
 		_add_stone_visual(poly, false, TEX_FRAME if poly[1].x - poly[0].x <= WALL else TEX_STONE)
 	# Steine: eigener Koerper auf Ebene 1 + 3 (Ebene 3 blockiert Laser)
@@ -357,6 +440,19 @@ func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool, tex: Texture
 	level_root.add_child(line)
 
 
+## Bodenstuecke zwischen den Loechern: Liste von [von x, bis x].
+func _floor_parts() -> Array:
+	var parts := []
+	var x := -100.0
+	var holes := _floor_holes.duplicate()
+	holes.sort_custom(func(p, q): return p[0] < q[0])
+	for fh in holes:
+		parts.append([x, fh[0] - fh[1] * 0.5])
+		x = fh[0] + fh[1] * 0.5
+	parts.append([x, FIELD.x + 100.0])
+	return parts
+
+
 func _add_rect_shape(body: StaticBody2D, r: Rect2) -> void:
 	var shape := RectangleShape2D.new()
 	shape.size = r.size
@@ -418,6 +514,7 @@ func _process(delta: float) -> void:
 
 const MAX_TILT := 0.96 # etwa 55 Grad
 var _tilt := 0.0
+var _test_tilt := 0.0 # nur fuer automatische Tests
 
 
 ## Die Schwerkraft folgt der Neigung des Handys (nur seitlich, hoechstens 45 Grad).
@@ -432,6 +529,8 @@ func _physics_process(_delta: float) -> void:
 		var dead := deg_to_rad(12.0)
 		target = signf(raw) * maxf(absf(raw) - dead, 0.0) * 1.5
 		target = clampf(target, -MAX_TILT, MAX_TILT)
+	if _test_tilt != 0.0:
+		target = _test_tilt
 	_tilt = lerpf(_tilt, target, 0.12)
 	var dir := Vector2(sin(_tilt), cos(_tilt))
 	PhysicsServer2D.area_set_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR, dir)
@@ -443,6 +542,15 @@ func _physics_process(_delta: float) -> void:
 func _check_touches() -> void:
 	if level_done or hero == null or not is_instance_valid(hero) or hero.eaten:
 		return
+	# Durch ein Loch im Boden gefallen
+	if not _floor_holes.is_empty():
+		for g in greens.duplicate():
+			if is_instance_valid(g) and not g.eaten and g.global_position.y > FLOOR_Y + g.radius * 0.4:
+				_pop_red(g)
+				return
+		if hero.global_position.y > FLOOR_Y + hero.radius * 0.4:
+			_zap_hero()
+			return
 	for g in greens.duplicate():
 		if level_done:
 			return
@@ -489,6 +597,58 @@ func _check_touches() -> void:
 		if is_instance_valid(bee) and bee.global_position.distance_to(hero.global_position) < hr + Bee.RADIUS + 3.0:
 			bee.got_you = true
 			_zap_hero()
+			return
+
+
+## Bombe geht hoch: Sand und Mauern weg, alles wird weggeschleudert,
+## Kugeln zu nah dran gehen kaputt.
+func _explode(bm) -> void:
+	if bm.fired:
+		return
+	bm.fired = true
+	_bombs.erase(bm)
+	var c: Vector2 = bm.global_position
+	var blast: float = Bausteine.Bomb.BLAST
+	bm.queue_free()
+	var fx := Bausteine.Boom.new()
+	fx.position = c
+	fx.radius = blast
+	level_root.add_child(fx)
+	_play(SND_PLOP, 4.0, 0.45)
+	_buzz(160)
+	knete.dig_circle(c, blast * 0.7)
+	# Ziegelmauern in der Naehe zerbroeseln
+	for bw in _bricks.duplicate():
+		if not is_instance_valid(bw):
+			continue
+		var r: Rect2 = bw.rect
+		var q := Vector2(clampf(c.x, r.position.x, r.end.x), clampf(c.y, r.position.y, r.end.y))
+		if q.distance_to(c) < blast * 0.8:
+			_bricks.erase(bw)
+			bw.crumble()
+	# Druckwelle schiebt alles weg
+	var bodies: Array = kullis + _boulders + _spikes + _bombs
+	for b in bodies:
+		if not is_instance_valid(b) or ("eaten" in b and b.eaten):
+			continue
+		var d: Vector2 = b.global_position - c
+		var dist := d.length()
+		if dist < blast * 1.6:
+			var push := 950.0 * (1.0 - dist / (blast * 1.6))
+			b.apply_central_impulse((d / maxf(dist, 1.0) + Vector2(0, -0.3)).normalized() * push * b.mass)
+	# Andere Bomben gehen mit hoch
+	for other in _bombs.duplicate():
+		if is_instance_valid(other) and other.global_position.distance_to(c) < blast:
+			call_deferred("_explode", other)
+	# Zu nah dran: Kugeln gehen kaputt, dann ist das Level verloren
+	if level_done:
+		return
+	if hero.global_position.distance_to(c) < blast * KILL + hero.radius * 0.5:
+		_zap_hero()
+		return
+	for g in greens.duplicate():
+		if is_instance_valid(g) and not g.eaten and g.global_position.distance_to(c) < blast * KILL + g.radius * 0.5:
+			_pop_red(g)
 			return
 
 
