@@ -64,11 +64,71 @@ class BrickWall extends StaticBody2D:
 
 # --- Bombe: explodiert, sobald etwas sie beruehrt ---------------------------
 
-class Bomb extends Node2D:
+class Bomb extends RigidBody2D:
 	const RADIUS := 30.0
 	const BLAST := 175.0 # Wirkungsradius
+	const IMPACT := 420.0 # so viel Geschwindigkeitsaenderung auf einmal laesst sie hochgehen
+	var radius := RADIUS
 	var fired := false
+	var on_boom: Callable # wird mit der Bombe aufgerufen, wenn sie hochgeht
 	var _t := 0.0
+	var _arm := 0.6 # kurz nach dem Start noch nicht scharf
+	var _prev := Vector2.ZERO
+	var _prev_bomb := Vector2.ZERO
+	var watch: Array = [] # Felsen und Stachelkugeln, die sie zuenden koennen
+	var _wprev := {}
+	var _touch := {}
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 1 | 2 | 4
+		can_sleep = false
+		mass = pow(RADIUS / 24.0, 2.0)
+		gravity_scale = 0.9
+		linear_damp = 0.8
+		angular_damp = 0.8
+		contact_monitor = true
+		max_contacts_reported = 4
+		var mat := PhysicsMaterial.new()
+		mat.friction = 0.7
+		mat.bounce = 0.1
+		physics_material_override = mat
+		var cs := CollisionShape2D.new()
+		var c := CircleShape2D.new()
+		c.radius = RADIUS
+		cs.shape = c
+		add_child(cs)
+
+	func _physics_process(delta: float) -> void:
+		if fired:
+			return
+		if _arm > 0.0:
+			_arm -= delta
+			_prev = linear_velocity
+			return
+		var dv := (linear_velocity - _prev).length()
+		var hit := dv > IMPACT
+		_prev = linear_velocity
+		if not hit:
+			var now := {}
+			for b in get_colliding_bodies():
+				now[b] = true
+				if b is Bomb:
+					hit = true
+					break
+				# Felsen oder Stachelkugel prallt drauf: Geschwindigkeit vor dem Aufprall zaehlt
+				if not _touch.has(b) and _wprev.has(b):
+					var rel: float = (_wprev[b] - _prev_bomb).length()
+					if rel > 150.0:
+						hit = true
+						break
+			_touch = now
+		_prev_bomb = linear_velocity
+		for w in watch:
+			if is_instance_valid(w):
+				_wprev[w] = w.linear_velocity
+		if hit and on_boom.is_valid():
+			on_boom.call(self)
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -116,6 +176,20 @@ class Bubble extends Node2D:
 	var _left := 0.0
 	var _t := 0.0
 	var _home := Vector2.ZERO
+	var _side := 1.0
+	const RISE := 55.0
+	var _query: PhysicsShapeQueryParameters2D
+
+	## true, wenn an p kein Sand, Stein, Fels und keine Wand ist
+	func _free(p: Vector2) -> bool:
+		if _query == null:
+			_query = PhysicsShapeQueryParameters2D.new()
+			var c := CircleShape2D.new()
+			c.radius = RADIUS - 4.0
+			_query.shape = c
+			_query.collision_mask = 1
+		_query.transform = Transform2D(0.0, p)
+		return get_world_2d().direct_space_state.intersect_shape(_query, 1).is_empty()
 
 	func _ready() -> void:
 		_home = position
@@ -126,7 +200,18 @@ class Bubble extends Node2D:
 		if rider == null:
 			if _used:
 				return
+			# frei schwebend: steigt langsam auf, solange oben Platz ist
+			var step := Vector2(0, -RISE * delta)
+			if _free(_home + step):
+				_home += step
+			elif _free(_home + Vector2(_side * 30.0 * delta, 0)):
+				_home.x += _side * 30.0 * delta
+			else:
+				_side = -_side
 			position = _home + Vector2(0, 4.0 * sin(_t * 2.0))
+			if _home.y < 140.0:
+				_pop()
+				return
 			for k in kullis:
 				if is_instance_valid(k) and not k.eaten and k.global_position.distance_to(global_position) < RADIUS + k.radius * 0.7:
 					rider = k

@@ -87,6 +87,7 @@ var _bombs: Array = []
 var _bricks: Array = []
 var _boulders: Array = []
 var _floor_holes: Array = [] # [x, Breite]
+const KILL := 0.55 # Anteil des Bombenradius, in dem Kugeln kaputtgehen
 const PORTAL_COLORS := [Color(0.65, 0.35, 1.0), Color(0.2, 0.75, 1.0), Color(1.0, 0.55, 0.15)]
 var _crumbs: CPUParticles2D
 var _crumb_timer := 0.0
@@ -271,6 +272,8 @@ func _load_level(index: int) -> void:
 	for bm in data.get("bombs", []):
 		var b := Bausteine.Bomb.new()
 		b.position = bm["pos"]
+		b.on_boom = _explode
+		b.watch = _boulders
 		level_root.add_child(b)
 		_bombs.append(b)
 	for ca in data.get("carousels", []):
@@ -539,9 +542,6 @@ func _physics_process(_delta: float) -> void:
 func _check_touches() -> void:
 	if level_done or hero == null or not is_instance_valid(hero) or hero.eaten:
 		return
-	_check_bombs()
-	if level_done:
-		return
 	# Durch ein Loch im Boden gefallen
 	if not _floor_holes.is_empty():
 		for g in greens.duplicate():
@@ -600,20 +600,8 @@ func _check_touches() -> void:
 			return
 
 
-## Bomben: wer sie beruehrt (Kugel, Felsbrocken, Stachelkugel), bringt sie zum Explodieren.
-func _check_bombs() -> void:
-	for bm in _bombs.duplicate():
-		if not is_instance_valid(bm) or bm.fired:
-			continue
-		var bodies: Array = kullis + _boulders + _spikes
-		for b in bodies:
-			if not is_instance_valid(b) or ("eaten" in b and b.eaten):
-				continue
-			if b.global_position.distance_to(bm.global_position) < Bausteine.Bomb.RADIUS + b.radius + 2.0:
-				_explode(bm)
-				break
-
-
+## Bombe geht hoch: Sand und Mauern weg, alles wird weggeschleudert,
+## Kugeln zu nah dran gehen kaputt.
 func _explode(bm) -> void:
 	if bm.fired:
 		return
@@ -639,7 +627,7 @@ func _explode(bm) -> void:
 			_bricks.erase(bw)
 			bw.crumble()
 	# Druckwelle schiebt alles weg
-	var bodies: Array = kullis + _boulders + _spikes
+	var bodies: Array = kullis + _boulders + _spikes + _bombs
 	for b in bodies:
 		if not is_instance_valid(b) or ("eaten" in b and b.eaten):
 			continue
@@ -652,9 +640,16 @@ func _explode(bm) -> void:
 	for other in _bombs.duplicate():
 		if is_instance_valid(other) and other.global_position.distance_to(c) < blast:
 			call_deferred("_explode", other)
-	# Zu nah dran: die gruene Kugel verpufft
-	if not level_done and hero.global_position.distance_to(c) < blast * 0.45 + hero.radius * 0.5:
+	# Zu nah dran: Kugeln gehen kaputt, dann ist das Level verloren
+	if level_done:
+		return
+	if hero.global_position.distance_to(c) < blast * KILL + hero.radius * 0.5:
 		_zap_hero()
+		return
+	for g in greens.duplicate():
+		if is_instance_valid(g) and not g.eaten and g.global_position.distance_to(c) < blast * KILL + g.radius * 0.5:
+			_pop_red(g)
+			return
 
 
 ## Eine rote Kugel wird von einer Gefahr erwischt: sie verpufft. Dann kann
