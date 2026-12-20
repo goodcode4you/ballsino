@@ -3,7 +3,8 @@ Jedes Level wird geprueft: Wachstum in richtiger Reihenfolge moeglich, nichts
 ueberlappt, alles im Spielfeld. Ausgabe: scripts/levels_hard.gd
 Hinweis: Seit Dezember 2026 sind alle Kugeln 1,5-mal so gross. Das macht
 tools/ballscale.py nachtraeglich in levels.gd und levels_hard.gd. Wer hier neu
-erzeugt, muss danach ballscale.py laufen lassen."""
+erzeugt, muss danach ballscale.py und wachstum.py laufen lassen (Wachstum
+jetzt 0.45 statt 0.7)."""
 import math, random
 
 G = 0.7

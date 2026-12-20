@@ -3,7 +3,7 @@ extends RefCounted
 ## Innenraum: x von 20 bis 700, Boden bei y = 1240.
 ##
 ## Spielprinzip: Die gruene Kugel (hero) frisst rote Kugeln, die kleiner sind,
-## und waechst dabei (Start meist r = 36; neuer Radius = Wurzel aus r^2 + 0.7 * g^2).
+## und waechst dabei (Start meist r = 36; neuer Radius = Wurzel aus r^2 + 0.45 * g^2).
 ## Gleich grosse oder groessere Rote fressen die gruene Kugel.
 ## Ohne Kippen rollt die Kugel nur nach unten: kleinere Rote liegen deshalb
 ## weiter oben, die grossen weiter unten. Mit Kippen des Handys geht es auch
@@ -46,7 +46,7 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(170, 640), "r": 27.0},
-			{"pos": Vector2(530, 1000), "r": 39.0},
+			{"pos": Vector2(530, 1000), "r": 37.0},
 		],
 	},
 	# 3 Nicht direkt nach unten!
@@ -58,8 +58,8 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 560), "r": 24.0},
-			{"pos": Vector2(570, 800), "r": 30.0},
-			{"pos": Vector2(360, 1110), "r": 45.0},
+			{"pos": Vector2(570, 800), "r": 28.7},
+			{"pos": Vector2(360, 1110), "r": 40.9},
 		],
 	},
 	# 4 Treppe
@@ -71,9 +71,9 @@ const ALL := [
 		"hero": {"pos": Vector2(520, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(200, 520), "r": 21.0},
-			{"pos": Vector2(520, 690), "r": 27.0},
-			{"pos": Vector2(200, 870), "r": 33.0},
-			{"pos": Vector2(520, 1070), "r": 42.0},
+			{"pos": Vector2(520, 690), "r": 26.1},
+			{"pos": Vector2(200, 870), "r": 30.5},
+			{"pos": Vector2(520, 1070), "r": 36.9},
 		],
 	},
 	# 5 Stein im Weg
@@ -88,8 +88,8 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 374), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(120, 650), "r": 27.0},
-			{"pos": Vector2(580, 820), "r": 39.0},
-			{"pos": Vector2(200, 1150), "r": 51.0},
+			{"pos": Vector2(580, 820), "r": 37.0},
+			{"pos": Vector2(200, 1150), "r": 45.0},
 		],
 	},
 	# 6 Links, rechts, links
@@ -101,10 +101,10 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 520), "r": 24.0},
-			{"pos": Vector2(590, 700), "r": 27.0},
-			{"pos": Vector2(130, 900), "r": 36.0},
-			{"pos": Vector2(300, 1050), "r": 54.0},
-			{"pos": Vector2(590, 1179), "r": 60.0},
+			{"pos": Vector2(590, 700), "r": 25.8},
+			{"pos": Vector2(130, 900), "r": 33.0},
+			{"pos": Vector2(300, 1050), "r": 46.8},
+			{"pos": Vector2(590, 1191), "r": 48.2},
 		],
 	},
 	# 7 Rutschbahn
@@ -118,7 +118,7 @@ const ALL := [
 		"hero": {"pos": Vector2(110, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(600, 820), "r": 27.0},
-			{"pos": Vector2(200, 1150), "r": 39.0},
+			{"pos": Vector2(200, 1150), "r": 37.0},
 		],
 	},
 	# 8 Finale
@@ -132,10 +132,10 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(560, 450), "r": 21.0},
-			{"pos": Vector2(160, 600), "r": 24.0},
-			{"pos": Vector2(560, 800), "r": 33.0},
-			{"pos": Vector2(160, 1000), "r": 42.0},
-			{"pos": Vector2(520, 1180), "r": 51.0},
+			{"pos": Vector2(160, 600), "r": 23.2},
+			{"pos": Vector2(560, 800), "r": 30.7},
+			{"pos": Vector2(160, 1000), "r": 37.1},
+			{"pos": Vector2(520, 1180), "r": 42.5},
 		],
 	},
 	# 9 Kippen
@@ -150,11 +150,11 @@ const ALL := [
 		"hero": {"pos": Vector2(110, 604), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(300, 618), "r": 21.0},
-			{"pos": Vector2(450, 612), "r": 27.0},
-			{"pos": Vector2(564, 606), "r": 33.0},
-			{"pos": Vector2(520, 918), "r": 42.0},
-			{"pos": Vector2(340, 912), "r": 48.0},
-			{"pos": Vector2(360, 1179), "r": 60.0},
+			{"pos": Vector2(450, 613), "r": 26.1},
+			{"pos": Vector2(564, 608), "r": 30.5},
+			{"pos": Vector2(520, 923), "r": 36.9},
+			{"pos": Vector2(340, 920), "r": 39.8},
+			{"pos": Vector2(360, 1192), "r": 47.2},
 		],
 	},
 	# 10 Bergauf
@@ -169,8 +169,8 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(123, 1069), "r": 24.0},
-			{"pos": Vector2(516, 1082), "r": 39.0},
-			{"pos": Vector2(645, 1031), "r": 45.0},
+			{"pos": Vector2(516, 1084), "r": 37.3},
+			{"pos": Vector2(645, 1036), "r": 40.0},
 		],
 	},
 	# 11 Umweg
@@ -183,10 +183,10 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 520), "r": 21.0},
-			{"pos": Vector2(360, 760), "r": 39.0},
-			{"pos": Vector2(150, 1000), "r": 33.0},
-			{"pos": Vector2(570, 1000), "r": 30.0},
-			{"pos": Vector2(360, 1190), "r": 45.0},
+			{"pos": Vector2(360, 760), "r": 34.0},
+			{"pos": Vector2(150, 1000), "r": 30.2},
+			{"pos": Vector2(570, 1000), "r": 29.0},
+			{"pos": Vector2(360, 1190), "r": 37.4},
 		],
 	},
 	# 12 Brett
@@ -200,8 +200,8 @@ const ALL := [
 		"hero": {"pos": Vector2(600, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(120, 780), "r": 24.0},
-			{"pos": Vector2(560, 960), "r": 33.0},
-			{"pos": Vector2(200, 1180), "r": 45.0},
+			{"pos": Vector2(560, 960), "r": 31.6},
+			{"pos": Vector2(200, 1180), "r": 40.6},
 		],
 	},
 	# 13 Kleine Schar
@@ -214,12 +214,12 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 480), "r": 18.0},
-			{"pos": Vector2(360, 520), "r": 18.0},
-			{"pos": Vector2(570, 480), "r": 18.0},
-			{"pos": Vector2(150, 760), "r": 18.0},
-			{"pos": Vector2(360, 800), "r": 18.0},
-			{"pos": Vector2(570, 760), "r": 18.0},
-			{"pos": Vector2(360, 1180), "r": 48.0},
+			{"pos": Vector2(360, 520), "r": 17.5},
+			{"pos": Vector2(570, 480), "r": 17.1},
+			{"pos": Vector2(150, 760), "r": 16.7},
+			{"pos": Vector2(360, 800), "r": 16.4},
+			{"pos": Vector2(570, 760), "r": 16.2},
+			{"pos": Vector2(360, 1180), "r": 42.4},
 		],
 	},
 	# 14 Treppe
@@ -236,10 +236,10 @@ const ALL := [
 		"hero": {"pos": Vector2(60, 484), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 498), "r": 21.0},
-			{"pos": Vector2(320, 672), "r": 27.0},
-			{"pos": Vector2(500, 846), "r": 33.0},
-			{"pos": Vector2(650, 1018), "r": 42.0},
-			{"pos": Vector2(300, 1188), "r": 51.0},
+			{"pos": Vector2(320, 673), "r": 26.1},
+			{"pos": Vector2(500, 848), "r": 30.5},
+			{"pos": Vector2(650, 1023), "r": 36.9},
+			{"pos": Vector2(300, 1197), "r": 42.3},
 		],
 	},
 	# 15 Grosser Fisch
@@ -252,11 +252,11 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(600, 400), "r": 24.0},
-			{"pos": Vector2(120, 560), "r": 30.0},
-			{"pos": Vector2(600, 740), "r": 36.0},
-			{"pos": Vector2(120, 920), "r": 45.0},
-			{"pos": Vector2(600, 1100), "r": 54.0},
-			{"pos": Vector2(200, 1173), "r": 66.0},
+			{"pos": Vector2(120, 560), "r": 28.7},
+			{"pos": Vector2(600, 740), "r": 32.7},
+			{"pos": Vector2(120, 920), "r": 38.8},
+			{"pos": Vector2(600, 1100), "r": 44.0},
+			{"pos": Vector2(200, 1188), "r": 50.7},
 		],
 	},
 	# 16 Superfinale
@@ -270,11 +270,11 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 420), "r": 18.0},
-			{"pos": Vector2(570, 420), "r": 18.0},
-			{"pos": Vector2(360, 620), "r": 30.0},
-			{"pos": Vector2(150, 850), "r": 39.0},
-			{"pos": Vector2(570, 850), "r": 39.0},
-			{"pos": Vector2(360, 1179), "r": 60.0},
+			{"pos": Vector2(570, 420), "r": 17.5},
+			{"pos": Vector2(360, 620), "r": 28.5},
+			{"pos": Vector2(150, 850), "r": 35.3},
+			{"pos": Vector2(570, 850), "r": 33.3},
+			{"pos": Vector2(360, 1190), "r": 49.0},
 		],
 	},
 	# 17 Nicht zu frueh
@@ -287,9 +287,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 520), "r": 21.0},
-			{"pos": Vector2(360, 560), "r": 39.0},
-			{"pos": Vector2(590, 760), "r": 24.0},
-			{"pos": Vector2(360, 1188), "r": 51.0},
+			{"pos": Vector2(360, 560), "r": 36.3},
+			{"pos": Vector2(590, 760), "r": 23.2},
+			{"pos": Vector2(360, 1195), "r": 44.4},
 		],
 	},
 	# 18 Vorsicht oben
@@ -302,10 +302,10 @@ const ALL := [
 		],
 		"hero": {"pos": Vector2(200, 270), "r": 36.0},
 		"greens": [
-			{"pos": Vector2(600, 333), "r": 45.0},
+			{"pos": Vector2(600, 338), "r": 39.5},
 			{"pos": Vector2(150, 640), "r": 21.0},
-			{"pos": Vector2(520, 860), "r": 27.0},
-			{"pos": Vector2(200, 1100), "r": 33.0},
+			{"pos": Vector2(520, 860), "r": 26.1},
+			{"pos": Vector2(200, 1100), "r": 30.5},
 		],
 	},
 	# 19 Zickzack
@@ -321,9 +321,9 @@ const ALL := [
 		"hero": {"pos": Vector2(100, 524), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(400, 538), "r": 21.0},
-			{"pos": Vector2(300, 792), "r": 27.0},
-			{"pos": Vector2(150, 1094), "r": 33.0},
-			{"pos": Vector2(600, 1197), "r": 42.0},
+			{"pos": Vector2(300, 793), "r": 26.1},
+			{"pos": Vector2(150, 1094), "r": 30.5},
+			{"pos": Vector2(600, 1202), "r": 36.9},
 		],
 	},
 	# 20 Zwillinge
@@ -336,10 +336,10 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(360, 480), "r": 18.0},
-			{"pos": Vector2(200, 760), "r": 36.0},
-			{"pos": Vector2(520, 760), "r": 36.0},
-			{"pos": Vector2(130, 1050), "r": 21.0},
-			{"pos": Vector2(360, 1185), "r": 54.0},
+			{"pos": Vector2(200, 760), "r": 34.0},
+			{"pos": Vector2(520, 760), "r": 31.9},
+			{"pos": Vector2(130, 1050), "r": 20.4},
+			{"pos": Vector2(360, 1193), "r": 45.7},
 		],
 	},
 	# 21 Labyrinth
@@ -355,9 +355,9 @@ const ALL := [
 		"hero": {"pos": Vector2(80, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(440, 458), "r": 21.0},
-			{"pos": Vector2(300, 692), "r": 27.0},
-			{"pos": Vector2(440, 926), "r": 33.0},
-			{"pos": Vector2(600, 1194), "r": 45.0},
+			{"pos": Vector2(300, 693), "r": 26.1},
+			{"pos": Vector2(440, 928), "r": 30.5},
+			{"pos": Vector2(600, 1200), "r": 39.5},
 		],
 	},
 	# 22 Grosse Mitte
@@ -370,13 +370,13 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 480), "r": 18.0},
-			{"pos": Vector2(590, 480), "r": 18.0},
-			{"pos": Vector2(130, 1050), "r": 18.0},
-			{"pos": Vector2(590, 1050), "r": 18.0},
-			{"pos": Vector2(360, 470), "r": 24.0},
-			{"pos": Vector2(130, 760), "r": 30.0},
-			{"pos": Vector2(590, 760), "r": 45.0},
-			{"pos": Vector2(360, 760), "r": 60.0},
+			{"pos": Vector2(590, 480), "r": 17.5},
+			{"pos": Vector2(130, 1050), "r": 17.1},
+			{"pos": Vector2(590, 1050), "r": 16.7},
+			{"pos": Vector2(360, 470), "r": 21.9},
+			{"pos": Vector2(130, 760), "r": 26.6},
+			{"pos": Vector2(590, 760), "r": 38.5},
+			{"pos": Vector2(360, 760), "r": 48.5},
 		],
 	},
 	# 23 Kugelregen
@@ -390,11 +390,11 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 480), "r": 21.0},
-			{"pos": Vector2(590, 480), "r": 21.0},
-			{"pos": Vector2(360, 640), "r": 30.0},
-			{"pos": Vector2(130, 880), "r": 39.0},
-			{"pos": Vector2(590, 920), "r": 51.0},
-			{"pos": Vector2(300, 1176), "r": 63.0},
+			{"pos": Vector2(590, 480), "r": 20.3},
+			{"pos": Vector2(360, 640), "r": 28.1},
+			{"pos": Vector2(130, 880), "r": 34.9},
+			{"pos": Vector2(590, 920), "r": 43.2},
+			{"pos": Vector2(300, 1189), "r": 50.0},
 		],
 	},
 	# 24 Loch im Boden
@@ -409,11 +409,11 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 480), "r": 18.0},
-			{"pos": Vector2(590, 480), "r": 24.0},
-			{"pos": Vector2(160, 666), "r": 33.0},
-			{"pos": Vector2(560, 666), "r": 33.0},
-			{"pos": Vector2(360, 940), "r": 45.0},
-			{"pos": Vector2(360, 1182), "r": 57.0},
+			{"pos": Vector2(590, 480), "r": 23.4},
+			{"pos": Vector2(160, 668), "r": 30.9},
+			{"pos": Vector2(560, 670), "r": 29.3},
+			{"pos": Vector2(360, 940), "r": 38.3},
+			{"pos": Vector2(360, 1193), "r": 46.0},
 		],
 	},
 	# 25 Treppe und zurueck
@@ -430,11 +430,11 @@ const ALL := [
 		"hero": {"pos": Vector2(640, 464), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(560, 478), "r": 21.0},
-			{"pos": Vector2(380, 652), "r": 27.0},
-			{"pos": Vector2(200, 824), "r": 36.0},
-			{"pos": Vector2(80, 994), "r": 45.0},
-			{"pos": Vector2(600, 1182), "r": 57.0},
-			{"pos": Vector2(280, 1170), "r": 69.0},
+			{"pos": Vector2(380, 653), "r": 26.1},
+			{"pos": Vector2(200, 827), "r": 33.2},
+			{"pos": Vector2(80, 1000), "r": 39.2},
+			{"pos": Vector2(600, 1192), "r": 46.8},
+			{"pos": Vector2(280, 1186), "r": 53.1},
 		],
 	},
 	# 26 Wimmelbild
@@ -447,12 +447,12 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 460), "r": 18.0},
-			{"pos": Vector2(590, 460), "r": 18.0},
-			{"pos": Vector2(360, 560), "r": 21.0},
-			{"pos": Vector2(130, 760), "r": 27.0},
-			{"pos": Vector2(590, 800), "r": 36.0},
-			{"pos": Vector2(130, 1060), "r": 48.0},
-			{"pos": Vector2(480, 1179), "r": 60.0},
+			{"pos": Vector2(590, 460), "r": 17.5},
+			{"pos": Vector2(360, 560), "r": 20.0},
+			{"pos": Vector2(130, 760), "r": 25.0},
+			{"pos": Vector2(590, 800), "r": 32.1},
+			{"pos": Vector2(130, 1060), "r": 40.7},
+			{"pos": Vector2(480, 1191), "r": 48.0},
 		],
 	},
 	# 27 Riesen
@@ -465,11 +465,11 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 480), "r": 24.0},
-			{"pos": Vector2(590, 560), "r": 30.0},
-			{"pos": Vector2(130, 760), "r": 39.0},
-			{"pos": Vector2(590, 880), "r": 48.0},
-			{"pos": Vector2(180, 1060), "r": 60.0},
-			{"pos": Vector2(520, 1164), "r": 75.0},
+			{"pos": Vector2(590, 560), "r": 28.7},
+			{"pos": Vector2(130, 760), "r": 35.5},
+			{"pos": Vector2(590, 880), "r": 41.1},
+			{"pos": Vector2(180, 1060), "r": 48.4},
+			{"pos": Vector2(520, 1182), "r": 56.7},
 		],
 	},
 	# 28 Ueberkopf
@@ -483,13 +483,13 @@ const ALL := [
 		],
 		"hero": {"pos": Vector2(360, 420), "r": 36.0},
 		"greens": [
-			{"pos": Vector2(110, 346), "r": 54.0},
-			{"pos": Vector2(610, 334), "r": 66.0},
+			{"pos": Vector2(110, 356), "r": 44.4},
+			{"pos": Vector2(610, 349), "r": 51.1},
 			{"pos": Vector2(150, 700), "r": 18.0},
-			{"pos": Vector2(570, 700), "r": 21.0},
-			{"pos": Vector2(360, 850), "r": 24.0},
-			{"pos": Vector2(150, 1050), "r": 33.0},
-			{"pos": Vector2(570, 1100), "r": 42.0},
+			{"pos": Vector2(570, 700), "r": 20.4},
+			{"pos": Vector2(360, 850), "r": 22.6},
+			{"pos": Vector2(150, 1050), "r": 30.1},
+			{"pos": Vector2(570, 1100), "r": 36.5},
 		],
 	},
 	# 29 Tal der Riesen
@@ -504,12 +504,12 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 480), "r": 21.0},
-			{"pos": Vector2(590, 520), "r": 27.0},
-			{"pos": Vector2(360, 640), "r": 33.0},
-			{"pos": Vector2(130, 860), "r": 42.0},
-			{"pos": Vector2(590, 880), "r": 51.0},
-			{"pos": Vector2(158, 986), "r": 63.0},
-			{"pos": Vector2(367, 1049), "r": 78.0},
+			{"pos": Vector2(590, 520), "r": 26.1},
+			{"pos": Vector2(360, 640), "r": 30.5},
+			{"pos": Vector2(130, 860), "r": 36.9},
+			{"pos": Vector2(590, 880), "r": 42.3},
+			{"pos": Vector2(158, 986), "r": 49.3},
+			{"pos": Vector2(367, 1049), "r": 57.5},
 		],
 	},
 	# 30 Meister
@@ -523,14 +523,14 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 450), "r": 18.0},
-			{"pos": Vector2(590, 450), "r": 18.0},
-			{"pos": Vector2(360, 520), "r": 24.0},
-			{"pos": Vector2(130, 700), "r": 30.0},
-			{"pos": Vector2(590, 700), "r": 39.0},
-			{"pos": Vector2(130, 950), "r": 39.0},
-			{"pos": Vector2(590, 960), "r": 51.0},
-			{"pos": Vector2(200, 1173), "r": 66.0},
-			{"pos": Vector2(520, 1158), "r": 81.0},
+			{"pos": Vector2(590, 450), "r": 17.5},
+			{"pos": Vector2(360, 520), "r": 22.8},
+			{"pos": Vector2(130, 700), "r": 27.5},
+			{"pos": Vector2(590, 700), "r": 34.3},
+			{"pos": Vector2(130, 950), "r": 32.6},
+			{"pos": Vector2(590, 960), "r": 40.9},
+			{"pos": Vector2(200, 1189), "r": 50.3},
+			{"pos": Vector2(520, 1181), "r": 58.2},
 		],
 	},
 	# 31 Erst durch die Enge
@@ -545,9 +545,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(240, 470), "r": 24.0},
-			{"pos": Vector2(150, 800), "r": 27.0},
-			{"pos": Vector2(560, 950), "r": 33.0},
-			{"pos": Vector2(300, 1180), "r": 42.0},
+			{"pos": Vector2(150, 800), "r": 25.8},
+			{"pos": Vector2(560, 950), "r": 30.2},
+			{"pos": Vector2(300, 1180), "r": 36.7},
 		],
 	},
 	# 32 Zwei Engen
@@ -564,10 +564,10 @@ const ALL := [
 		"hero": {"pos": Vector2(186, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(330, 430), "r": 18.0},
-			{"pos": Vector2(300, 700), "r": 21.0},
-			{"pos": Vector2(440, 720), "r": 24.0},
-			{"pos": Vector2(600, 1000), "r": 30.0},
-			{"pos": Vector2(200, 1190), "r": 42.0},
+			{"pos": Vector2(300, 700), "r": 20.4},
+			{"pos": Vector2(440, 720), "r": 22.6},
+			{"pos": Vector2(600, 1000), "r": 27.4},
+			{"pos": Vector2(200, 1190), "r": 36.8},
 		],
 	},
 	# 33 Trampolin
@@ -582,9 +582,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(110, 798), "r": 21.0},
-			{"pos": Vector2(600, 792), "r": 27.0},
-			{"pos": Vector2(100, 1203), "r": 36.0},
-			{"pos": Vector2(620, 1194), "r": 45.0},
+			{"pos": Vector2(600, 793), "r": 26.1},
+			{"pos": Vector2(100, 1206), "r": 33.2},
+			{"pos": Vector2(620, 1200), "r": 39.2},
 		],
 		"springs": [
 			{"pos": Vector2(360, 1240), "angle": 0.0},
@@ -600,10 +600,10 @@ const ALL := [
 		],
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
-			{"pos": Vector2(360, 668), "r": 30.0},
+			{"pos": Vector2(360, 670), "r": 27.9},
 			{"pos": Vector2(90, 1218), "r": 21.0},
-			{"pos": Vector2(630, 1215), "r": 24.0},
-			{"pos": Vector2(360, 1197), "r": 42.0},
+			{"pos": Vector2(630, 1216), "r": 23.2},
+			{"pos": Vector2(360, 1202), "r": 37.4},
 		],
 		"springs": [
 			{"pos": Vector2(200, 1240), "angle": 12.0},
@@ -621,9 +621,9 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 700), "r": 21.0},
-			{"pos": Vector2(590, 700), "r": 27.0},
-			{"pos": Vector2(590, 1000), "r": 33.0},
-			{"pos": Vector2(480, 1197), "r": 42.0},
+			{"pos": Vector2(590, 700), "r": 26.1},
+			{"pos": Vector2(590, 1000), "r": 30.5},
+			{"pos": Vector2(480, 1202), "r": 36.9},
 		],
 		"portals": [
 			{"a": Vector2(130, 1190), "b": Vector2(590, 420)},
@@ -641,9 +641,9 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 700), "r": 21.0},
-			{"pos": Vector2(360, 750), "r": 24.0},
-			{"pos": Vector2(590, 750), "r": 30.0},
-			{"pos": Vector2(590, 1200), "r": 39.0},
+			{"pos": Vector2(360, 750), "r": 23.2},
+			{"pos": Vector2(590, 750), "r": 27.9},
+			{"pos": Vector2(590, 1204), "r": 34.7},
 		],
 		"portals": [
 			{"a": Vector2(130, 1190), "b": Vector2(360, 400)},
@@ -661,9 +661,9 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 560), "r": 21.0},
-			{"pos": Vector2(600, 900), "r": 27.0},
-			{"pos": Vector2(200, 1150), "r": 36.0},
-			{"pos": Vector2(550, 1197), "r": 42.0},
+			{"pos": Vector2(600, 900), "r": 26.1},
+			{"pos": Vector2(200, 1150), "r": 33.2},
+			{"pos": Vector2(550, 1202), "r": 36.6},
 		],
 		"lasers": [
 			{"a": Vector2(32, 700), "b": Vector2(500, 700), "on": 0.0, "off": 0.0, "phase": 0.0},
@@ -679,9 +679,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 500), "r": 21.0},
-			{"pos": Vector2(560, 860), "r": 27.0},
-			{"pos": Vector2(150, 1050), "r": 33.0},
-			{"pos": Vector2(500, 1197), "r": 42.0},
+			{"pos": Vector2(560, 860), "r": 26.1},
+			{"pos": Vector2(150, 1050), "r": 30.5},
+			{"pos": Vector2(500, 1202), "r": 36.9},
 		],
 		"lasers": [
 			{"a": Vector2(32, 640), "b": Vector2(688, 640), "on": 2.0, "off": 2.0, "phase": 0.0},
@@ -699,9 +699,9 @@ const ALL := [
 		"hero": {"pos": Vector2(100, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(300, 450), "r": 21.0},
-			{"pos": Vector2(620, 720), "r": 27.0},
-			{"pos": Vector2(120, 1050), "r": 33.0},
-			{"pos": Vector2(560, 1194), "r": 45.0},
+			{"pos": Vector2(620, 720), "r": 26.1},
+			{"pos": Vector2(120, 1050), "r": 30.5},
+			{"pos": Vector2(560, 1200), "r": 39.5},
 		],
 		"lasers": [
 			{"a": Vector2(32, 560), "b": Vector2(480, 560), "on": 0.0, "off": 0.0, "phase": 0.0},
@@ -718,9 +718,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 520), "r": 21.0},
-			{"pos": Vector2(130, 880), "r": 27.0},
-			{"pos": Vector2(560, 1050), "r": 33.0},
-			{"pos": Vector2(300, 1197), "r": 42.0},
+			{"pos": Vector2(130, 880), "r": 26.1},
+			{"pos": Vector2(560, 1050), "r": 30.5},
+			{"pos": Vector2(300, 1202), "r": 36.9},
 		],
 		"bees": [
 			{"pos": Vector2(520, 700), "sight": 230.0, "speed": 95.0},
@@ -736,10 +736,10 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(580, 460), "r": 21.0},
-			{"pos": Vector2(130, 760), "r": 24.0},
-			{"pos": Vector2(600, 800), "r": 30.0},
-			{"pos": Vector2(130, 1100), "r": 39.0},
-			{"pos": Vector2(500, 1191), "r": 48.0},
+			{"pos": Vector2(130, 760), "r": 23.2},
+			{"pos": Vector2(600, 800), "r": 27.9},
+			{"pos": Vector2(130, 1100), "r": 34.7},
+			{"pos": Vector2(500, 1199), "r": 40.4},
 		],
 		"bees": [
 			{"pos": Vector2(200, 600), "sight": 200.0, "speed": 95.0},
@@ -756,10 +756,10 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 500), "r": 21.0},
-			{"pos": Vector2(360, 820), "r": 27.0},
-			{"pos": Vector2(590, 700), "r": 33.0},
-			{"pos": Vector2(130, 1000), "r": 39.0},
-			{"pos": Vector2(500, 1188), "r": 51.0},
+			{"pos": Vector2(360, 820), "r": 26.1},
+			{"pos": Vector2(590, 700), "r": 30.5},
+			{"pos": Vector2(130, 1000), "r": 34.3},
+			{"pos": Vector2(500, 1196), "r": 42.6},
 		],
 		"lasers": [
 			{"a": Vector2(32, 600), "b": Vector2(688, 600), "on": 1.5, "off": 2.0, "phase": 0.0},
@@ -782,9 +782,9 @@ const ALL := [
 		"hero": {"pos": Vector2(560, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(560, 500), "r": 21.0},
-			{"pos": Vector2(560, 900), "r": 27.0},
-			{"pos": Vector2(150, 1100), "r": 33.0},
-			{"pos": Vector2(500, 1197), "r": 42.0},
+			{"pos": Vector2(560, 900), "r": 26.1},
+			{"pos": Vector2(150, 1100), "r": 30.5},
+			{"pos": Vector2(500, 1202), "r": 36.9},
 		],
 		"lasers": [
 			{"a": Vector2(32, 700), "b": Vector2(688, 700), "on": 0.0, "off": 0.0, "phase": 0.0},
@@ -804,9 +804,9 @@ const ALL := [
 		"hero": {"pos": Vector2(150, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 500), "r": 21.0},
-			{"pos": Vector2(400, 700), "r": 27.0},
-			{"pos": Vector2(150, 1100), "r": 36.0},
-			{"pos": Vector2(380, 1194), "r": 45.0},
+			{"pos": Vector2(400, 700), "r": 26.1},
+			{"pos": Vector2(150, 1100), "r": 33.2},
+			{"pos": Vector2(380, 1200), "r": 39.2},
 		],
 		"lasers": [
 			{"a": Vector2(688, 900), "b": Vector2(32, 900), "on": 0.0, "off": 0.0, "phase": 0.0},
@@ -827,9 +827,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(100, 596), "r": 24.0},
-			{"pos": Vector2(600, 590), "r": 30.0},
-			{"pos": Vector2(100, 1197), "r": 42.0},
-			{"pos": Vector2(620, 1206), "r": 33.0},
+			{"pos": Vector2(600, 591), "r": 28.7},
+			{"pos": Vector2(100, 1202), "r": 36.5},
+			{"pos": Vector2(620, 1209), "r": 30.0},
 		],
 		"fans": [
 			{"pos": Vector2(360, 1240), "angle": 0.0, "length": 600.0, "strength": 1900.0},
@@ -845,9 +845,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 550), "r": 21.0},
-			{"pos": Vector2(620, 880), "r": 27.0},
-			{"pos": Vector2(200, 1150), "r": 33.0},
-			{"pos": Vector2(560, 1197), "r": 42.0},
+			{"pos": Vector2(620, 880), "r": 26.1},
+			{"pos": Vector2(200, 1150), "r": 30.5},
+			{"pos": Vector2(560, 1202), "r": 36.9},
 		],
 		"fans": [
 			{"pos": Vector2(20, 900), "angle": 90.0, "length": 560.0, "strength": 1700.0},
@@ -866,9 +866,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 520), "r": 21.0},
-			{"pos": Vector2(590, 720), "r": 27.0},
-			{"pos": Vector2(360, 1060), "r": 33.0},
-			{"pos": Vector2(130, 1197), "r": 42.0},
+			{"pos": Vector2(590, 720), "r": 26.1},
+			{"pos": Vector2(360, 1060), "r": 30.5},
+			{"pos": Vector2(130, 1202), "r": 36.9},
 		],
 		"spikes": [
 			{"pos": Vector2(360, 600), "r": 39.0},
@@ -886,9 +886,9 @@ const ALL := [
 		"hero": {"pos": Vector2(150, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 600), "r": 21.0},
-			{"pos": Vector2(560, 850), "r": 27.0},
-			{"pos": Vector2(150, 1100), "r": 36.0},
-			{"pos": Vector2(450, 1194), "r": 45.0},
+			{"pos": Vector2(560, 850), "r": 26.1},
+			{"pos": Vector2(150, 1100), "r": 33.2},
+			{"pos": Vector2(450, 1200), "r": 39.2},
 		],
 		"spikes": [
 			{"pos": Vector2(560, 480), "r": 36.0},
@@ -907,9 +907,9 @@ const ALL := [
 		"hero": {"pos": Vector2(60, 484), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(180, 498), "r": 21.0},
-			{"pos": Vector2(380, 692), "r": 27.0},
-			{"pos": Vector2(600, 886), "r": 33.0},
-			{"pos": Vector2(200, 1194), "r": 45.0},
+			{"pos": Vector2(380, 693), "r": 26.1},
+			{"pos": Vector2(600, 888), "r": 30.5},
+			{"pos": Vector2(200, 1200), "r": 39.5},
 		],
 		"spikes": [
 			{"pos": Vector2(130, 800), "r": 33.0},
@@ -926,10 +926,10 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 460), "r": 18.0},
-			{"pos": Vector2(590, 460), "r": 24.0},
-			{"pos": Vector2(130, 900), "r": 30.0},
-			{"pos": Vector2(590, 950), "r": 39.0},
-			{"pos": Vector2(360, 1188), "r": 51.0},
+			{"pos": Vector2(590, 460), "r": 23.4},
+			{"pos": Vector2(130, 900), "r": 28.1},
+			{"pos": Vector2(590, 950), "r": 34.9},
+			{"pos": Vector2(360, 1196), "r": 43.1},
 		],
 		"lasers": [
 			{"a": Vector2(32, 560), "b": Vector2(688, 560), "on": 1.5, "off": 2.0, "phase": 0.0},
@@ -949,9 +949,9 @@ const ALL := [
 		"hero": {"pos": Vector2(560, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(560, 560), "r": 21.0},
-			{"pos": Vector2(130, 560), "r": 27.0},
-			{"pos": Vector2(560, 1000), "r": 33.0},
-			{"pos": Vector2(130, 1197), "r": 42.0},
+			{"pos": Vector2(130, 560), "r": 26.1},
+			{"pos": Vector2(560, 1000), "r": 30.5},
+			{"pos": Vector2(130, 1202), "r": 36.9},
 		],
 		"lasers": [
 			{"a": Vector2(32, 800), "b": Vector2(688, 800), "on": 0.0, "off": 0.0, "phase": 0.0},
@@ -970,9 +970,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(360, 600), "r": 21.0},
-			{"pos": Vector2(130, 850), "r": 27.0},
-			{"pos": Vector2(590, 850), "r": 33.0},
-			{"pos": Vector2(360, 1194), "r": 45.0},
+			{"pos": Vector2(130, 850), "r": 26.1},
+			{"pos": Vector2(590, 850), "r": 30.5},
+			{"pos": Vector2(360, 1200), "r": 39.5},
 		],
 		"spikes": [
 			{"pos": Vector2(200, 420), "r": 24.0},
@@ -990,9 +990,9 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 700), "r": 21.0},
-			{"pos": Vector2(590, 560), "r": 27.0},
-			{"pos": Vector2(590, 950), "r": 33.0},
-			{"pos": Vector2(480, 1197), "r": 42.0},
+			{"pos": Vector2(590, 560), "r": 26.1},
+			{"pos": Vector2(590, 950), "r": 30.5},
+			{"pos": Vector2(480, 1202), "r": 36.9},
 		],
 		"portals": [
 			{"a": Vector2(130, 1190), "b": Vector2(590, 400)},
@@ -1011,9 +1011,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(360, 520), "r": 21.0},
-			{"pos": Vector2(130, 950), "r": 27.0},
-			{"pos": Vector2(590, 950), "r": 33.0},
-			{"pos": Vector2(360, 1194), "r": 45.0},
+			{"pos": Vector2(130, 950), "r": 26.1},
+			{"pos": Vector2(590, 950), "r": 30.5},
+			{"pos": Vector2(360, 1200), "r": 39.5},
 		],
 		"bees": [
 			{"pos": Vector2(360, 800), "sight": 200.0, "speed": 95.0},
@@ -1034,9 +1034,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(360, 500), "r": 21.0},
-			{"pos": Vector2(130, 700), "r": 27.0},
-			{"pos": Vector2(590, 1000), "r": 33.0},
-			{"pos": Vector2(130, 1197), "r": 42.0},
+			{"pos": Vector2(130, 700), "r": 26.1},
+			{"pos": Vector2(590, 1000), "r": 30.5},
+			{"pos": Vector2(130, 1202), "r": 36.9},
 		],
 		"fans": [
 			{"pos": Vector2(700, 700), "angle": -90.0, "length": 600.0, "strength": 1700.0},
@@ -1057,10 +1057,10 @@ const ALL := [
 		],
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
-			{"pos": Vector2(360, 486), "r": 33.0},
+			{"pos": Vector2(360, 488), "r": 30.5},
 			{"pos": Vector2(70, 737), "r": 21.0},
-			{"pos": Vector2(650, 731), "r": 27.0},
-			{"pos": Vector2(360, 1197), "r": 42.0},
+			{"pos": Vector2(650, 732), "r": 26.1},
+			{"pos": Vector2(360, 1202), "r": 36.9},
 		],
 		"fans": [
 			{"pos": Vector2(180, 1240), "angle": 0.0, "length": 700.0, "strength": 1900.0},
@@ -1080,9 +1080,9 @@ const ALL := [
 		"hero": {"pos": Vector2(80, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(440, 458), "r": 21.0},
-			{"pos": Vector2(300, 692), "r": 27.0},
-			{"pos": Vector2(440, 926), "r": 33.0},
-			{"pos": Vector2(300, 1194), "r": 45.0},
+			{"pos": Vector2(300, 693), "r": 26.1},
+			{"pos": Vector2(440, 928), "r": 30.5},
+			{"pos": Vector2(300, 1200), "r": 39.5},
 		],
 		"spikes": [
 			{"pos": Vector2(640, 610), "r": 27.0},
@@ -1101,9 +1101,9 @@ const ALL := [
 		"hero": {"pos": Vector2(150, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 560), "r": 21.0},
-			{"pos": Vector2(360, 800), "r": 27.0},
-			{"pos": Vector2(150, 1150), "r": 33.0},
-			{"pos": Vector2(600, 1197), "r": 42.0},
+			{"pos": Vector2(360, 800), "r": 26.1},
+			{"pos": Vector2(150, 1150), "r": 30.5},
+			{"pos": Vector2(600, 1202), "r": 36.9},
 		],
 		"lasers": [
 			{"a": Vector2(688, 1000), "b": Vector2(32, 1000), "on": 0.0, "off": 0.0, "phase": 0.0},
@@ -1122,11 +1122,11 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 450), "r": 18.0},
-			{"pos": Vector2(590, 450), "r": 21.0},
-			{"pos": Vector2(130, 820), "r": 27.0},
-			{"pos": Vector2(590, 800), "r": 33.0},
-			{"pos": Vector2(360, 1050), "r": 42.0},
-			{"pos": Vector2(150, 1185), "r": 54.0},
+			{"pos": Vector2(590, 450), "r": 20.4},
+			{"pos": Vector2(130, 820), "r": 25.5},
+			{"pos": Vector2(590, 800), "r": 29.9},
+			{"pos": Vector2(360, 1050), "r": 36.3},
+			{"pos": Vector2(150, 1195), "r": 44.3},
 		],
 		"bees": [
 			{"pos": Vector2(520, 620), "sight": 190.0, "speed": 95.0},
@@ -1149,10 +1149,10 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 560), "r": 21.0},
-			{"pos": Vector2(590, 600), "r": 27.0},
-			{"pos": Vector2(470, 900), "r": 33.0},
-			{"pos": Vector2(620, 1197), "r": 42.0},
-			{"pos": Vector2(470, 1188), "r": 51.0},
+			{"pos": Vector2(590, 600), "r": 26.1},
+			{"pos": Vector2(470, 900), "r": 30.5},
+			{"pos": Vector2(620, 1202), "r": 36.9},
+			{"pos": Vector2(470, 1197), "r": 42.3},
 		],
 		"portals": [
 			{"a": Vector2(130, 1190), "b": Vector2(590, 380)},
@@ -1178,9 +1178,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 520), "r": 21.0},
-			{"pos": Vector2(590, 700), "r": 27.0},
-			{"pos": Vector2(560, 1000), "r": 33.0},
-			{"pos": Vector2(560, 1197), "r": 42.0},
+			{"pos": Vector2(590, 700), "r": 26.1},
+			{"pos": Vector2(560, 1000), "r": 30.5},
+			{"pos": Vector2(560, 1202), "r": 36.9},
 		],
 		"thorns": [
 			{"a": Vector2(20, 1240), "b": Vector2(420, 1240)},
@@ -1199,10 +1199,10 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(200, 520), "r": 21.0},
-			{"pos": Vector2(560, 500), "r": 24.0},
-			{"pos": Vector2(150, 900), "r": 27.0},
-			{"pos": Vector2(560, 1050), "r": 36.0},
-			{"pos": Vector2(360, 1194), "r": 45.0},
+			{"pos": Vector2(560, 500), "r": 23.2},
+			{"pos": Vector2(150, 900), "r": 25.1},
+			{"pos": Vector2(560, 1050), "r": 32.2},
+			{"pos": Vector2(360, 1201), "r": 38.3},
 		],
 		"thorns": [
 			{"a": Vector2(24, 620), "b": Vector2(300, 620)},
@@ -1220,10 +1220,10 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 600), "r": 21.0},
-			{"pos": Vector2(590, 600), "r": 27.0},
-			{"pos": Vector2(130, 1000), "r": 30.0},
-			{"pos": Vector2(590, 1000), "r": 36.0},
-			{"pos": Vector2(360, 1194), "r": 45.0},
+			{"pos": Vector2(590, 600), "r": 26.1},
+			{"pos": Vector2(130, 1000), "r": 27.7},
+			{"pos": Vector2(590, 1000), "r": 31.8},
+			{"pos": Vector2(360, 1201), "r": 38.0},
 		],
 		"thorns": [
 			{"a": Vector2(330, 1100), "b": Vector2(330, 500)},
@@ -1240,9 +1240,9 @@ const ALL := [
 		"hero": {"pos": Vector2(130, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(130, 560), "r": 21.0},
-			{"pos": Vector2(400, 700), "r": 27.0},
-			{"pos": Vector2(130, 950), "r": 33.0},
-			{"pos": Vector2(560, 1194), "r": 45.0},
+			{"pos": Vector2(400, 700), "r": 26.1},
+			{"pos": Vector2(130, 950), "r": 30.5},
+			{"pos": Vector2(560, 1200), "r": 39.5},
 		],
 		"bees": [
 			{"pos": Vector2(590, 420), "speed": 80.0},
@@ -1260,9 +1260,9 @@ const ALL := [
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(110, 798), "r": 21.0},
-			{"pos": Vector2(610, 792), "r": 27.0},
-			{"pos": Vector2(620, 1206), "r": 33.0},
-			{"pos": Vector2(110, 1197), "r": 42.0},
+			{"pos": Vector2(610, 793), "r": 26.1},
+			{"pos": Vector2(620, 1208), "r": 30.5},
+			{"pos": Vector2(110, 1202), "r": 36.9},
 		],
 		"springs": [
 			{"pos": Vector2(360, 1240), "angle": 0.0},
@@ -1283,10 +1283,10 @@ const ALL := [
 		"hero": {"pos": Vector2(150, 270), "r": 36.0},
 		"greens": [
 			{"pos": Vector2(150, 560), "r": 21.0},
-			{"pos": Vector2(420, 620), "r": 27.0},
-			{"pos": Vector2(150, 860), "r": 33.0},
-			{"pos": Vector2(600, 1197), "r": 42.0},
-			{"pos": Vector2(300, 1188), "r": 51.0},
+			{"pos": Vector2(420, 620), "r": 26.1},
+			{"pos": Vector2(150, 860), "r": 30.5},
+			{"pos": Vector2(600, 1202), "r": 36.9},
+			{"pos": Vector2(300, 1197), "r": 42.3},
 		],
 		"lasers": [
 			{"a": Vector2(688, 1000), "b": Vector2(32, 1000), "on": 0.0, "off": 0.0, "phase": 0.0},

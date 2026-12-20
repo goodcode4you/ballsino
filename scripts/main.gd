@@ -573,7 +573,7 @@ func _on_bumped(strength: float) -> void:
 
 # ---------------------------------------------------------------- Fressen
 
-const GROWTH := 0.7
+const GROWTH := 0.45 # schwaecher, seit die Kugeln groesser sind
 
 
 func _update_danger() -> void:
