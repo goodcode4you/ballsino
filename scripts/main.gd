@@ -179,7 +179,7 @@ func _load_level(index: int) -> void:
 	for sp in data.get("springs", []):
 		holes.append([Vector2(sp["pos"]) + Vector2.UP.rotated(deg_to_rad(sp.get("angle", 0.0))) * 20.0, 62.0])
 	for be in data.get("bees", []):
-		holes.append([Vector2(be["pos"]), 32.0])
+		holes.append([Vector2(be["pos"]), 40.0])
 	for bo in data.get("boulders", []):
 		holes.append([Vector2(bo["pos"]), float(bo["r"]) + 4.0])
 	for sk in data.get("spikes", []):
@@ -1051,7 +1051,7 @@ class Thorns extends Node2D:
 # --- Biene: fliegt immer zur gruenen Kugel, wird aber vom Sand aufgehalten ---
 
 class Bee extends RigidBody2D:
-	const RADIUS := 18.0
+	const RADIUS := 23.0
 	var speed := 85.0
 	var main: Node
 	var fx: BeeFx
@@ -1073,6 +1073,7 @@ class Bee extends RigidBody2D:
 		cs.shape = c
 		add_child(cs)
 		fx = BeeFx.new()
+		fx.scale = Vector2.ONE * 1.28 # passend zu den groesseren Kugeln
 		add_child(fx)
 
 	func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
