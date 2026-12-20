@@ -134,17 +134,18 @@ class Bomb extends RigidBody2D:
 		_t += delta
 		queue_redraw()
 
+	const TEX := preload("res://assets/sprites/bombe.png")
+
 	func _draw() -> void:
 		draw_circle(Vector2(3, 5), RADIUS, Color(0, 0, 0, 0.2))
-		draw_circle(Vector2.ZERO, RADIUS, Color(0.3, 0.05, 0.2))
-		draw_circle(Vector2.ZERO, RADIUS - 3.0, Color(0.86, 0.16, 0.47))
-		draw_circle(Vector2(-7, -8), RADIUS * 0.32, Color(1.0, 0.62, 0.82))
-		draw_rect(Rect2(-8, -RADIUS - 8, 16, 11), Color(0.25, 0.22, 0.3))
-		var tip := Vector2(9, -RADIUS - 17)
-		draw_line(Vector2(0, -RADIUS - 7), tip, Color(0.45, 0.32, 0.2), 3.0)
-		var spark := 5.0 + 2.5 * sin(_t * 22.0)
-		draw_circle(tip, spark, Color(1.0, 0.55, 0.1, 0.8))
-		draw_circle(tip, spark * 0.5, Color(1.0, 0.95, 0.5))
+		# Zuendschnur bleibt oben, auch wenn die Bombe rollt
+		draw_set_transform(Vector2.ZERO, -rotation)
+		draw_texture_rect(TEX, Rect2(-RADIUS * 2.0, -RADIUS * 2.0, RADIUS * 4.0, RADIUS * 4.0), false)
+		# flackernder Funke an der Spitze der Zuendschnur
+		var tip := Vector2(RADIUS * 0.52, -RADIUS * 1.62)
+		var glow := 7.0 + 3.0 * sin(_t * 22.0)
+		draw_circle(tip, glow, Color(1.0, 0.6, 0.15, 0.35))
+		draw_set_transform(Vector2.ZERO, 0.0)
 
 
 ## Kurzer Lichtblitz mit Ring und "BUMM!" an der Explosionsstelle.
