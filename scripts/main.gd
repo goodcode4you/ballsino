@@ -85,6 +85,7 @@ var _spikes: Array = []
 var _thorns: Array = []
 var _bombs: Array = []
 var _bricks: Array = []
+var _bubbles: Array = []
 var _boulders: Array = []
 var _floor_holes: Array = [] # [x, Breite]
 const KILL := 0.55 # Anteil des Bombenradius, in dem Kugeln kaputtgehen
@@ -221,7 +222,7 @@ func _load_level(index: int) -> void:
 		holes.append([Vector2(bm["pos"]), Bausteine.Bomb.RADIUS + 6.0])
 	for bu in data.get("bubbles", []):
 		holes.append([Vector2(bu["pos"]), Bausteine.Bubble.RADIUS + 8.0])
-	for ca in data.get("carousels", []):
+	for ca in data.get("carousels", []) + data.get("windmills", []):
 		holes.append([Vector2(ca["pos"]), float(ca.get("r", 170.0)) + 8.0])
 	# Ziegelmauern sind wie Steine frei von Sand
 	var solid: Array = _stones.duplicate()
@@ -269,13 +270,22 @@ func _load_level(index: int) -> void:
 		level_root.add_child(bw)
 		_bricks.append(bw)
 	_bombs.clear()
+	_bubbles.clear()
 	for bm in data.get("bombs", []):
 		var b := Bausteine.Bomb.new()
 		b.position = bm["pos"]
 		b.on_boom = _explode
 		b.watch = _boulders
+		b.triggers = _spikes
 		level_root.add_child(b)
 		_bombs.append(b)
+	for wm in data.get("windmills", []):
+		var w := Bausteine.Windmill.new()
+		w.position = wm["pos"]
+		w.radius = wm.get("r", 120.0)
+		w.spokes = int(wm.get("spokes", 4))
+		w.rotation = deg_to_rad(wm.get("angle", 0.0))
+		level_root.add_child(w)
 	for ca in data.get("carousels", []):
 		var c := Bausteine.Carousel.new()
 		c.position = ca["pos"]
@@ -318,6 +328,7 @@ func _load_level(index: int) -> void:
 		bb.position = bu["pos"]
 		bb.kullis = kullis
 		level_root.add_child(bb)
+		_bubbles.append(bb)
 	for la in data.get("lasers", []):
 		var l := LaserBeam.new()
 		l.a = Vector2(la["a"])
@@ -326,6 +337,10 @@ func _load_level(index: int) -> void:
 		l.on_time = la.get("on", 0.0)
 		l.off_time = la.get("off", 0.0)
 		l.t = la.get("phase", 0.0)
+		l.move = la.get("move", Vector2.ZERO)
+		l.period = la.get("period", 4.0)
+		l.base_a = l.a
+		l.base_b = l.b
 		level_root.add_child(l)
 		_lasers.append(l)
 	for be in data.get("bees", []):
@@ -542,6 +557,25 @@ func _physics_process(_delta: float) -> void:
 func _check_touches() -> void:
 	if level_done or hero == null or not is_instance_valid(hero) or hero.eaten:
 		return
+	# Laser zuenden Bomben und lassen Blasen platzen
+	for l in _lasers:
+		if not l.is_on():
+			continue
+		for bm in _bombs.duplicate():
+			if is_instance_valid(bm) and not bm.fired and Geometry2D.get_closest_point_to_segment(bm.global_position, l.a, l.end).distance_to(bm.global_position) < Bausteine.Bomb.RADIUS + 3.0:
+				_explode(bm)
+				if level_done:
+					return
+		for bu in _bubbles.duplicate():
+			if not is_instance_valid(bu):
+				_bubbles.erase(bu)
+				continue
+			var br: float = Bausteine.Bubble.RADIUS
+			if bu.rider != null and is_instance_valid(bu.rider):
+				br = bu.rider.radius + 12.0
+			if Geometry2D.get_closest_point_to_segment(bu.global_position, l.a, l.end).distance_to(bu.global_position) < br:
+				_bubbles.erase(bu)
+				bu.pop()
 	# Durch ein Loch im Boden gefallen
 	if not _floor_holes.is_empty():
 		for g in greens.duplicate():
@@ -1125,6 +1159,10 @@ class LaserBeam extends Node2D:
 	var on_time := 0.0 # 0 = immer an
 	var off_time := 0.0
 	var t := 0.0
+	var move := Vector2.ZERO # wandernder Laser: so weit schwingt er hin und her
+	var period := 4.0
+	var base_a := Vector2.ZERO
+	var base_b := Vector2.ZERO
 	var _ray := PhysicsRayQueryParameters2D.new()
 
 	func is_on() -> bool:
@@ -1137,6 +1175,10 @@ class LaserBeam extends Node2D:
 		queue_redraw()
 
 	func _physics_process(_delta: float) -> void:
+		if move != Vector2.ZERO:
+			var off := move * sin(t * TAU / period)
+			a = base_a + off
+			b = base_b + off
 		_ray.from = a
 		_ray.to = b
 		_ray.collision_mask = 4

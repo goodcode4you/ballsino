@@ -67,7 +67,7 @@ class BrickWall extends StaticBody2D:
 class Bomb extends RigidBody2D:
 	const RADIUS := 30.0
 	const BLAST := 175.0 # Wirkungsradius
-	const IMPACT := 420.0 # so viel Geschwindigkeitsaenderung auf einmal laesst sie hochgehen
+	const IMPACT := 280.0 # so viel Geschwindigkeitsaenderung auf einmal laesst sie hochgehen
 	var radius := RADIUS
 	var fired := false
 	var on_boom: Callable # wird mit der Bombe aufgerufen, wenn sie hochgeht
@@ -75,7 +75,8 @@ class Bomb extends RigidBody2D:
 	var _arm := 0.6 # kurz nach dem Start noch nicht scharf
 	var _prev := Vector2.ZERO
 	var _prev_bomb := Vector2.ZERO
-	var watch: Array = [] # Felsen und Stachelkugeln, die sie zuenden koennen
+	var watch: Array = [] # Felsen, die sie bei hartem Aufprall zuenden
+	var triggers: Array = [] # Stachelkugeln: jede Beruehrung zuendet
 	var _wprev := {}
 	var _touch := {}
 
@@ -117,7 +118,7 @@ class Bomb extends RigidBody2D:
 			var now := {}
 			for b in get_colliding_bodies():
 				now[b] = true
-				if b is Bomb:
+				if b is Bomb or triggers.has(b):
 					hit = true
 					break
 				# Felsen oder Stachelkugel prallt drauf: Geschwindigkeit vor dem Aufprall zaehlt
@@ -247,6 +248,9 @@ class Bubble extends Node2D:
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(0.85, 0.97, 1.0, 0.9 * a), 3.0, true)
 		draw_arc(Vector2.ZERO, r * 0.72, deg_to_rad(200), deg_to_rad(250), 12, Color(1, 1, 1, 0.9 * a), 4.0, true)
 
+	func pop() -> void:
+		_pop()
+
 	func _pop() -> void:
 		rider = null
 		var p := CPUParticles2D.new()
@@ -311,3 +315,52 @@ class Carousel extends AnimatableBody2D:
 		draw_circle(Vector2.ZERO, 20.0, Color(0.36, 0.2, 0.08))
 		draw_circle(Vector2.ZERO, 14.0, Color(0.85, 0.85, 0.9))
 		draw_circle(Vector2.ZERO, 6.0, Color(0.4, 0.4, 0.48))
+
+
+# --- Windrad: Holzkreuz an einem Stift, dreht sich nur, wenn etwas dagegen drueckt ---
+
+class Windmill extends RigidBody2D:
+	var radius := 120.0
+	var spokes := 4
+	var _home := Vector2.ZERO
+
+	func _ready() -> void:
+		_home = position
+		collision_layer = 1 | 4
+		collision_mask = 1 | 2 | 4
+		gravity_scale = 0.0
+		can_sleep = false
+		mass = 5.0
+		angular_damp = 1.2
+		custom_integrator = false
+		var pm := PhysicsMaterial.new()
+		pm.friction = 0.6
+		physics_material_override = pm
+		for i in spokes:
+			var a := TAU * i / spokes
+			var cs := CollisionShape2D.new()
+			var rs := RectangleShape2D.new()
+			rs.size = Vector2(radius, 18.0)
+			cs.shape = rs
+			cs.position = Vector2(radius * 0.5, 0).rotated(a)
+			cs.rotation = a
+			add_child(cs)
+
+	func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+		# am Stift festhalten: nur drehen, nicht wegfliegen
+		state.linear_velocity = Vector2.ZERO
+		state.transform = Transform2D(state.transform.get_rotation(), _home)
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in spokes:
+			var a := TAU * i / spokes
+			draw_set_transform(Vector2.ZERO, a, Vector2.ONE)
+			draw_rect(Rect2(0, -11, radius, 22), Color(0.36, 0.2, 0.08))
+			draw_rect(Rect2(2, -8, radius - 4.0, 16), Color(0.78, 0.5, 0.24))
+			draw_line(Vector2(6, -3), Vector2(radius - 8.0, -3), Color(0.92, 0.66, 0.36), 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_circle(Vector2.ZERO, 16.0, Color(0.36, 0.2, 0.08))
+		draw_circle(Vector2.ZERO, 10.0, Color(0.85, 0.85, 0.9))
