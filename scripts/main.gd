@@ -1215,6 +1215,7 @@ class Bee extends RigidBody2D:
 	var speed := 85.0
 	var main: Node
 	var fx: BeeFx
+	var got_you := false
 
 	func _ready() -> void:
 		gravity_scale = 0.0
