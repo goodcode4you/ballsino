@@ -436,7 +436,7 @@ const ALL := [
 		"dough": FULL,
 		"stones": [],
 		"carousels": [{"pos": Vector2(360, 650), "r": 150.0, "speed": 30.0, "spokes": 4}],
-		"spikes": [{"pos": Vector2(296, 586), "r": 18.0}],
+		"spikes": [{"pos": Vector2(560, 820), "r": 18.0}],
 		"lasers": [{"a": Vector2(32, 900), "b": Vector2(688, 900), "on": 1.8, "off": 1.6, "phase": 0.8}],
 		"hero": {"pos": Vector2(360, 270), "r": 36.0},
 		"greens": [
