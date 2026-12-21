@@ -148,6 +148,9 @@ func _maybe_screenshot() -> void:
 					_dig(Vector2(n[0], n[1]), Vector2(n[2], n[3]))
 				"tilt":
 					_test_tilt = float(v)
+				"swipe": # echter Fingerwisch, z.B. fuer die Weltenuebersicht
+					var w4 := v.split_floats(",")
+					await _test_swipe(Vector2(w4[0], w4[1]), Vector2(w4[2], w4[3]))
 				"menu":
 					_open_worlds()
 				"world":
@@ -159,6 +162,14 @@ func _maybe_screenshot() -> void:
 				"shot":
 					get_viewport().get_texture().get_image().save_png(path.get_basename() + "_" + v + ".png")
 				"log":
+					if _menu:
+						for ch in _menu.get_children():
+							if ch is ScrollContainer:
+								print("TEST scroll ", ch.scroll_vertical)
+							elif ch is Label:
+								print("TEST seite ", ch.text)
+					else:
+						print("TEST level ", level_index + 1)
 					for bd in _boulders:
 						print("TEST boulder ", bd.global_position, " sleeping=", bd.sleeping, " freeze=", bd.freeze)
 					print("TEST hero ", hero.global_position, " tilt=", _tilt, " grav=", PhysicsServer2D.area_get_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR))
@@ -170,6 +181,26 @@ func _maybe_screenshot() -> void:
 	await get_tree().create_timer(1.2).timeout
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
+
+
+func _test_swipe(a: Vector2, b: Vector2) -> void:
+	var t := InputEventScreenTouch.new()
+	t.position = a
+	t.pressed = true
+	Input.parse_input_event(t)
+	await get_tree().process_frame
+	if a != b:
+		for i in 12:
+			var d := InputEventScreenDrag.new()
+			d.position = a.lerp(b, (i + 1) / 12.0)
+			d.relative = (b - a) / 12.0
+			Input.parse_input_event(d)
+			await get_tree().process_frame
+	var u := InputEventScreenTouch.new()
+	u.position = b
+	u.pressed = false
+	Input.parse_input_event(u)
+	await get_tree().process_frame
 
 
 # ---------------------------------------------------------------- Ton und Vibration
@@ -1085,6 +1116,7 @@ func _world_tile(w: int, current: bool) -> Control:
 	var tile := Button.new()
 	tile.custom_minimum_size = Vector2(330, 230)
 	tile.clip_contents = true
+	tile.mouse_filter = Control.MOUSE_FILTER_PASS # sonst kommt das Wischen nicht beim Scrollen an
 	var st := StyleBoxTexture.new()
 	st.texture = WORLDS[w % WORLDS.size()]["bg"]
 	st.region_rect = Rect2(0, 420, 720, 500)
