@@ -36,8 +36,6 @@ var _t := 0.0
 # Trampolin und Portal
 var _launch_vel := Vector2.ZERO
 var _launch := false
-var _tele_to := Vector2.ZERO
-var _tele := false
 var portal_ready_at := 0.0
 
 
@@ -118,10 +116,6 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.angular_velocity = 0.0
 		_reset_requested = false
 		call_deferred("reset_physics_interpolation")
-	if _tele:
-		state.transform = Transform2D(state.transform.get_rotation(), _tele_to)
-		_tele = false
-		call_deferred("reset_physics_interpolation")
 	if _launch:
 		state.linear_velocity = _launch_vel
 		_launch = false
@@ -138,10 +132,13 @@ func launch(vel: Vector2) -> void:
 
 ## Portal: an eine andere Stelle springen, kommt sanft heraus.
 func teleport(to: Vector2) -> void:
-	_tele_to = to
-	_tele = true
-	_launch_vel = Vector2(0, 60)
-	_launch = true
+	# Direkt beim Physik-Server versetzen, nicht in _integrate_forces: dort haelt
+	# die Kollisionsvorhersage (CCD) den Sprung fuer eine Bewegung durch Stein und
+	# Sand und schleudert die Kugel weit aus dem Feld (sie landet dann am Start).
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rotation, to))
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2(0, 60))
+	global_position = to
+	reset_physics_interpolation()
 
 
 func _physics_process(_delta: float) -> void:
