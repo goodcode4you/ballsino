@@ -135,6 +135,11 @@ func _maybe_screenshot() -> void:
 			_load_level(int(arg.trim_prefix("--level=")))
 		elif arg.begins_with("--steps="):
 			steps = arg.trim_prefix("--steps=")
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--idle="):
+			await _test_idle(float(arg.trim_prefix("--idle=")))
+			get_tree().quit()
+			return
 	if path == "":
 		return
 	await get_tree().create_timer(0.5).timeout
@@ -181,6 +186,22 @@ func _maybe_screenshot() -> void:
 	await get_tree().create_timer(1.2).timeout
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
+
+
+## Laesst jedes Level unberuehrt laufen: verlorene Level sind kaputt gebaut.
+## Schnell mit: --headless --fixed-fps 60 -- --idle=20
+func _test_idle(seconds: float) -> void:
+	var bad := 0
+	for i in ALL_LEVELS.size():
+		_load_level(i)
+		var ticks := int(seconds * Engine.physics_ticks_per_second)
+		for t in ticks:
+			await get_tree().physics_frame
+			if level_done:
+				bad += 1
+				print("IDLE verloren: Level ", i + 1, " nach ", snappedf(t / float(Engine.physics_ticks_per_second), 0.1), " s, Held ", "tot" if hero.eaten else "lebt")
+				break
+	print("IDLE fertig, verloren: ", bad)
 
 
 func _test_swipe(a: Vector2, b: Vector2) -> void:
@@ -647,7 +668,7 @@ func _check_touches() -> void:
 			if Geometry2D.get_closest_point_to_segment(gp, tn.a, tn.b).distance_to(gp) < g.radius + 9.0:
 				hit = true
 		for sp in _spikes:
-			if is_instance_valid(sp) and sp.global_position.distance_to(gp) < g.radius + sp.radius * 0.92:
+			if is_instance_valid(sp) and sp.global_position.distance_to(gp) < g.radius + sp.radius + 3.0: # Physik haelt sie auf Radius-Abstand
 				hit = true
 		for bee in _bees:
 			if is_instance_valid(bee) and bee.global_position.distance_to(gp) < g.radius + Bee.RADIUS + 3.0:
@@ -668,7 +689,7 @@ func _check_touches() -> void:
 			_zap_hero()
 			return
 	for sp in _spikes:
-		if is_instance_valid(sp) and sp.global_position.distance_to(hero.global_position) < hr + sp.radius * 0.92:
+		if is_instance_valid(sp) and sp.global_position.distance_to(hero.global_position) < hr + sp.radius + 3.0:
 			_zap_hero()
 			return
 	for bee in _bees:
