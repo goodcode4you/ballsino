@@ -197,7 +197,8 @@ func _maybe_screenshot() -> void:
 			steps = arg.trim_prefix("--steps=")
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--idle="):
-			await _test_idle(float(arg.trim_prefix("--idle=")))
+			var ip := arg.trim_prefix("--idle=").split(":")
+			await _test_idle(float(ip[0]), int(ip[1]) if ip.size() > 1 else 0, int(ip[2]) if ip.size() > 2 else ALL_LEVELS.size())
 			get_tree().quit()
 			return
 	if path == "":
@@ -249,10 +250,12 @@ func _maybe_screenshot() -> void:
 
 
 ## Laesst jedes Level unberuehrt laufen: verlorene Level sind kaputt gebaut.
-## Schnell mit: --headless --fixed-fps 60 -- --idle=20
-func _test_idle(seconds: float) -> void:
+## Schnell mit: --headless --fixed-fps 60 -- --idle=20[:von:bis]
+func _test_idle(seconds: float, from := 0, to := -1) -> void:
 	var bad := 0
-	for i in ALL_LEVELS.size():
+	if to < 0:
+		to = ALL_LEVELS.size()
+	for i in range(from, mini(to, ALL_LEVELS.size())):
 		_load_level(i)
 		var ticks := int(seconds * Engine.physics_ticks_per_second)
 		for t in ticks:
