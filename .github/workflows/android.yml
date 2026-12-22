@@ -109,21 +109,34 @@ jobs:
         run: |
           set -e
           mkdir -p build
+          # Build-Nummer fuer die Update-Pruefung im Spiel und als Android-Versionscode
+          echo "${{ github.run_number }}" > version.txt
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          # Standard: nur 64 Bit (kleiner). Dazu eine eigene 32-Bit-APK fuer alte Handys.
+          sed -i 's/^architectures\/armeabi-v7a=.*/architectures\/armeabi-v7a=false/; s/^architectures\/arm64-v8a=.*/architectures\/arm64-v8a=true/' export_presets.cfg
           "$HOME/godot/godot" --headless --path . --export-debug "Android" build/Ballsino.apk
+          sed -i 's/^architectures\/armeabi-v7a=.*/architectures\/armeabi-v7a=true/; s/^architectures\/arm64-v8a=.*/architectures\/arm64-v8a=false/' export_presets.cfg
+          "$HOME/godot/godot" --headless --path . --export-debug "Android" build/Ballsino-32bit.apk
           ls -la build
           test -s build/Ballsino.apk
+          test -s build/Ballsino-32bit.apk
 
       - name: APK als Download anhängen
         uses: actions/upload-artifact@v4
         with:
           name: Ballsino-APK
-          path: build/Ballsino.apk
+          path: |
+            build/Ballsino.apk
+            build/Ballsino-32bit.apk
 
       - name: Test-Version veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: test-${{ github.run_number }}
-          name: Ballsino Test ${{ github.run_number }}
+          # Nur Builds vom Hauptstand heissen test-N, nur die bietet das Spiel als Update an
+          tag_name: ${{ github.ref == 'refs/heads/main' && 'test' || 'zweig' }}-${{ github.run_number }}
+          name: Ballsino ${{ github.ref == 'refs/heads/main' && 'Test' || 'Zweig' }} ${{ github.run_number }}
           prerelease: true
-          body: Test-Version zum Installieren auf dem Android-Handy (Debug-Build, nicht für den Play Store).
-          files: build/Ballsino.apk
+          body: Test-Version zum Installieren auf dem Android-Handy (Debug-Build, nicht für den Play Store). Ballsino.apk ist für 64-Bit-Handys (fast alle seit 2017), Ballsino-32bit.apk für ältere Geräte.
+          files: |
+            build/Ballsino.apk
+            build/Ballsino-32bit.apk

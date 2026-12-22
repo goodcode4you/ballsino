@@ -7,3 +7,4 @@
 *.keystore
 !tools/debug.keystore
 builds/
+version.txt

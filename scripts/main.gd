@@ -121,6 +121,61 @@ func _ready() -> void:
 		start = 0
 	_load_level(start)
 	_maybe_screenshot()
+	if OS.get_cmdline_user_args().is_empty():
+		_check_update()
+
+
+## Neue Version? Die CI schreibt die Build-Nummer in version.txt. Beim Start
+## fragt das Spiel GitHub nach der neuesten Test-Version und zeigt einen
+## Knopf, der die passende APK (64 oder 32 Bit) im Browser laedt.
+const RELEASES_URL := "https://api.github.com/repos/goodcode4you/ballsino/releases?per_page=10"
+
+func _own_build() -> int:
+	if not FileAccess.file_exists("res://version.txt"):
+		return 0 # beim Entwickeln: keine Pruefung
+	return FileAccess.get_file_as_string("res://version.txt").strip_edges().to_int()
+
+
+func _check_update() -> void:
+	var own := _own_build()
+	if own <= 0:
+		return
+	var http := HTTPRequest.new()
+	http.timeout = 8.0
+	add_child(http)
+	if http.request(RELEASES_URL, ["Accept: application/vnd.github+json"]) != OK:
+		http.queue_free()
+		return
+	var res: Array = await http.request_completed
+	http.queue_free()
+	if res[0] != HTTPRequest.RESULT_SUCCESS or res[1] != 200:
+		return
+	var list = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
+	if not (list is Array):
+		return
+	var want := "Ballsino.apk" if OS.has_feature("arm64") or not OS.has_feature("arm32") else "Ballsino-32bit.apk"
+	for rel in list:
+		var tag := str(rel.get("tag_name", ""))
+		if not tag.begins_with("test-"):
+			continue
+		var nr := tag.trim_prefix("test-").to_int()
+		if nr <= own:
+			return
+		for asset in rel.get("assets", []):
+			if str(asset.get("name", "")) == want:
+				_show_update(nr, str(asset.get("browser_download_url", "")))
+				return
+
+
+func _show_update(nr: int, url: String) -> void:
+	if url == "":
+		return
+	var b := _make_button("Neue Version %d laden" % nr, Vector2(110, 140), Vector2(500, 90))
+	b.add_theme_font_size_override("font_size", 34)
+	b.pressed.connect(func() -> void:
+		OS.shell_open(url)
+		b.queue_free())
+	_ui.add_child(b)
 
 
 ## Nur fuer die automatische Pruefung: `-- --screenshot=pfad.png [--level=N]`
