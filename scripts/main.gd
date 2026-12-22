@@ -1177,6 +1177,8 @@ func _open_worlds() -> void:
 	scroll.position = Vector2(20, 140)
 	scroll.size = Vector2(680, 1000)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Kein grauer Systembalken: man sieht am angeschnittenen Rand, dass es weitergeht
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.scroll_deadzone = 24
 	m.add_child(scroll)
 	var grid := GridContainer.new()
