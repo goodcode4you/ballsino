@@ -76,6 +76,8 @@ jobs:
         run: |
           sudo apt-get install -y -qq xvfb > /dev/null
           mkdir -p shots
+          # Godot soll die Bildschirmfotos weder importieren noch in die APK packen
+          touch shots/.gdignore
           # Anzahl Levels aus den Level-Dateien zaehlen (jedes Level hat genau einen "hint")
           N=$(cat scripts/levels*.gd | grep -c '"hint":')
           : > shots/fehler.txt
