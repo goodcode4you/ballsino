@@ -154,17 +154,22 @@ func _check_update() -> void:
 	if not (list is Array):
 		return
 	var want := "Ballsino.apk" if OS.has_feature("arm64") or not OS.has_feature("arm32") else "Ballsino-32bit.apk"
+	# Die Reihenfolge der Liste ist nicht verlaesslich: hoechste Nummer suchen
+	var best := own
+	var best_url := ""
 	for rel in list:
 		var tag := str(rel.get("tag_name", ""))
 		if not tag.begins_with("test-"):
 			continue
 		var nr := tag.trim_prefix("test-").to_int()
-		if nr <= own:
-			return
+		if nr <= best:
+			continue
 		for asset in rel.get("assets", []):
 			if str(asset.get("name", "")) == want:
-				_show_update(nr, str(asset.get("browser_download_url", "")))
-				return
+				best = nr
+				best_url = str(asset.get("browser_download_url", ""))
+	if best > own:
+		_show_update(best, best_url)
 
 
 func _show_update(nr: int, url: String) -> void:
