@@ -61,6 +61,17 @@ const SND_PLOP := preload("res://assets/sounds/plop.wav")
 const SND_CHOMP := preload("res://assets/sounds/chomp.wav")
 const SND_YAY := preload("res://assets/sounds/yay.wav")
 const SND_TAP := preload("res://assets/sounds/tap.wav")
+const SND_ZAP := preload("res://assets/sounds/zap.wav")
+const SND_BOOM := preload("res://assets/sounds/boom.wav")
+const SND_WHOOSH := preload("res://assets/sounds/whoosh.wav")
+const SND_BOING := preload("res://assets/sounds/boing.wav")
+const SND_BUBBLE := preload("res://assets/sounds/bubble.wav")
+const SND_LOSE := preload("res://assets/sounds/lose.wav")
+const MUSIC := [
+	preload("res://assets/music/welt1.ogg"), preload("res://assets/music/welt2.ogg"),
+	preload("res://assets/music/welt3.ogg"), preload("res://assets/music/welt4.ogg"),
+	preload("res://assets/music/welt5.ogg"), preload("res://assets/music/welt6.ogg"),
+]
 
 const FIELD := Vector2i(720, 1280)
 const WALL := 20.0
@@ -73,6 +84,7 @@ var hero
 var kullis: Array = [] # alle Kugeln, die rote zuerst
 var greens: Array = []
 var level_done := false
+var test_loss := "" # nur fuer den Loesbarkeits-Roboter: warum verloren
 var _load_id := 0
 
 var _dragging := false
@@ -96,6 +108,11 @@ var _dig_sound_cd := 0.0
 var _buzz_cd := 0.0
 var _plop_cd := 0.0
 var _players: Array = []
+var _music: AudioStreamPlayer
+var _music_idx := -1
+var opt_music := true
+var opt_sfx := true
+var opt_vibe := true
 
 var _ui: CanvasLayer
 var _level_label: Label
@@ -115,6 +132,9 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+	_music = AudioStreamPlayer.new()
+	_music.volume_db = -9.0
+	add_child(_music)
 	_build_ui()
 	var start := _load_progress()
 	if OS.get_cmdline_user_args().size() > 0:
@@ -196,6 +216,12 @@ func _maybe_screenshot() -> void:
 		elif arg.begins_with("--steps="):
 			steps = arg.trim_prefix("--steps=")
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--solve="):
+			var sp := arg.trim_prefix("--solve=").split(":")
+			var bot = load("res://scripts/loeser.gd").new(self)
+			await bot.run(int(sp[0]), int(sp[1]) if sp.size() > 1 else 0, int(sp[2]) if sp.size() > 2 else ALL_LEVELS.size(), float(sp[3]) if sp.size() > 3 else 30.0)
+			get_tree().quit()
+			return
 		if arg.begins_with("--idle="):
 			var ip := arg.trim_prefix("--idle=").split(":")
 			await _test_idle(float(ip[0]), int(ip[1]) if ip.size() > 1 else 0, int(ip[2]) if ip.size() > 2 else ALL_LEVELS.size())
@@ -219,6 +245,8 @@ func _maybe_screenshot() -> void:
 					await _test_swipe(Vector2(w4[0], w4[1]), Vector2(w4[2], w4[3]))
 				"menu":
 					_open_worlds()
+				"einstellungen":
+					_open_settings()
 				"world":
 					_done[3] = true
 					_done[5] = true
@@ -290,6 +318,8 @@ func _test_swipe(a: Vector2, b: Vector2) -> void:
 # ---------------------------------------------------------------- Ton und Vibration
 
 func _play(stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> void:
+	if not opt_sfx:
+		return
 	for p in _players:
 		if not p.playing:
 			p.stream = stream
@@ -300,8 +330,24 @@ func _play(stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> void:
 
 
 func _buzz(ms: int) -> void:
-	if OS.has_feature("mobile"):
+	if opt_vibe and OS.has_feature("mobile"):
 		Input.vibrate_handheld(ms)
+
+
+## Hintergrundmusik der Welt (jede Welt hat ihr eigenes Lied).
+func _update_music(index: int) -> void:
+	var want := (index / LEVELS_PER_WORLD) % MUSIC.size()
+	if not opt_music or OS.get_cmdline_user_args().size() > 0:
+		_music.stop()
+		_music_idx = -1
+		return
+	if want == _music_idx and _music.playing:
+		return
+	_music_idx = want
+	var st: AudioStreamOggVorbis = MUSIC[want]
+	st.loop = true
+	_music.stream = st
+	_music.play()
 
 
 # ---------------------------------------------------------------- Level
@@ -317,6 +363,7 @@ func _load_level(index: int) -> void:
 	greens.clear()
 	_dragging = false
 	var data: Dictionary = ALL_LEVELS[index]
+	_update_music(index)
 
 	level_root = Node2D.new()
 	add_child(level_root)
@@ -704,6 +751,7 @@ func _check_touches() -> void:
 			if Geometry2D.get_closest_point_to_segment(bu.global_position, l.a, l.end).distance_to(bu.global_position) < br:
 				_bubbles.erase(bu)
 				bu.pop()
+				_play(SND_BUBBLE, -2.0)
 	# Durch ein Loch im Boden gefallen
 	if not _floor_holes.is_empty():
 		for g in greens.duplicate():
@@ -776,7 +824,7 @@ func _explode(bm) -> void:
 	fx.position = c
 	fx.radius = blast
 	level_root.add_child(fx)
-	_play(SND_PLOP, 4.0, 0.45)
+	_play(SND_BOOM, 0.0, randf_range(0.9, 1.05))
 	_buzz(160)
 	knete.dig_circle(c, blast * 0.7)
 	# Ziegelmauern in der Naehe zerbroeseln
@@ -817,12 +865,13 @@ func _explode(bm) -> void:
 ## Eine rote Kugel wird von einer Gefahr erwischt: sie verpufft. Dann kann
 ## man nicht mehr alle fressen, also ist das Level verloren.
 func _pop_red(g) -> void:
+	test_loss = "rot kaputt"
 	g.eaten = true
 	g.set_deferred("freeze", true)
 	g.set_deferred("collision_layer", 0)
 	g.set_deferred("collision_mask", 0)
 	greens.erase(g)
-	_play(SND_PLOP, -2.0, 0.8)
+	_play(SND_ZAP, -4.0, 1.15)
 	_buzz(80)
 	var tw := create_tween()
 	tw.tween_property(g, "modulate", Color(1.6, 1.6, 1.6), 0.08)
@@ -834,11 +883,12 @@ func _pop_red(g) -> void:
 
 ## Die gruene Kugel wird von einer Gefahr erwischt: sie zappelt und verpufft.
 func _zap_hero() -> void:
+	test_loss = "gruen kaputt"
 	hero.eaten = true
 	hero.set_deferred("freeze", true)
 	hero.set_deferred("collision_layer", 0)
 	hero.set_deferred("collision_mask", 0)
-	_play(SND_PLOP, 0.0, 0.6)
+	_play(SND_ZAP, 0.0, 1.0)
 	_buzz(120)
 	var tw := create_tween()
 	tw.tween_property(hero, "modulate", Color(1.6, 1.6, 1.6), 0.08)
@@ -917,6 +967,7 @@ func _on_touched(other) -> void:
 			get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
 			get_tree().create_timer(1.1).timeout.connect(_show_win_if_same.bind(_load_id))
 	else:
+		test_loss = "gefressen"
 		_eat(other, hero)
 		_lose()
 
@@ -924,6 +975,7 @@ func _on_touched(other) -> void:
 ## Verloren: Hinweis zeigen und Level neu starten.
 func _lose() -> void:
 	level_done = true
+	get_tree().create_timer(0.3).timeout.connect(_play.bind(SND_LOSE, -4.0, 1.0))
 	_lose_label.visible = true
 	_lose_label.scale = Vector2(0.3, 0.3)
 	var tw := create_tween()
@@ -1116,6 +1168,9 @@ func _load_progress() -> int:
 		return 0
 	for i in cf.get_value("spiel", "geschafft", []):
 		_done[int(i)] = true
+	opt_music = bool(cf.get_value("einstellungen", "musik", true))
+	opt_sfx = bool(cf.get_value("einstellungen", "toene", true))
+	opt_vibe = bool(cf.get_value("einstellungen", "vibration", true))
 	return clampi(int(cf.get_value("spiel", "level", 0)), 0, ALL_LEVELS.size() - 1)
 
 
@@ -1125,6 +1180,9 @@ func _save_progress() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("spiel", "level", level_index)
 	cf.set_value("spiel", "geschafft", _done.keys())
+	cf.set_value("einstellungen", "musik", opt_music)
+	cf.set_value("einstellungen", "toene", opt_sfx)
+	cf.set_value("einstellungen", "vibration", opt_vibe)
 	cf.save(SAVE_PATH)
 
 
@@ -1173,7 +1231,11 @@ func _close_menu() -> void:
 func _open_worlds() -> void:
 	_play(SND_TAP)
 	var m := _menu_page("Welten")
-	var close := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
+	var opts := _make_button("Einstellungen", Vector2(30, 1160), Vector2(330, 90))
+	opts.add_theme_font_size_override("font_size", 34)
+	opts.pressed.connect(_open_settings)
+	m.add_child(opts)
+	var close := _make_button("Zurück", Vector2(390, 1160), Vector2(300, 90))
 	close.pressed.connect(_close_menu)
 	m.add_child(close)
 	var scroll := ScrollContainer.new()
@@ -1196,6 +1258,31 @@ func _open_worlds() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(scroll):
 		scroll.scroll_vertical = maxi(0, (cur / 2) * 250 - 300)
+
+
+func _open_settings() -> void:
+	_play(SND_TAP)
+	var m := _menu_page("Einstellungen")
+	var rows := [["Musik", "opt_music"], ["Töne", "opt_sfx"], ["Vibration", "opt_vibe"]]
+	for i in rows.size():
+		var key: String = rows[i][1]
+		var b := _make_button("", Vector2(110, 260 + i * 150), Vector2(500, 110))
+		var refresh := func() -> void:
+			b.text = "%s: %s" % [rows[i][0], "an" if get(key) else "aus"]
+			b.modulate = Color.WHITE if get(key) else Color(0.75, 0.75, 0.75)
+		refresh.call()
+		b.pressed.connect(func() -> void:
+			set(key, not get(key))
+			refresh.call()
+			_save_progress()
+			_update_music(level_index)
+			_play(SND_TAP)
+			if key == "opt_vibe":
+				_buzz(60))
+		m.add_child(b)
+	var back := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
+	back.pressed.connect(_open_worlds)
+	m.add_child(back)
 
 
 func _world_tile(w: int, current: bool) -> Control:
@@ -1427,7 +1514,7 @@ func _add_spring(pos: Vector2, angle_deg: float, power: float) -> void:
 			b.launch(tangential * 0.6 + normal * power)
 			pad.squash = 1.0
 			pad.queue_redraw()
-			_play(SND_TAP, 0.0, 0.7)
+			_play(SND_BOING, -3.0, randf_range(0.9, 1.1))
 			_buzz(25))
 
 
@@ -1495,7 +1582,7 @@ func _add_portal(a: Vector2, b: Vector2, col: Color) -> void:
 		knete.dig_circle(b, body.radius + 14.0)
 		fx_a.flash = 1.0
 		fx_b.flash = 1.0
-		_play(SND_PLOP, 0.0, 1.4)
+		_play(SND_WHOOSH, -2.0, randf_range(0.95, 1.1))
 		_buzz(20)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
