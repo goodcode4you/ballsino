@@ -43,10 +43,10 @@ const ALL := [
 	"pos": Vector2(160, 700),
 	"r": 20.0
 	}, {
-	"pos": Vector2(279, 754),
+	"pos": Vector2(325, 975),
 	"r": 16.0
 	}, {
-	"pos": Vector2(356, 977),
+	"pos": Vector2(255, 793),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(700, 560), Vector2(460, 560), Vector2(460, 590), Vector2(700, 590)]]
@@ -518,10 +518,10 @@ const ALL := [
 	},
 	"hint": "Blase, Loch, Biene!",
 	"spikes": [{
-	"pos": Vector2(605, 909),
+	"pos": Vector2(564, 928),
 	"r": 16.0
 	}, {
-	"pos": Vector2(608, 1030),
+	"pos": Vector2(467, 465),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(700, 520), Vector2(360, 520), Vector2(360, 550), Vector2(700, 550)], [Vector2(390, 550), Vector2(360, 550), Vector2(360, 730), Vector2(390, 730)], [Vector2(700, 700), Vector2(500, 700), Vector2(500, 730), Vector2(700, 730)]]
@@ -833,10 +833,10 @@ const ALL := [
 	"phase": 0.0
 	}],
 	"spikes": [{
-	"pos": Vector2(479, 496),
+	"pos": Vector2(422, 535),
 	"r": 16.0
 	}, {
-	"pos": Vector2(451, 829),
+	"pos": Vector2(124, 927),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(360, 520), Vector2(20, 520), Vector2(20, 550), Vector2(360, 550)], [Vector2(360, 550), Vector2(330, 550), Vector2(330, 730), Vector2(360, 730)], [Vector2(220, 700), Vector2(20, 700), Vector2(20, 730), Vector2(220, 730)]]
@@ -1119,10 +1119,10 @@ const ALL := [
 	},
 	"hint": "Blase und Loch und Biene!",
 	"spikes": [{
-	"pos": Vector2(475, 427),
+	"pos": Vector2(627, 1032),
 	"r": 16.0
 	}, {
-	"pos": Vector2(531, 891),
+	"pos": Vector2(463, 465),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(700, 520), Vector2(360, 520), Vector2(360, 550), Vector2(700, 550)], [Vector2(390, 550), Vector2(360, 550), Vector2(360, 730), Vector2(390, 730)], [Vector2(700, 700), Vector2(500, 700), Vector2(500, 730), Vector2(700, 730)]]
@@ -1445,10 +1445,10 @@ const ALL := [
 	"phase": 1.77
 	}],
 	"spikes": [{
-	"pos": Vector2(625, 833),
+	"pos": Vector2(598, 949),
 	"r": 16.0
 	}, {
-	"pos": Vector2(622, 611),
+	"pos": Vector2(163, 531),
 	"r": 16.0
 	}],
 	"stones": [],
@@ -1598,10 +1598,10 @@ const ALL := [
 	"phase": 1.25
 	}],
 	"spikes": [{
-	"pos": Vector2(137, 467),
+	"pos": Vector2(129, 600),
 	"r": 16.0
 	}, {
-	"pos": Vector2(432, 530),
+	"pos": Vector2(649, 657),
 	"r": 16.0
 	}],
 	"stones": [],
@@ -1811,10 +1811,10 @@ const ALL := [
 	"pos": Vector2(290, 1040),
 	"r": 16.0
 	}, {
-	"pos": Vector2(624, 899),
+	"pos": Vector2(500, 924),
 	"r": 16.0
 	}, {
-	"pos": Vector2(547, 1067),
+	"pos": Vector2(583, 791),
 	"r": 16.0
 	}],
 	"stones": []
@@ -2435,10 +2435,10 @@ const ALL := [
 	"pos": Vector2(610, 560),
 	"r": 18.0
 	}, {
-	"pos": Vector2(118, 840),
+	"pos": Vector2(264, 474),
 	"r": 16.0
 	}, {
-	"pos": Vector2(562, 948),
+	"pos": Vector2(146, 595),
 	"r": 16.0
 	}],
 	"stones": [],
@@ -2486,10 +2486,10 @@ const ALL := [
 	"pos": Vector2(80, 500),
 	"r": 16.0
 	}, {
-	"pos": Vector2(556, 671),
+	"pos": Vector2(649, 458),
 	"r": 16.0
 	}, {
-	"pos": Vector2(643, 500),
+	"pos": Vector2(260, 1072),
 	"r": 16.0
 	}],
 	"stones": []
@@ -2740,7 +2740,7 @@ const ALL := [
 	"pos": Vector2(150, 460),
 	"r": 16.0
 	}, {
-	"pos": Vector2(234, 936),
+	"pos": Vector2(116, 897),
 	"r": 16.0
 	}],
 	"stones": [],
@@ -3196,7 +3196,7 @@ const ALL := [
 	"pos": Vector2(620, 1060),
 	"r": 16.0
 	}, {
-	"pos": Vector2(459, 487),
+	"pos": Vector2(130, 428),
 	"r": 16.0
 	}],
 	"stones": [],
@@ -4946,10 +4946,10 @@ const ALL := [
 	"pos": Vector2(620, 760),
 	"r": 16.0
 	}, {
-	"pos": Vector2(159, 948),
+	"pos": Vector2(324, 507),
 	"r": 16.0
 	}, {
-	"pos": Vector2(546, 599),
+	"pos": Vector2(90, 932),
 	"r": 16.0
 	}],
 	"stones": [],
