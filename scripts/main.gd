@@ -334,10 +334,18 @@ func _buzz(ms: int) -> void:
 		Input.vibrate_handheld(ms)
 
 
+func _exit_tree() -> void:
+	# Musik sauber anhalten, sonst meldet Godot beim Beenden belegte Ressourcen
+	if _music:
+		_music.stop()
+		_music.stream = null
+
+
 ## Hintergrundmusik der Welt (jede Welt hat ihr eigenes Lied).
 func _update_music(index: int) -> void:
 	var want := (index / LEVELS_PER_WORLD) % MUSIC.size()
-	if not opt_music or OS.get_cmdline_user_args().size() > 0:
+	# Ohne Bildschirm (automatische Pruefung) keine Musik: dort hoert sie niemand
+	if not opt_music or OS.get_cmdline_user_args().size() > 0 or DisplayServer.get_name() == "headless":
 		_music.stop()
 		_music_idx = -1
 		return
