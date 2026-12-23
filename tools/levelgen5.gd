@@ -5,6 +5,8 @@ extends SceneTree
 ## Aufruf: godot --headless --path . -s res://tools/levelgen5.gd
 
 const W := 720.0
+## Gepruefte Neuwuerfe (siehe unten), Level -> Nummer
+const SALT := {435: 5, 401: 4, 410: 1, 416: 2, 422: 1, 428: 2, 431: 3, 447: 2, 448: 2, 453: 1, 461: 3, 491: 2}
 
 
 func mx(v: Vector2) -> Vector2:
@@ -40,6 +42,12 @@ func _init() -> void:
 	var neu = load("res://scripts/levels_neu.gd").ALL
 	var all: Array = load("res://scripts/levels.gd").ALL + load("res://scripts/levels_hard.gd").ALL + neu
 	var rng := RandomNumberGenerator.new()
+	# Stachelkugeln einzelner Level neu wuerfeln, wenn der Roboter das
+	# Ursprungslevel schafft, das neue aber nicht: SALT[level] = Nummer
+	var salt := SALT.duplicate()
+	for part in OS.get_environment("LEVELGEN_FIX").split(",", false):
+		var kv := part.split(":")
+		salt[int(kv[0])] = int(kv[1])
 	var text := "extends RefCounted\n## Levels 401-500 (Welt 19-23): die Levels 301-400 gespiegelt, mit schnelleren\n## Bienen, Lasern und Raedern und zusaetzlichen Stachelkugeln.\n## Erzeugt mit tools/levelgen5.gd, nicht von Hand aendern.\n\nconst FULL := [Rect2(20, 300, 680, 940)]\n\nconst ALL := [\n"
 	# Quellen: 50 verschiedene Levels aus 133-300 (je Hinweis die letzte, also
 	# schwerste Variante), dann jedes zweite der Levels 301-400.
@@ -55,7 +63,7 @@ func _init() -> void:
 		sources.append(300 + j * 2 + 1)
 	for i in 100:
 		var src: Dictionary = all[sources[i]]
-		rng.seed = 5000 + i
+		rng.seed = 5000 + i + 1000 * int(salt.get(401 + i, 0))
 		var d: Dictionary = mirror_any(src.duplicate(true))
 		# Gespiegelt: Drehsinn und Winkel umkehren
 		for key in ["carousels"]:
@@ -78,6 +86,8 @@ func _init() -> void:
 				l["period"] = roundf(float(l["period"]) * 9.0) / 10.0
 		# Zusaetzliche Stachelkugeln: eine, ab Level 451 zwei
 		var extra := 2 if i < 50 else (1 if i < 75 else 2)
+		if int(salt.get(401 + i, 0)) < 0:
+			extra = 0 # Neuwurf -1: ohne zusaetzliche Stachelkugeln
 		var balls: Array = [d["hero"]] + d["greens"]
 		var placed := 0
 		for tries in 1200:
