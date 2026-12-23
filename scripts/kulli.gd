@@ -16,6 +16,7 @@ const SKINS := {
 
 var skin := "red"
 var is_hero := false
+var hat := "" # Zubehoer der gruenen Kugel (siehe huete.gd)
 var radius := 24.0: set = _set_radius
 var grow_to := 0.0 # Zielradius, waehrend die Kugel noch waechst
 var _grow_tw: Tween
@@ -37,6 +38,8 @@ var _t := 0.0
 var _launch_vel := Vector2.ZERO
 var _launch := false
 var portal_ready_at := 0.0
+var _tele_target := Vector2.ZERO
+var _tele_frames := 0
 
 
 func _ready() -> void:
@@ -75,6 +78,11 @@ func _ready() -> void:
 		_brows.add_child(l)
 	_brows.visible = false
 	_sprite.add_child(_brows)
+
+	if is_hero and hat != "":
+		var h = load("res://scripts/huete.gd").new()
+		h.kind = hat
+		_sprite.add_child(h)
 
 	if is_hero:
 		contact_monitor = true
@@ -116,6 +124,14 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.angular_velocity = 0.0
 		_reset_requested = false
 		call_deferred("reset_physics_interpolation")
+	if _tele_frames > 0:
+		_tele_frames -= 1
+		if state.transform.origin.distance_to(_tele_target) > 250.0:
+			state.transform = Transform2D(0.0, _tele_target)
+			state.linear_velocity = Vector2(0, 60)
+			state.angular_velocity = 0.0
+			if OS.get_cmdline_user_args().size() > 0:
+				print("TEST Portal-Wurf abgefangen")
 	if _launch:
 		state.linear_velocity = _launch_vel
 		_launch = false
@@ -139,6 +155,10 @@ func teleport(to: Vector2) -> void:
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2(0, 60))
 	global_position = to
 	reset_physics_interpolation()
+	# Ein paar Schritte lang aufpassen: In seltenen Faellen wirft die Physik die
+	# Kugel direkt nach dem Sprung tausende Pixel weit weg (dann landete sie am Start).
+	_tele_target = to
+	_tele_frames = 8
 
 
 func _physics_process(_delta: float) -> void:

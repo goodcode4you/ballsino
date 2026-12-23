@@ -18,7 +18,11 @@ var _ahead := 10
 var _last_pos := Vector2.ZERO
 var _last_count := 0
 var _stuck := 0
-var _shots := OS.get_environment("LOESER_SHOTS") # so viele Zellen pro Entscheidung graben
+var _shots := OS.get_environment("LOESER_SHOTS")
+var _check := OS.get_environment("LOESER_CHECK") != "" # Fehlersuche: Auffaelligkeiten melden
+var _worst_ms := 0.0
+var _in_stone := 0
+var _jump := {}
 
 
 func _init(m: Node) -> void:
@@ -31,6 +35,11 @@ func run(attempts: int, from: int, to: int, seconds: float) -> void:
 	for i in range(from, to):
 		var won_at := -1
 		var lost_by := {}
+		if _check:
+			print("CHECK start Level ", i + 1)
+			main.test_resets = 0
+			_worst_ms = 0.0
+			_in_stone = 0
 		for a in attempts:
 			rng.seed = hash([i, a])
 			var res: String = await _attempt(i, seconds, a)
@@ -38,6 +47,8 @@ func run(attempts: int, from: int, to: int, seconds: float) -> void:
 				won_at = a
 				break
 			lost_by[res] = lost_by.get(res, 0) + 1
+		if _check and (main.test_resets > 0 or _worst_ms > 40.0 or _in_stone > 0):
+			print("CHECK Level ", i + 1, " rausgefallen=", main.test_resets, " im_stein=", _in_stone, " langsamster_tick_ms=", snappedf(_worst_ms, 0.1))
 		if won_at >= 0:
 			print("LOESER ok: Level ", i + 1, " im Versuch ", won_at + 1)
 		else:
@@ -65,8 +76,22 @@ func _attempt(index: int, seconds: float, nr: int) -> String:
 	_last_count = -1
 	_stuck = 0
 	_ahead = rng.randi_range(6, 18)
+	var t_prev := Time.get_ticks_usec()
 	for t in ticks:
 		await tree.physics_frame
+		if _check:
+			var now := Time.get_ticks_usec()
+			if t > 5:
+				_worst_ms = maxf(_worst_ms, (now - t_prev) / 1000.0)
+			t_prev = now
+			if t % 20 == 0:
+				_check_stones()
+			for k in main.kullis:
+				if is_instance_valid(k) and not k.eaten:
+					var lp = _jump.get(k, k.global_position)
+					if lp.distance_to(k.global_position) > 150.0:
+						print("TEST Sprung Level ", index + 1, " t=", t, " von ", lp.round(), " nach ", k.global_position.round(), " v=", k.linear_velocity.round(), " r=", k.radius)
+					_jump[k] = k.global_position
 		if main.level_done:
 			return "won" if main.greens.is_empty() else (main.test_loss if main.test_loss != "" else "lost")
 		var hero = main.hero
@@ -188,6 +213,17 @@ func _plan_path(from: Vector2, to: Vector2, radius: float, wild: float) -> Array
 
 
 # ------------------------------------------------------------ Wegsuche
+
+## Steckt eine Kugel mit ihrer Mitte in einem Stein? Dann ist sie durchgerutscht.
+func _check_stones() -> void:
+	for k in main.kullis:
+		if not is_instance_valid(k) or k.eaten:
+			continue
+		for poly in main._stones:
+			if Geometry2D.is_point_in_polygon(k.global_position, poly):
+				_in_stone += 1
+				return
+
 
 func _prepare_grid() -> void:
 	astar.region = Rect2i(0, 0, int(main.FIELD.x / CELL), int(main.FIELD.y / CELL))

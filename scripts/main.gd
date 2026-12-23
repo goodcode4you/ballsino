@@ -6,7 +6,9 @@ const KulliScript := preload("res://scripts/kulli.gd")
 const Levels := preload("res://scripts/levels.gd")
 const LevelsHard := preload("res://scripts/levels_hard.gd")
 const LevelsNeu := preload("res://scripts/levels_neu.gd")
+const Levels500 := preload("res://scripts/levels_500.gd")
 const Bausteine := preload("res://scripts/bausteine.gd")
+const Huete := preload("res://scripts/huete.gd")
 
 const LEVELS_PER_WORLD := 22
 ## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
@@ -85,13 +87,14 @@ var kullis: Array = [] # alle Kugeln, die rote zuerst
 var greens: Array = []
 var level_done := false
 var test_loss := "" # nur fuer den Loesbarkeits-Roboter: warum verloren
+var test_resets := 0 # nur fuer die Fehlersuche: aus dem Feld gefallene Kugeln
 var _load_id := 0
 
 var _dragging := false
 var _last_pos := Vector2.ZERO
 var _stones: Array = []
 var _lasers: Array = []
-var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL + LevelsNeu.ALL
+var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL + LevelsNeu.ALL + Levels500.ALL
 var _bees: Array = []
 var _spikes: Array = []
 var _thorns: Array = []
@@ -113,6 +116,8 @@ var _music_idx := -1
 var opt_music := true
 var opt_sfx := true
 var opt_vibe := true
+var hat := "" # gewaehltes Zubehoer der gruenen Kugel
+var _unlock_label: Label
 
 var _ui: CanvasLayer
 var _level_label: Label
@@ -247,6 +252,14 @@ func _maybe_screenshot() -> void:
 					_open_worlds()
 				"einstellungen":
 					_open_settings()
+				"kugel":
+					_open_wardrobe()
+				"geschafft": # so viele Level als geschafft markieren
+					for j in int(v):
+						_done[j] = true
+				"hut":
+					hat = v
+					_load_level(level_index)
 				"world":
 					_done[3] = true
 					_done[5] = true
@@ -501,6 +514,7 @@ func _load_level(index: int) -> void:
 	hero.radius = data["hero"]["r"]
 	hero.skin = "green"
 	hero.is_hero = true
+	hero.hat = hat if _done.size() >= Huete.need_for(hat) else ""
 	level_root.add_child(hero)
 	hero.bumped.connect(_on_bumped)
 	hero.touched.connect(_on_touched)
@@ -697,6 +711,10 @@ func _process(delta: float) -> void:
 	for k in kullis:
 		if is_instance_valid(k) and not k.eaten:
 			if k.global_position.y > FIELD.y + 60 or k.global_position.x < -60 or k.global_position.x > FIELD.x + 60:
+				if not k._reset_requested:
+					test_resets += 1
+					if OS.get_cmdline_user_args().size() > 0:
+						print("TEST Kugel aus dem Feld: Level ", level_index + 1, " ", "gruen" if k == hero else "rot", " bei ", k.global_position.round(), " Tempo ", k.linear_velocity.round())
 				k.reset_to_start()
 	if hero and is_instance_valid(hero) and not hero.eaten:
 		_update_danger()
@@ -1127,6 +1145,13 @@ func _build_ui() -> void:
 	var next := _make_button("Weiter", Vector2(210, 620), Vector2(300, 120))
 	next.pressed.connect(_on_next)
 	_win_box.add_child(next)
+	_unlock_label = _make_label(44, Color(1.0, 0.85, 0.2), Color(0.35, 0.2, 0.05), 12)
+	_unlock_label.position = Vector2(0, 780)
+	_unlock_label.size = Vector2(FIELD.x, 140)
+	_unlock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_unlock_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_unlock_label.visible = false
+	_win_box.add_child(_unlock_label)
 	_win_box.visible = false
 
 
@@ -1179,6 +1204,7 @@ func _load_progress() -> int:
 	opt_music = bool(cf.get_value("einstellungen", "musik", true))
 	opt_sfx = bool(cf.get_value("einstellungen", "toene", true))
 	opt_vibe = bool(cf.get_value("einstellungen", "vibration", true))
+	hat = str(cf.get_value("spiel", "zubehoer", ""))
 	return clampi(int(cf.get_value("spiel", "level", 0)), 0, ALL_LEVELS.size() - 1)
 
 
@@ -1191,6 +1217,7 @@ func _save_progress() -> void:
 	cf.set_value("einstellungen", "musik", opt_music)
 	cf.set_value("einstellungen", "toene", opt_sfx)
 	cf.set_value("einstellungen", "vibration", opt_vibe)
+	cf.set_value("spiel", "zubehoer", hat)
 	cf.save(SAVE_PATH)
 
 
@@ -1239,11 +1266,16 @@ func _close_menu() -> void:
 func _open_worlds() -> void:
 	_play(SND_TAP)
 	var m := _menu_page("Welten")
-	var opts := _make_button("Einstellungen", Vector2(30, 1160), Vector2(330, 90))
-	opts.add_theme_font_size_override("font_size", 34)
+	var wardrobe := _make_button("Kugel", Vector2(20, 1160), Vector2(200, 90))
+	wardrobe.add_theme_font_size_override("font_size", 34)
+	wardrobe.pressed.connect(_open_wardrobe)
+	m.add_child(wardrobe)
+	var opts := _make_button("Einstellungen", Vector2(235, 1160), Vector2(250, 90))
+	opts.add_theme_font_size_override("font_size", 30)
 	opts.pressed.connect(_open_settings)
 	m.add_child(opts)
-	var close := _make_button("Zurück", Vector2(390, 1160), Vector2(300, 90))
+	var close := _make_button("Zurück", Vector2(500, 1160), Vector2(200, 90))
+	close.add_theme_font_size_override("font_size", 34)
 	close.pressed.connect(_close_menu)
 	m.add_child(close)
 	var scroll := ScrollContainer.new()
@@ -1288,6 +1320,65 @@ func _open_settings() -> void:
 			if key == "opt_vibe":
 				_buzz(60))
 		m.add_child(b)
+	var back := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
+	back.pressed.connect(_open_worlds)
+	m.add_child(back)
+
+
+## Kleiderschrank: Zubehoer fuer die gruene Kugel, freigeschaltet durch geschaffte Level.
+func _open_wardrobe() -> void:
+	_play(SND_TAP)
+	var m := _menu_page("Deine Kugel")
+	var info := _make_label(32, Color(0.2, 0.3, 0.55), Color.WHITE, 6)
+	info.text = "Geschafft: %d Level" % _done.size()
+	info.position = Vector2(0, 120)
+	info.size = Vector2(FIELD.x, 50)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	m.add_child(info)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.position = Vector2(30, 185)
+	grid.add_theme_constant_override("h_separation", 15)
+	grid.add_theme_constant_override("v_separation", 15)
+	m.add_child(grid)
+	for h in Huete.ALL:
+		var id: String = h["id"]
+		var open: bool = _done.size() >= int(h["need"])
+		var tile := Button.new()
+		tile.custom_minimum_size = Vector2(210, 225)
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(1, 1, 1) if open else Color(0.85, 0.87, 0.9)
+		st.set_corner_radius_all(22)
+		st.border_color = Color(1.0, 0.76, 0.22) if id == hat else Color(0.75, 0.8, 0.9)
+		st.set_border_width_all(8 if id == hat else 3)
+		for s2 in ["normal", "hover", "focus", "pressed", "disabled"]:
+			tile.add_theme_stylebox_override(s2, st)
+		tile.disabled = not open
+		var spr := Sprite2D.new()
+		spr.texture = KulliScript.SKINS["green"]
+		spr.position = Vector2(105, 112)
+		spr.scale = Vector2(0.85, 0.85)
+		if not open:
+			spr.modulate = Color(0.35, 0.35, 0.38, 0.55)
+		tile.add_child(spr)
+		if id != "":
+			var acc = Huete.new()
+			acc.kind = id
+			spr.add_child(acc)
+		var lab := _make_label(26, Color(0.2, 0.3, 0.55) if open else Color(0.45, 0.48, 0.55), Color.WHITE, 4)
+		lab.text = h["name"] if open else "ab %d Level" % h["need"]
+		lab.position = Vector2(0, 182)
+		lab.size = Vector2(210, 40)
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(lab)
+		tile.pressed.connect(func() -> void:
+			hat = id
+			_save_progress()
+			if hero and is_instance_valid(hero):
+				_load_level(level_index)
+			_open_wardrobe())
+		grid.add_child(tile)
 	var back := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
 	back.pressed.connect(_open_worlds)
 	m.add_child(back)
@@ -1437,7 +1528,14 @@ func _show_win_if_same(id: int) -> void:
 
 
 func _show_win() -> void:
+	var before := _done.size()
 	_done[level_index] = true
+	# Neues Zubehoer freigeschaltet?
+	_unlock_label.visible = false
+	for h in Huete.ALL:
+		if h["need"] > before and h["need"] <= _done.size():
+			_unlock_label.text = "Neu für deine Kugel:\n%s!" % h["name"]
+			_unlock_label.visible = true
 	_save_progress()
 	_win_box.visible = true
 	_win_title.scale = Vector2(0.3, 0.3)
@@ -1595,7 +1693,29 @@ func _add_portal(a: Vector2, b: Vector2, col: Color) -> void:
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		if is_instance_valid(body) and not body.eaten:
-			body.teleport(b))
+			body.teleport(_free_exit(b, body)))
+
+
+## Ausgangspunkt, an dem keine andere Kugel sitzt. Steckt eine Kugel nach dem
+## Portal in einer anderen, schleudert die Physik sie weit aus dem Feld.
+func _free_exit(b: Vector2, body) -> Vector2:
+	var tries := [Vector2.ZERO, Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 1), Vector2(1, 1), Vector2(0, -1)]
+	for step in [1.0, 2.0]:
+		for d in tries:
+			var p: Vector2 = b + d * (body.radius + 10.0) * step
+			p.x = clampf(p.x, WALL + body.radius, FIELD.x - WALL - body.radius)
+			var free := true
+			for k in kullis:
+				if k != body and is_instance_valid(k) and not k.eaten and k.global_position.distance_to(p) < k.radius + body.radius + 2.0:
+					free = false
+					break
+			if free:
+				if p != b:
+					knete.dig_circle(p, body.radius + 14.0)
+					if OS.get_cmdline_user_args().size() > 0:
+						print("TEST Portal-Ausgang besetzt, ausgewichen: Level ", level_index + 1)
+				return p
+	return b
 
 
 # --- Laser -----------------------------------------------------------------
