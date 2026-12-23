@@ -123,6 +123,14 @@ func _attempt(index: int, seconds: float, nr: int) -> String:
 			if not sp_plan.is_empty():
 				digging = sp_plan
 				continue
+		var open_sw: Array = main._switches.filter(func(x): return not x.pressed)
+		if not open_sw.is_empty() and rng.randf() < 0.3:
+			var fake := Node2D.new()
+			fake.global_position = open_sw[rng.randi() % open_sw.size()].global_position + Vector2(0, -30)
+			digging = _plan_astar(hero, fake, wild, true)
+			fake.free()
+			if not digging.is_empty():
+				continue
 		var target = _pick_target(hero, wild)
 		if target == null:
 			continue
@@ -232,7 +240,7 @@ func _prepare_grid() -> void:
 	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
 	astar.update()
 	_static_solid.clear()
-	for poly in main._stones:
+	for poly in main._stones + main._ice:
 		var r: Rect2 = Rect2(poly[0], Vector2.ZERO)
 		for v in poly:
 			r = r.expand(v)
@@ -275,6 +283,13 @@ func _plan_astar(hero, target, wild: float, full := false) -> Array:
 	for bw in main._bricks:
 		if is_instance_valid(bw):
 			var r: Rect2 = bw.rect
+			for cy in range(int(r.position.y / CELL), int(r.end.y / CELL) + 1):
+				for cx in range(int(r.position.x / CELL), int(r.end.x / CELL) + 1):
+					if astar.is_in_boundsv(Vector2i(cx, cy)):
+						astar.set_point_solid(Vector2i(cx, cy), true)
+	for sch in main._switches:
+		if is_instance_valid(sch.door) and sch.door.opening <= 0.0:
+			var r: Rect2 = sch.door.rect
 			for cy in range(int(r.position.y / CELL), int(r.end.y / CELL) + 1):
 				for cx in range(int(r.position.x / CELL), int(r.end.x / CELL) + 1):
 					if astar.is_in_boundsv(Vector2i(cx, cy)):
@@ -363,6 +378,11 @@ func _special_move(index: int, hero) -> Array:
 	for bu in main._bubbles:
 		if is_instance_valid(bu):
 			opts.append(["ziel", hero.global_position, bu.global_position])
+	for sch in main._switches:
+		if not sch.pressed:
+			# Schalter zaehlt doppelt: ohne ihn geht es oft nicht weiter
+			opts.append(["ziel", hero.global_position, sch.global_position + Vector2(0, -30)])
+			opts.append(["ziel", hero.global_position, sch.global_position + Vector2(0, -30)])
 	if opts.is_empty():
 		# zufaelliger Strich in der Naehe als letzter Ausweg
 		var h: Vector2 = hero.global_position

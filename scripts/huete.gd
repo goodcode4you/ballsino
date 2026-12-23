@@ -17,6 +17,10 @@ const ALL := [
 	{"id": "wikinger", "name": "Wikingerhelm", "need": 230},
 	{"id": "zauberhut", "name": "Zauberhut", "need": 300},
 	{"id": "heiligenschein", "name": "Heiligenschein", "need": 500},
+	# nur mit Tageslevels: days = so viele geschaffte Tageslevel
+	{"id": "sternchen", "name": "Sternchen", "need": 0, "days": 1},
+	{"id": "propeller", "name": "Propeller", "need": 0, "days": 5},
+	{"id": "regenbogen", "name": "Regenbogen", "need": 0, "days": 10},
 ]
 
 var kind := "":
@@ -33,6 +37,13 @@ static func need_for(id: String) -> int:
 	return 0
 
 
+static func days_for(id: String) -> int:
+	for h in ALL:
+		if h["id"] == id:
+			return h.get("days", 0)
+	return 0
+
+
 static func name_for(id: String) -> String:
 	for h in ALL:
 		if h["id"] == id:
@@ -41,7 +52,7 @@ static func name_for(id: String) -> String:
 
 
 func _process(delta: float) -> void:
-	if kind == "heiligenschein" or kind == "zauberhut":
+	if kind in ["heiligenschein", "zauberhut", "sternchen", "propeller"]:
 		_t += delta
 		queue_redraw()
 
@@ -70,6 +81,7 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 
 
 func _draw() -> void:
+	_draw_extra()
 	match kind:
 		"schleife":
 			var c := Vector2(30, -52)
@@ -162,6 +174,26 @@ func _draw() -> void:
 			var a := 0.65 + 0.25 * sin(_t * 3.0)
 			_ellipse_ring(Vector2(0, -84), 34.0, 10.0, 14.0, Color(1.0, 0.95, 0.5, a * 0.35))
 			_ellipse_ring(Vector2(0, -84), 34.0, 10.0, 6.0, Color(1.0, 0.85, 0.2, 1.0))
+
+
+func _draw_extra() -> void:
+	match kind:
+		"sternchen":
+			for i in 3:
+				var a := _t * 2.0 + TAU * i / 3.0
+				var p := Vector2(cos(a) * 46.0, -78.0 + sin(a) * 12.0)
+				_star(p, 10.0, Color(1.0, 0.85, 0.2))
+		"propeller":
+			draw_colored_polygon(_half_dome(Vector2(0, -50), 40.0, 26.0), Color(0.2, 0.55, 1.0))
+			draw_colored_polygon(PackedVector2Array([Vector2(-40, -50), Vector2(40, -50), Vector2(52, -44), Vector2(-4, -44)]), Color(1.0, 0.3, 0.3))
+			draw_line(Vector2(0, -76), Vector2(0, -88), Color(0.3, 0.3, 0.35), 4.0)
+			var w := 40.0 * cos(_t * 14.0)
+			draw_line(Vector2(-w, -90), Vector2(w, -90), Color(1.0, 0.85, 0.2), 8.0, true)
+			draw_circle(Vector2(0, -90), 5.0, Color(0.9, 0.2, 0.25))
+		"regenbogen":
+			var cols := [Color(0.95, 0.2, 0.2), Color(1.0, 0.6, 0.1), Color(1.0, 0.9, 0.2), Color(0.3, 0.8, 0.3), Color(0.2, 0.5, 1.0), Color(0.55, 0.3, 0.9)]
+			for i in cols.size():
+				draw_arc(Vector2(0, -30), 74.0 - i * 6.0, PI * 1.1, PI * 1.9, 32, cols[i], 6.0, true)
 
 
 func _half_dome(c: Vector2, rx: float, ry: float) -> PackedVector2Array:
