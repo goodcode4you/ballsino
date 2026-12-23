@@ -113,6 +113,22 @@ func _attempt(index: int, seconds: float, nr: int) -> String:
 		digging = _plan_astar(hero, target, wild, to.y < from.y - 30.0)
 		if digging.is_empty():
 			digging = _plan_path(from, to, hero.radius, wild)
+		# Dem gegrabenen Weg nachkippen: zum ersten Wegpunkt, der seitlich
+		# deutlich vom Ball weg liegt (der Weg kann anders herum fuehren als das Ziel)
+		var above := to.y < from.y - 30.0
+		if above and rng.randf() < 0.7:
+			# Ziel liegt hoeher: zum eigenen Ball hin kippen, damit es herunterrollt
+			var t3 := clampf((from.x - to.x) / 200.0, -0.9, 0.9)
+			if absf(t3) < 0.3:
+				t3 = 0.5 if rng.randf() < 0.5 else -0.5
+			main._test_tilt = t3
+			digging = digging if not digging.is_empty() else []
+		for st in ([] if above else digging):
+			var wp: Vector2 = st[1]
+			if absf(wp.x - from.x) > 50.0:
+				var t2 := clampf((wp.x - from.x) / 200.0, -0.9, 0.9)
+				main._test_tilt = t2 if absf(t2) > 0.05 else 0.0001
+				break
 	return "zeit"
 
 
