@@ -9,6 +9,7 @@ const LevelsNeu := preload("res://scripts/levels_neu.gd")
 const Levels500 := preload("res://scripts/levels_500.gd")
 const Bausteine := preload("res://scripts/bausteine.gd")
 const Huete := preload("res://scripts/huete.gd")
+const Elemente := preload("res://scripts/elemente.gd")
 
 const LEVELS_PER_WORLD := 22
 ## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
@@ -103,6 +104,8 @@ var _bricks: Array = []
 var _bubbles: Array = []
 var _boulders: Array = []
 var _floor_holes: Array = [] # [x, Breite]
+var _ice: Array = [] # Eisflaechen (Polygone), fuer den Roboter
+var _switches: Array = []
 const KILL := 0.55 # Anteil des Bombenradius, in dem Kugeln kaputtgehen
 const PORTAL_COLORS := [Color(0.65, 0.35, 1.0), Color(0.2, 0.75, 1.0), Color(1.0, 0.55, 0.15)]
 var _crumbs: CPUParticles2D
@@ -118,6 +121,9 @@ var opt_sfx := true
 var opt_vibe := true
 var hat := "" # gewaehltes Zubehoer der gruenen Kugel
 var _unlock_label: Label
+var _seen := {} # Elemente, zu denen die Hilfe schon gezeigt wurde
+var _help_queue: Array = []
+const Hilfe := preload("res://scripts/hilfe.gd")
 
 var _ui: CanvasLayer
 var _level_label: Label
@@ -254,6 +260,32 @@ func _maybe_screenshot() -> void:
 					_open_settings()
 				"kugel":
 					_open_wardrobe()
+				"tipp":
+					_show_tip()
+				"tag":
+					_start_daily()
+				"bauen":
+					_open_editor()
+				"tippen": # Tippen im Editor: tippen:x,y (Bildschirm)
+					var tp := v.split_floats(",")
+					if _menu and _menu.has_method("_tap"):
+						_menu._tap(_menu._to_field(Vector2(tp[0], tp[1])))
+						_menu.queue_redraw()
+				"werkzeug":
+					if _menu and _menu.has_method("_pick_tool"):
+						_menu._pick_tool(v)
+				"spielen":
+					if _menu and _menu.has_method("_play"):
+						_menu._play()
+				"hilfe": # Hilfe-Einblendung auch im Test zeigen
+					_force_help = true
+					_seen.clear()
+					_queue_help(ALL_LEVELS[level_index])
+				"ok": # Hilfe wegklicken
+					for c in _ui.get_children():
+						if c is Hilfe:
+							c.closed.emit()
+							c.queue_free()
 				"geschafft": # so viele Level als geschafft markieren
 					for j in int(v):
 						_done[j] = true
@@ -374,16 +406,39 @@ func _update_music(index: int) -> void:
 # ---------------------------------------------------------------- Level
 
 func _load_level(index: int) -> void:
+	_special = ""
+	level_index = index
+	_save_progress()
+	_build_level(ALL_LEVELS[index], index)
+
+
+## Tageslevel ("tag") oder eigenes Level aus dem Editor ("eigen").
+func _load_special(data: Dictionary, mode: String, look_index: int) -> void:
+	_special = mode
+	_custom_level = data
+	_special_look = look_index
+	_build_level(data, look_index)
+
+
+func _reload() -> void:
+	if _special != "":
+		_build_level(_custom_level, _special_look)
+	else:
+		_load_level(level_index)
+
+
+var _special := "" # "", "tag" oder "eigen"
+var _special_look := 0
+
+
+func _build_level(data: Dictionary, index: int) -> void:
 	if level_root:
 		level_root.queue_free()
-	level_index = index
 	_load_id += 1
-	_save_progress()
 	level_done = false
 	kullis.clear()
 	greens.clear()
 	_dragging = false
-	var data: Dictionary = ALL_LEVELS[index]
 	_update_music(index)
 
 	level_root = Node2D.new()
@@ -420,8 +475,19 @@ func _load_level(index: int) -> void:
 		holes.append([Vector2(bu["pos"]), Bausteine.Bubble.RADIUS + 8.0])
 	for ca in data.get("carousels", []) + data.get("windmills", []):
 		holes.append([Vector2(ca["pos"]), float(ca.get("r", 170.0)) + 8.0])
-	# Ziegelmauern sind wie Steine frei von Sand
+	for mg in data.get("magnets", []):
+		holes.append([Vector2(mg["pos"]), 36.0])
+	for sw in data.get("switches", []):
+		holes.append([Vector2(sw["pos"]) + Vector2(0, -6), 34.0])
+	# Ziegelmauern, Eis und Tueren sind wie Steine frei von Sand
 	var solid: Array = _stones.duplicate()
+	_ice.clear()
+	for ic in data.get("ice", []):
+		_ice.append(PackedVector2Array(ic))
+		solid.append(PackedVector2Array(ic))
+	for sw in data.get("switches", []):
+		var dr: Rect2 = sw["door"]
+		solid.append(PackedVector2Array([dr.position, Vector2(dr.end.x, dr.position.y), dr.end, Vector2(dr.position.x, dr.end.y)]))
 	for br in data.get("bricks", []):
 		var r: Rect2 = br
 		solid.append(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]))
@@ -434,6 +500,35 @@ func _load_level(index: int) -> void:
 	knete.setup(FIELD, data["dough"], solid, world["tint"], holes)
 
 	_add_walls_and_stones()
+	for ic in _ice:
+		var ice := Elemente.Ice.new()
+		ice.poly = ic
+		level_root.add_child(ice)
+	for wa in data.get("water", []):
+		var w := Elemente.Water.new()
+		w.rect = wa
+		level_root.add_child(w)
+	for mg in data.get("magnets", []):
+		var m := Elemente.Magnet.new()
+		m.position = mg["pos"]
+		m.radius = mg.get("r", 260.0)
+		m.strength = mg.get("strength", 1400.0)
+		level_root.add_child(m)
+	_switches.clear()
+	var si := 0
+	for sw in data.get("switches", []):
+		var col: Color = Elemente.SWITCH_COLORS[si % Elemente.SWITCH_COLORS.size()]
+		si += 1
+		var door := Elemente.Door.new()
+		door.rect = sw["door"]
+		door.color = col
+		level_root.add_child(door)
+		var sch := Elemente.Switch.new()
+		sch.position = sw["pos"]
+		sch.color = col
+		sch.door = door
+		level_root.add_child(sch)
+		_switches.append(sch)
 	for sp in data.get("springs", []):
 		_add_spring(Vector2(sp["pos"]), sp.get("angle", 0.0), sp.get("power", 1250.0))
 	var pi := 0
@@ -514,7 +609,7 @@ func _load_level(index: int) -> void:
 	hero.radius = data["hero"]["r"]
 	hero.skin = "green"
 	hero.is_hero = true
-	hero.hat = hat if _done.size() >= Huete.need_for(hat) else ""
+	hero.hat = hat if _hat_open(hat) else ""
 	level_root.add_child(hero)
 	hero.bumped.connect(_on_bumped)
 	hero.touched.connect(_on_touched)
@@ -550,13 +645,137 @@ func _load_level(index: int) -> void:
 	_update_danger()
 
 	_level_label.text = "%d / %d" % [index + 1, ALL_LEVELS.size()]
-	_hint_label.text = data["hint"]
-	if index % LEVELS_PER_WORLD == 0:
+	_hint_label.text = data.get("hint", "")
+	if _special == "tag":
+		_level_label.text = "Tageslevel"
+	elif _special == "eigen":
+		_level_label.text = "Eigenes"
+	elif index % LEVELS_PER_WORLD == 0:
 		_hint_label.text = "Welt %d: %s\n%s" % [index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
 	_hint_label.visible = true
 	_hint_time = 0.0
 	_win_box.visible = false
 	_lose_label.visible = false
+	_queue_help(data)
+
+
+## Neue Elemente in diesem Level der Reihe nach erklaeren (jedes nur einmal).
+func _queue_help(data: Dictionary) -> void:
+	_help_queue.clear()
+	if OS.get_cmdline_user_args().size() > 0 and not _force_help:
+		return
+	for key in Hilfe.TEXTS.keys():
+		if data.has(key) and not data[key].is_empty() and not _seen.has(key):
+			_help_queue.append(key)
+	if not _help_queue.is_empty():
+		_show_next_help.call_deferred(_load_id)
+
+
+var _force_help := false # nur fuer Bildschirmfotos
+var _custom_level := {} # Tageslevel oder eigenes Level aus dem Editor
+var _days := {} # geschaffte Tageslevel ("2026-12-24" -> true)
+const Tageslevel := preload("res://scripts/tageslevel.gd")
+
+
+func _show_next_help(id: int) -> void:
+	if id != _load_id or _help_queue.is_empty():
+		get_tree().paused = false
+		return
+	var key: String = _help_queue.pop_front()
+	var data: Dictionary = _custom_level if _special != "" else ALL_LEVELS[level_index]
+	_seen[key] = true
+	_save_progress()
+	var h := Hilfe.new()
+	h.text = Hilfe.TEXTS[key]
+	h.center = Hilfe.where(key, data)
+	h.radius = Hilfe.spot_radius(key, data)
+	_ui.add_child(h)
+	get_tree().paused = true
+	h.closed.connect(func() -> void:
+		_play(SND_TAP)
+		_show_next_help(id))
+
+
+# ---------------------------------------------------------------- Tipp
+
+## Zeigt mit einer gepunkteten Spur, wo man als Naechstes graben koennte:
+## zur kleinsten roten Kugel, die man fressen kann (oder zu einem Schalter).
+func _show_tip() -> void:
+	if level_done or hero == null or not is_instance_valid(hero) or hero.eaten:
+		return
+	_play(SND_TAP)
+	for c in level_root.get_children():
+		if c is TipPath:
+			c.queue_free()
+	var bot = load("res://scripts/loeser.gd").new(self)
+	bot.rng.seed = 1
+	bot._margin = 40.0
+	bot._ahead = 999
+	bot._prepare_grid()
+	var target = bot._pick_target(hero, 0.0)
+	var strokes: Array = []
+	if target != null and target.radius < hero.size():
+		strokes = bot._plan_astar(hero, target, 0.0, true)
+	if strokes.is_empty():
+		for sch in _switches:
+			if not sch.pressed:
+				var fake := Node2D.new()
+				fake.global_position = sch.global_position + Vector2(0, -30)
+				strokes = bot._plan_astar(hero, fake, 0.0, true)
+				fake.free()
+				if not strokes.is_empty():
+					break
+	var tp := TipPath.new()
+	if strokes.is_empty() and target != null:
+		tp.points = PackedVector2Array([hero.global_position, target.global_position])
+	else:
+		var pts := PackedVector2Array()
+		for st in strokes:
+			if pts.is_empty():
+				pts.append(st[0])
+			pts.append(st[1])
+		tp.points = pts
+	if tp.points.size() >= 2:
+		level_root.add_child(tp)
+
+
+class TipPath extends Node2D:
+	var points := PackedVector2Array()
+	var _t := 0.0
+
+	func _ready() -> void:
+		z_index = 5
+
+	func _process(delta: float) -> void:
+		_t += delta
+		if _t > 5.0:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		var a := clampf(5.0 - _t, 0.0, 1.0) * clampf(_t * 3.0, 0.0, 1.0)
+		var total := 0.0
+		for i in points.size() - 1:
+			total += points[i].distance_to(points[i + 1])
+		# Punkte alle 26 px, die langsam vorwaerts wandern
+		var step := 26.0
+		var off := fmod(_t * 60.0, step)
+		var dist := off
+		var seg := 0
+		var seg_start := 0.0
+		while dist < total and seg < points.size() - 1:
+			var len := points[seg].distance_to(points[seg + 1])
+			if dist > seg_start + len:
+				seg_start += len
+				seg += 1
+				continue
+			var p := points[seg].lerp(points[seg + 1], (dist - seg_start) / maxf(len, 0.01))
+			draw_circle(p, 9.0, Color(1, 1, 1, a * 0.9))
+			draw_circle(p, 6.0, Color(1.0, 0.75, 0.15, a))
+			dist += step
+		# Ziel: pulsierender Ring
+		var e := points[points.size() - 1]
+		draw_arc(e, 30.0 + 6.0 * sin(_t * 6.0), 0.0, TAU, 32, Color(1.0, 0.75, 0.15, a), 5.0, true)
 
 
 func _add_walls_and_stones() -> void:
@@ -793,6 +1012,17 @@ func _check_touches() -> void:
 		if is_instance_valid(g) and not g.eaten:
 			if hero.global_position.distance_to(g.global_position) <= hero.radius + g.radius + 3.0:
 				_on_touched(g)
+	# Schalter: jede Kugel und jeder Felsen kann ihn druecken
+	for sch in _switches:
+		if sch.pressed:
+			continue
+		for k in kullis + _boulders:
+			if is_instance_valid(k) and not k.get("eaten") and k.global_position.distance_to(sch.global_position + Vector2(0, -4)) < k.radius + sch.RADIUS:
+				sch.press()
+				_play(SND_TAP, 0.0, 0.7)
+				_play(SND_WHOOSH, -6.0, 0.8)
+				_buzz(30)
+				break
 	# Rote Kugeln werden von Dornen, Stachelkugeln und Bienen ebenfalls erwischt
 	for g in greens.duplicate():
 		if level_done:
@@ -1081,7 +1311,7 @@ func _build_ui() -> void:
 	# Levelnummer: antippen oeffnet die Levelauswahl
 	var pick := Button.new()
 	pick.position = Vector2(14, 22)
-	pick.size = Vector2(206, 80)
+	pick.size = Vector2(176, 80)
 	var pick_style := StyleBoxFlat.new()
 	pick_style.bg_color = Color(1, 1, 1, 0.75)
 	pick_style.set_corner_radius_all(26)
@@ -1091,22 +1321,27 @@ func _build_ui() -> void:
 		pick.add_theme_stylebox_override(st, pick_style)
 	pick.pressed.connect(_open_worlds)
 	_ui.add_child(pick)
-	_level_label = _make_label(38, Color(0.2, 0.3, 0.55), Color.WHITE, 10)
+	_level_label = _make_label(34, Color(0.2, 0.3, 0.55), Color.WHITE, 10)
 	_level_label.position = Vector2(14, 22)
-	_level_label.size = Vector2(206, 80)
+	_level_label.size = Vector2(176, 80)
 	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_ui.add_child(_level_label)
 
-	var restart := _make_button("Nochmal", Vector2(460, 22), Vector2(230, 80))
+	var restart := _make_button("Nochmal", Vector2(510, 22), Vector2(196, 80))
+	restart.add_theme_font_size_override("font_size", 34)
 	restart.pressed.connect(_on_restart)
 	_ui.add_child(restart)
+	var tip := _make_button("Tipp", Vector2(392, 22), Vector2(108, 80))
+	tip.add_theme_font_size_override("font_size", 34)
+	tip.pressed.connect(_show_tip)
+	_ui.add_child(tip)
 
 	# Zum Testen: naechstes Level ohne es zu loesen
-	var back := _make_button("«", Vector2(230, 22), Vector2(100, 80))
+	var back := _make_button("«", Vector2(200, 22), Vector2(88, 80))
 	back.pressed.connect(_on_prev)
 	_ui.add_child(back)
-	var skip := _make_button("»", Vector2(345, 22), Vector2(100, 80))
+	var skip := _make_button("»", Vector2(296, 22), Vector2(88, 80))
 	skip.pressed.connect(_on_next)
 	_ui.add_child(skip)
 
@@ -1205,6 +1440,10 @@ func _load_progress() -> int:
 	opt_sfx = bool(cf.get_value("einstellungen", "toene", true))
 	opt_vibe = bool(cf.get_value("einstellungen", "vibration", true))
 	hat = str(cf.get_value("spiel", "zubehoer", ""))
+	for k in cf.get_value("spiel", "tage", []):
+		_days[str(k)] = true
+	for k in cf.get_value("spiel", "gesehen", []):
+		_seen[str(k)] = true
 	return clampi(int(cf.get_value("spiel", "level", 0)), 0, ALL_LEVELS.size() - 1)
 
 
@@ -1218,6 +1457,8 @@ func _save_progress() -> void:
 	cf.set_value("einstellungen", "toene", opt_sfx)
 	cf.set_value("einstellungen", "vibration", opt_vibe)
 	cf.set_value("spiel", "zubehoer", hat)
+	cf.set_value("spiel", "gesehen", _seen.keys())
+	cf.set_value("spiel", "tage", _days.keys())
 	cf.save(SAVE_PATH)
 
 
@@ -1266,21 +1507,33 @@ func _close_menu() -> void:
 func _open_worlds() -> void:
 	_play(SND_TAP)
 	var m := _menu_page("Welten")
-	var wardrobe := _make_button("Kugel", Vector2(20, 1160), Vector2(200, 90))
-	wardrobe.add_theme_font_size_override("font_size", 34)
+	var wardrobe := _make_button("Kugel", Vector2(14, 1160), Vector2(150, 90))
+	wardrobe.add_theme_font_size_override("font_size", 30)
 	wardrobe.pressed.connect(_open_wardrobe)
 	m.add_child(wardrobe)
-	var opts := _make_button("Einstellungen", Vector2(235, 1160), Vector2(250, 90))
-	opts.add_theme_font_size_override("font_size", 30)
+	var build := _make_button("Bauen", Vector2(172, 1160), Vector2(150, 90))
+	build.add_theme_font_size_override("font_size", 30)
+	build.pressed.connect(_open_editor)
+	m.add_child(build)
+	var opts := _make_button("Einstellungen", Vector2(330, 1160), Vector2(220, 90))
+	opts.add_theme_font_size_override("font_size", 27)
 	opts.pressed.connect(_open_settings)
 	m.add_child(opts)
-	var close := _make_button("Zurück", Vector2(500, 1160), Vector2(200, 90))
-	close.add_theme_font_size_override("font_size", 34)
+	var close := _make_button("Zurück", Vector2(558, 1160), Vector2(148, 90))
+	close.add_theme_font_size_override("font_size", 30)
 	close.pressed.connect(_close_menu)
 	m.add_child(close)
+	var daily := _make_button("", Vector2(20, 130), Vector2(680, 96))
+	var done_today := _days.has(Tageslevel.today())
+	daily.text = "Tageslevel: geschafft!" if done_today else "Tageslevel spielen"
+	daily.add_theme_font_size_override("font_size", 36)
+	if done_today:
+		daily.modulate = Color(0.8, 1.0, 0.8)
+	daily.pressed.connect(_start_daily)
+	m.add_child(daily)
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(20, 140)
-	scroll.size = Vector2(680, 1000)
+	scroll.position = Vector2(20, 245)
+	scroll.size = Vector2(680, 895)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# Kein grauer Systembalken: man sieht am angeschnittenen Rand, dass es weitergeht
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -1325,27 +1578,56 @@ func _open_settings() -> void:
 	m.add_child(back)
 
 
+func _open_editor() -> void:
+	_play(SND_TAP)
+	if _menu:
+		_menu.queue_free()
+	var ed = load("res://scripts/editor.gd").new()
+	ed.main = self
+	_menu = ed
+	_ui.add_child(ed)
+
+
+func _open_custom(data: Dictionary) -> void:
+	if _menu:
+		_menu.queue_free()
+		_menu = null
+	_load_special(data, "eigen", 0)
+
+
+func _start_daily() -> void:
+	_play(SND_TAP)
+	if _menu:
+		_menu.queue_free()
+		_menu = null
+	_load_special(Tageslevel.level(), "tag", Tageslevel.day_number() * LEVELS_PER_WORLD)
+
+
+func _hat_open(id: String) -> bool:
+	return _done.size() >= Huete.need_for(id) and _days.size() >= Huete.days_for(id)
+
+
 ## Kleiderschrank: Zubehoer fuer die gruene Kugel, freigeschaltet durch geschaffte Level.
 func _open_wardrobe() -> void:
 	_play(SND_TAP)
 	var m := _menu_page("Deine Kugel")
 	var info := _make_label(32, Color(0.2, 0.3, 0.55), Color.WHITE, 6)
-	info.text = "Geschafft: %d Level" % _done.size()
+	info.text = "Geschafft: %d Level, %d Tageslevel" % [_done.size(), _days.size()]
 	info.position = Vector2(0, 120)
 	info.size = Vector2(FIELD.x, 50)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	m.add_child(info)
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.position = Vector2(30, 185)
+	grid.columns = 4
+	grid.position = Vector2(22, 185)
 	grid.add_theme_constant_override("h_separation", 15)
 	grid.add_theme_constant_override("v_separation", 15)
 	m.add_child(grid)
 	for h in Huete.ALL:
 		var id: String = h["id"]
-		var open: bool = _done.size() >= int(h["need"])
+		var open: bool = _hat_open(id)
 		var tile := Button.new()
-		tile.custom_minimum_size = Vector2(210, 225)
+		tile.custom_minimum_size = Vector2(160, 205)
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(1, 1, 1) if open else Color(0.85, 0.87, 0.9)
 		st.set_corner_radius_all(22)
@@ -1356,8 +1638,8 @@ func _open_wardrobe() -> void:
 		tile.disabled = not open
 		var spr := Sprite2D.new()
 		spr.texture = KulliScript.SKINS["green"]
-		spr.position = Vector2(105, 112)
-		spr.scale = Vector2(0.85, 0.85)
+		spr.position = Vector2(80, 98)
+		spr.scale = Vector2(0.7, 0.7)
 		if not open:
 			spr.modulate = Color(0.35, 0.35, 0.38, 0.55)
 		tile.add_child(spr)
@@ -1365,10 +1647,10 @@ func _open_wardrobe() -> void:
 			var acc = Huete.new()
 			acc.kind = id
 			spr.add_child(acc)
-		var lab := _make_label(26, Color(0.2, 0.3, 0.55) if open else Color(0.45, 0.48, 0.55), Color.WHITE, 4)
-		lab.text = h["name"] if open else "ab %d Level" % h["need"]
-		lab.position = Vector2(0, 182)
-		lab.size = Vector2(210, 40)
+		var lab := _make_label(21, Color(0.2, 0.3, 0.55) if open else Color(0.45, 0.48, 0.55), Color.WHITE, 4)
+		lab.text = h["name"] if open else ("%d Tageslevel" % h["days"] if h.get("days", 0) > 0 else "ab %d Level" % h["need"])
+		lab.position = Vector2(0, 166)
+		lab.size = Vector2(160, 36)
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile.add_child(lab)
@@ -1376,7 +1658,7 @@ func _open_wardrobe() -> void:
 			hat = id
 			_save_progress()
 			if hero and is_instance_valid(hero):
-				_load_level(level_index)
+				_reload()
 			_open_wardrobe())
 		grid.add_child(tile)
 	var back := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
@@ -1503,23 +1785,39 @@ class StarRow extends Control:
 
 func _on_restart() -> void:
 	_play(SND_TAP)
-	_load_level(level_index)
+	_reload()
 
 
 ## Zum Testen: ein Level zurueck
 func _on_prev() -> void:
 	_play(SND_TAP)
+	if _special != "":
+		_leave_special()
+		return
 	_load_level((level_index - 1 + ALL_LEVELS.size()) % ALL_LEVELS.size())
 
 
 func _on_next() -> void:
 	_play(SND_TAP)
+	if _special != "":
+		_leave_special()
+		return
 	_load_level((level_index + 1) % ALL_LEVELS.size())
+
+
+## Zurueck aus Tageslevel oder eigenem Level: normales Level laden, Menue oeffnen.
+func _leave_special() -> void:
+	var mode := _special
+	_load_level(level_index)
+	if mode == "eigen":
+		_open_editor()
+	else:
+		_open_worlds()
 
 
 func _restart_if_same(id: int) -> void:
 	if id == _load_id:
-		_load_level(level_index)
+		_reload()
 
 
 func _show_win_if_same(id: int) -> void:
@@ -1528,14 +1826,23 @@ func _show_win_if_same(id: int) -> void:
 
 
 func _show_win() -> void:
-	var before := _done.size()
-	_done[level_index] = true
-	# Neues Zubehoer freigeschaltet?
 	_unlock_label.visible = false
-	for h in Huete.ALL:
-		if h["need"] > before and h["need"] <= _done.size():
-			_unlock_label.text = "Neu für deine Kugel:\n%s!" % h["name"]
-			_unlock_label.visible = true
+	if _special == "tag":
+		var before_days := _days.size()
+		_days[Tageslevel.today()] = true
+		_unlock_label.text = "Tageslevel geschafft!\nSchon %d Tage." % _days.size()
+		_unlock_label.visible = true
+		for h in Huete.ALL:
+			if h.get("days", 0) > before_days and h.get("days", 0) <= _days.size():
+				_unlock_label.text = "Neu für deine Kugel:\n%s!" % h["name"]
+	elif _special == "":
+		var before := _done.size()
+		_done[level_index] = true
+		# Neues Zubehoer freigeschaltet?
+		for h in Huete.ALL:
+			if h.get("days", 0) == 0 and h["need"] > before and h["need"] <= _done.size():
+				_unlock_label.text = "Neu für deine Kugel:\n%s!" % h["name"]
+				_unlock_label.visible = true
 	_save_progress()
 	_win_box.visible = true
 	_win_title.scale = Vector2(0.3, 0.3)
