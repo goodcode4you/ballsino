@@ -170,6 +170,22 @@ func _draw() -> void:
 			_star(Vector2(2, -82), 9.0 * tw, Color(1.0, 0.9, 0.3))
 			_star(Vector2(-12, -104), 6.0, Color(1.0, 0.9, 0.3))
 			_star(Vector2(14, -66), 5.0, Color(1.0, 0.95, 0.6))
+		"schlafmuetze": # nur im Schlafbild (schlaf.gd)
+			var blue := Color(0.32, 0.42, 0.86)
+			var edge := [Vector2(-47, -40), Vector2(-42, -66), Vector2(-22, -89), Vector2(8, -98), Vector2(40, -91), Vector2(65, -69), Vector2(78, -36)]
+			var under := [Vector2(78, -36), Vector2(64, -54), Vector2(47, -60), Vector2(47, -40)]
+			var cap := PackedVector2Array()
+			for part in [edge, under]: # Punkte weich verbinden
+				for i in part.size() - 1:
+					for k in 6:
+						cap.append(part[i].cubic_interpolate(part[i + 1], part[maxi(i - 1, 0)], part[mini(i + 2, part.size() - 1)], k / 6.0))
+			draw_colored_polygon(cap, blue)
+			for k in 3: # helle Streifen
+				var x := -24.0 + k * 26.0
+				draw_line(Vector2(x, -50), Vector2(x + 12.0, -88 + absf(k - 1.0) * 8.0), Color(0.72, 0.8, 1.0), 7.0, true)
+			_star(Vector2(78, -34), 15.0, Color(1.0, 0.88, 0.4))
+			for k in 9: # flauschiger Rand
+				draw_circle(Vector2(-46.0 + k * 11.5, -41.0 - 9.0 * sin(PI * k / 8.0)), 10.0, Color(0.97, 0.98, 1.0))
 		"heiligenschein":
 			var a := 0.65 + 0.25 * sin(_t * 3.0)
 			_ellipse_ring(Vector2(0, -84), 34.0, 10.0, 14.0, Color(1.0, 0.95, 0.5, a * 0.35))

@@ -14,6 +14,13 @@ const Elemente := preload("res://scripts/elemente.gd")
 const Maschinen := preload("res://scripts/maschinen.gd")
 const Sticker := preload("res://scripts/sticker.gd")
 const Album := preload("res://scripts/album.gd")
+const Eigene := preload("res://scripts/eigene.gd")
+const EigeneSeite := preload("res://scripts/eigene_seite.gd")
+const Editor := preload("res://scripts/editor.gd")
+const Levelbild := preload("res://scripts/levelbild.gd")
+const Tor := preload("res://scripts/tor.gd")
+const Eltern := preload("res://scripts/eltern.gd")
+const Schlaf := preload("res://scripts/schlaf.gd")
 const MACHINE_KEYS := ["belts", "seesaws", "cannons", "lifts"]
 
 const LEVELS_PER_WORLD := 22
@@ -84,6 +91,8 @@ const MUSIC := [
 	preload("res://assets/music/welt3.ogg"), preload("res://assets/music/welt4.ogg"),
 	preload("res://assets/music/welt5.ogg"), preload("res://assets/music/welt6.ogg"),
 ]
+const LULLABY := preload("res://assets/music/schlaf.ogg")
+const MUSIC_DB := -12.0
 
 const FIELD := Vector2i(720, 1280)
 const WALL := 20.0
@@ -151,6 +160,29 @@ var _reveal # neuer Sticker im Gewinn-Bild (Album.Reveal)
 var _reveal_label: Label
 const SAVE_PATH := "user://fortschritt.cfg"
 
+# Eigene Levels und Eltern-Bereich
+var own := Eigene.new()
+var _custom_entry := {} # Eintrag des eigenen Levels, das gerade laeuft
+var _custom_from := "" # gestartet aus: "kind" (Bilderliste), "eltern" oder "editor"
+var _parents_until := 0.0 # bis dann ist der Eltern-Bereich offen (Uhrzeit)
+const PARENTS_OPEN := 600.0 # Sekunden
+var update_nr := 0 # neuere Version, falls es eine gibt
+var update_url := ""
+const UPDATE_BUTTON := 25.0 # so lange steht der Knopf dafuer im Spiel (Sekunden)
+
+# Spielzeit pro Tag
+const OVERTIME := 120.0 # so lange darf das laufende Level noch dauern (Sekunden)
+const MOON := 180.0 # so lange vor Schluss geht der Mond auf
+var limit_min := 0 # Minuten, 0 = ohne Grenze
+var played := 0.0 # heute gespielt (Sekunden)
+var allowed := 0.0 # von den Eltern heute verlaengert bis zu dieser Spielzeit
+var _play_day := ""
+var _second := 0.0
+var _unsaved := 0.0
+var _sleep: Control # die Kugel schlaeft, die Spielzeit ist um
+var _moon: Control
+var _music_tween: Tween
+
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.62, 0.85, 0.98))
@@ -159,10 +191,12 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -12.0
+	_music.volume_db = MUSIC_DB
 	add_child(_music)
 	_build_ui()
 	var start := _load_progress()
+	own.load_all()
+	_check_day()
 	if OS.get_cmdline_user_args().size() > 0:
 		start = 0
 	_load_level(start)
@@ -183,8 +217,8 @@ func _own_build() -> int:
 
 
 func _check_update() -> void:
-	var own := _own_build()
-	if own <= 0:
+	var here := _own_build()
+	if here <= 0:
 		return
 	var http := HTTPRequest.new()
 	http.timeout = 8.0
@@ -201,7 +235,7 @@ func _check_update() -> void:
 		return
 	var want := "Ballsino.apk" if OS.has_feature("arm64") or not OS.has_feature("arm32") else "Ballsino-32bit.apk"
 	# Die Reihenfolge der Liste ist nicht verlaesslich: hoechste Nummer suchen
-	var best := own
+	var best := here
 	var best_url := ""
 	for rel in list:
 		var tag := str(rel.get("tag_name", ""))
@@ -214,19 +248,29 @@ func _check_update() -> void:
 			if str(asset.get("name", "")) == want:
 				best = nr
 				best_url = str(asset.get("browser_download_url", ""))
-	if best > own:
+	if best > here:
 		_show_update(best, best_url)
 
 
+## Knopf fuer die neue Version. Er verlaesst das Spiel, darum fragt er zuerst die
+## Rechenaufgabe. Damit er beim Spielen nicht stoert, verschwindet er nach einer
+## Weile; im Eltern-Bereich bleibt die neue Version zu finden.
 func _show_update(nr: int, url: String) -> void:
 	if url == "":
 		return
+	update_nr = nr
+	update_url = url
 	var b := _make_button("Neue Version %d laden" % nr, Vector2(110, 140), Vector2(500, 90))
 	b.add_theme_font_size_override("font_size", 34)
-	b.pressed.connect(func() -> void:
-		OS.shell_open(url)
-		b.queue_free())
+	b.pressed.connect(_ask_parents.bind(func() -> void:
+		OS.shell_open(update_url)
+		_parents_until = 0.0
+		_close_menu(), _close_menu))
 	_ui.add_child(b)
+	_ui.move_child(b, _win_box.get_index()) # unter die Menues
+	var tw := b.create_tween()
+	tw.tween_property(b, "modulate:a", 0.0, 1.0).set_delay(UPDATE_BUTTON)
+	tw.tween_callback(b.queue_free)
 
 
 ## Nur fuer die automatische Pruefung: `-- --screenshot=pfad.png [--level=N]`
@@ -273,8 +317,26 @@ func _maybe_screenshot() -> void:
 					await _test_swipe(Vector2(w4[0], w4[1]), Vector2(w4[2], w4[3]))
 				"menu":
 					_open_worlds()
-				"einstellungen":
-					_open_settings()
+				"eltern": # Rechenaufgabe, mit "eltern:auf" gleich die Seite
+					if v == "auf":
+						_parents_until = Time.get_unix_time_from_system() + PARENTS_OPEN
+					_open_parents()
+				"rechne": # richtige Loesung eintippen
+					for ch in str(_menu._want):
+						await _menu._key(ch)
+				"taste":
+					_menu._key(v)
+				"eigene": # Bilderliste fuer Kinder, mit "eigene:eltern" die Verwaltung
+					_open_own(v == "eltern")
+				"code": # Text in die Zwischenablage legen und einfuegen
+					DisplayServer.clipboard_set(v)
+					_menu.paste()
+				"spielzeit": # Minuten pro Tag, schon gespielte Sekunden
+					var sz := v.split_floats(",")
+					limit_min = int(sz[0])
+					played = sz[1]
+				"zurueck": # Zurueck-Taste von Android
+					_on_back_button()
 				"kugel":
 					_open_wardrobe()
 				"tipp":
@@ -282,7 +344,7 @@ func _maybe_screenshot() -> void:
 				"tag":
 					_start_daily()
 				"bauen":
-					_open_editor()
+					_open_editor(own.add(Eigene.empty_level()) if own.list.is_empty() else own.list[0])
 				"album":
 					_open_album()
 				"albumseite": # im Album blaettern
@@ -421,20 +483,38 @@ func _exit_tree() -> void:
 		_music.stream = null
 
 
-## Hintergrundmusik der Welt (jede Welt hat ihr eigenes Lied).
+## Hintergrundmusik der Welt (jede Welt hat ihr eigenes Lied). Schlaeft die
+## Kugel, spielt stattdessen das Schlaflied.
 func _update_music(index: int) -> void:
-	var want := (index / LEVELS_PER_WORLD) % MUSIC.size()
+	var want := MUSIC.size() if _sleep else (index / LEVELS_PER_WORLD) % MUSIC.size()
 	# Ohne Bildschirm (automatische Pruefung) keine Musik: dort hoert sie niemand
 	if not opt_music or OS.get_cmdline_user_args().size() > 0 or DisplayServer.get_name() == "headless":
+		if _music_tween:
+			_music_tween.kill()
 		_music.stop()
 		_music_idx = -1
 		return
-	if want == _music_idx and _music.playing:
+	if want == _music_idx and (_music.playing or _sleep):
 		return
 	_music_idx = want
-	var st: AudioStreamOggVorbis = MUSIC[want]
-	st.loop = true
-	_music.stream = st
+	if _music_tween:
+		_music_tween.kill()
+	if _sleep:
+		# leise ausblenden, zweimal das Schlaflied, dann Stille
+		_music_tween = create_tween()
+		_music_tween.tween_property(_music, "volume_db", -45.0, 1.2)
+		_music_tween.tween_callback(_start_song.bind(LULLABY, MUSIC_DB - 6.0))
+		_music_tween.tween_interval(LULLABY.get_length() * 2.0 - 4.0)
+		_music_tween.tween_property(_music, "volume_db", -60.0, 4.0)
+		_music_tween.tween_callback(_music.stop)
+		return
+	_start_song(MUSIC[want], MUSIC_DB)
+
+
+func _start_song(song: AudioStreamOggVorbis, volume_db: float) -> void:
+	song.loop = true
+	_music.volume_db = volume_db
+	_music.stream = song
 	_music.play()
 
 
@@ -691,6 +771,11 @@ func _build_level(data: Dictionary, index: int) -> void:
 		_level_label.text = "Eigenes"
 	elif index % LEVELS_PER_WORLD == 0:
 		_hint_label.text = "Welt %d: %s\n%s" % [index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
+	# Lange Hinweise kleiner schreiben und umbrechen, sonst fehlen die Raender
+	var longest := 0
+	for line in _hint_label.text.split("\n"):
+		longest = maxi(longest, line.length())
+	_hint_label.add_theme_font_size_override("font_size", 52 if longest <= 25 else 38)
 	_hint_label.visible = true
 	_hint_time = 0.0
 	_win_box.visible = false
@@ -698,6 +783,7 @@ func _build_level(data: Dictionary, index: int) -> void:
 	# Erklaerungen nur auf Wunsch (kleine Kinder koennen nicht lesen):
 	# der ?-Knopf erscheint, wenn es im Level etwas zu erklaeren gibt
 	_help_button.visible = _help_keys(data).size() > 0
+	_bedtime_check()
 
 
 func _help_keys(data: Dictionary) -> Array:
@@ -1024,19 +1110,19 @@ func _stone_uv(poly: PackedVector2Array, tex: Texture2D) -> PackedVector2Array:
 	return uv
 
 
-func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool, tex: Texture2D) -> void:
+func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool, tex: Texture2D, into: Node2D = level_root) -> void:
 	if with_shadow:
 		var sh := Polygon2D.new()
 		sh.polygon = poly
 		sh.color = Color(0.1, 0.05, 0.2, 0.22)
 		sh.position = Vector2(0, 7)
-		level_root.add_child(sh)
+		into.add_child(sh)
 	var p := Polygon2D.new()
 	p.polygon = poly
 	p.uv = _stone_uv(poly, tex)
 	p.texture = tex
 	p.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	level_root.add_child(p)
+	into.add_child(p)
 	var line := Line2D.new()
 	var pts := poly.duplicate()
 	pts.append(poly[0])
@@ -1046,7 +1132,7 @@ func _add_stone_visual(poly: PackedVector2Array, with_shadow: bool, tex: Texture
 	line.joint_mode = Line2D.LINE_JOINT_ROUND
 	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	line.end_cap_mode = Line2D.LINE_CAP_ROUND
-	level_root.add_child(line)
+	into.add_child(line)
 
 
 ## Bodenstuecke zwischen den Loechern: Liste von [von x, bis x].
@@ -1098,6 +1184,7 @@ func _make_crumbs(color: Color) -> CPUParticles2D:
 
 
 func _process(delta: float) -> void:
+	_count_time(delta)
 	_dig_sound_cd -= delta
 	_klonk_cd -= delta
 	_buzz_cd -= delta
@@ -1579,11 +1666,17 @@ func _build_ui() -> void:
 	_ui.add_child(skip)
 
 	_hint_label = _make_label(52, Color.WHITE, Color(0.25, 0.35, 0.6), 14)
-	_hint_label.position = Vector2(0, 150)
-	_hint_label.size = Vector2(FIELD.x, 80)
-	_hint_label.pivot_offset = Vector2(FIELD.x / 2.0, 40)
+	_hint_label.position = Vector2(24, 150)
+	_hint_label.size = Vector2(FIELD.x - 48, 80)
+	_hint_label.pivot_offset = Vector2(FIELD.x / 2.0 - 24, 40)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ui.add_child(_hint_label)
+
+	_moon = Schlaf.Rising.new()
+	_moon.position = Vector2(14, 130)
+	_moon.visible = false
+	_ui.add_child(_moon)
 
 	_lose_label = _make_label(84, Color.WHITE, Color(0.55, 0.3, 0.75), 18)
 	_lose_label.text = "Oh nein!"
@@ -1667,6 +1760,11 @@ func _make_button(text: String, pos: Vector2, btn_size: Vector2) -> Button:
 	b.add_theme_stylebox_override("hover", normal)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("focus", normal)
+	var off := normal.duplicate() as StyleBoxFlat # gerade nicht moeglich
+	off.bg_color = Color(0.88, 0.89, 0.92)
+	off.border_color = Color(0.77, 0.79, 0.85)
+	b.add_theme_stylebox_override("disabled", off)
+	b.add_theme_color_override("font_disabled_color", Color(0.6, 0.63, 0.7))
 	b.add_theme_color_override("font_color", Color(0.4, 0.22, 0.05))
 	b.add_theme_color_override("font_hover_color", Color(0.4, 0.22, 0.05))
 	b.add_theme_color_override("font_pressed_color", Color(0.4, 0.22, 0.05))
@@ -1686,6 +1784,10 @@ func _load_progress() -> int:
 	opt_vibe = bool(cf.get_value("einstellungen", "vibration", true))
 	hat = str(cf.get_value("spiel", "zubehoer", ""))
 	_stickers_seen = int(cf.get_value("spiel", "sticker_gesehen", 0))
+	limit_min = int(cf.get_value("spielzeit", "minuten", 0))
+	_play_day = str(cf.get_value("spielzeit", "tag", ""))
+	played = float(cf.get_value("spielzeit", "gespielt", 0.0))
+	allowed = float(cf.get_value("spielzeit", "erlaubt", 0.0))
 	for k in cf.get_value("spiel", "tage", []):
 		_days[str(k)] = true
 	for k in cf.get_value("spiel", "gesehen", []):
@@ -1706,7 +1808,12 @@ func _save_progress() -> void:
 	cf.set_value("spiel", "sticker_gesehen", _stickers_seen)
 	cf.set_value("spiel", "gesehen", _seen.keys())
 	cf.set_value("spiel", "tage", _days.keys())
-	cf.save(SAVE_PATH)
+	cf.set_value("spielzeit", "minuten", limit_min)
+	cf.set_value("spielzeit", "tag", _play_day)
+	cf.set_value("spielzeit", "gespielt", played)
+	cf.set_value("spielzeit", "erlaubt", allowed)
+	Eigene.save_safely(cf, SAVE_PATH)
+	_unsaved = 0.0
 
 
 # ---------------------------------------------------------------- Levelauswahl
@@ -1724,12 +1831,24 @@ func _world_stars(w: int) -> int:
 	return clampi(1 + int(round(4.0 * w / maxf(1.0, _world_count() - 1.0))), 1, 5)
 
 
-func _menu_page(title: String) -> Control:
+## Neue Menueseite statt der bisherigen. Seiten des Eltern-Bereichs halten ihn
+## offen (siehe _count_time).
+func _set_menu(page: Control, for_parents := false) -> void:
 	if _menu:
 		_menu.queue_free()
-	_menu = Control.new()
-	_menu.size = Vector2(FIELD)
-	_ui.add_child(_menu)
+	_menu = page
+	if for_parents:
+		page.set_meta("eltern", true)
+		_parents_until = Time.get_unix_time_from_system() + PARENTS_OPEN
+	_ui.add_child(page)
+
+
+## back: was die Zurueck-Taste von Android auf dieser Seite macht
+func _menu_page(title: String, back := _close_menu) -> Control:
+	var page := Control.new()
+	page.size = Vector2(FIELD)
+	page.set_meta("zurueck", back)
+	_set_menu(page)
 	var shade := ColorRect.new()
 	shade.color = Color(0.93, 0.96, 1.0, 0.97)
 	shade.size = Vector2(FIELD)
@@ -1754,19 +1873,18 @@ func _close_menu() -> void:
 func _open_worlds() -> void:
 	_play(SND_TAP)
 	var m := _menu_page("Welten")
-	var wardrobe := _make_button("Kugel", Vector2(14, 1160), Vector2(150, 90))
+	# Unten: Kugel, eigene Levels (falls es welche gibt), Eltern, Zurueck
+	var mine: Array = own.list.filter(func(e: Dictionary) -> bool: return Eigene.playable(e["level"]))
+	var at := [10, 158, 368, 562] if not mine.is_empty() else [14, 0, 242, 486]
+	var wide := [140, 202, 186, 148] if not mine.is_empty() else [220, 0, 236, 220]
+	var wardrobe := _make_button("Kugel", Vector2(at[0], 1160), Vector2(wide[0], 90))
 	wardrobe.add_theme_font_size_override("font_size", 30)
 	wardrobe.pressed.connect(_open_wardrobe)
 	m.add_child(wardrobe)
-	var build := _make_button("Bauen", Vector2(172, 1160), Vector2(150, 90))
-	build.add_theme_font_size_override("font_size", 30)
-	build.pressed.connect(_open_editor)
-	m.add_child(build)
-	var opts := _make_button("Einstellungen", Vector2(330, 1160), Vector2(220, 90))
-	opts.add_theme_font_size_override("font_size", 27)
-	opts.pressed.connect(_open_settings)
-	m.add_child(opts)
-	var close := _make_button("Zurück", Vector2(558, 1160), Vector2(148, 90))
+	if not mine.is_empty():
+		m.add_child(_own_button(mine, Rect2(at[1], 1160, wide[1], 90)))
+	m.add_child(_parents_button(Rect2(at[2], 1160, wide[2], 90)))
+	var close := _make_button("Zurück", Vector2(at[3], 1160), Vector2(wide[3], 90))
 	close.add_theme_font_size_override("font_size", 30)
 	close.pressed.connect(_close_menu)
 	m.add_child(close)
@@ -1801,29 +1919,62 @@ func _open_worlds() -> void:
 		scroll.scroll_vertical = maxi(0, (cur / 2) * 250 - 300)
 
 
-func _open_settings() -> void:
-	_play(SND_TAP)
-	var m := _menu_page("Einstellungen")
-	var rows := [["Musik", "opt_music"], ["Töne", "opt_sfx"], ["Vibration", "opt_vibe"]]
-	for i in rows.size():
-		var key: String = rows[i][1]
-		var b := _make_button("", Vector2(110, 260 + i * 150), Vector2(500, 110))
-		var refresh := func() -> void:
-			b.text = "%s: %s" % [rows[i][0], "an" if get(key) else "aus"]
-			b.modulate = Color.WHITE if get(key) else Color(0.75, 0.75, 0.75)
-		refresh.call()
-		b.pressed.connect(func() -> void:
-			set(key, not get(key))
-			refresh.call()
-			_save_progress()
-			_update_music(level_index)
-			_play(SND_TAP)
-			if key == "opt_vibe":
-				_buzz(60))
-		m.add_child(b)
-	var back := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
-	back.pressed.connect(_open_worlds)
-	m.add_child(back)
+## Knopf zu den eigenen Levels mit dem Bild des neusten. Der Stern zeigt, dass
+## es eines gibt, das das Kind noch nie gespielt hat.
+func _own_button(mine: Array, r: Rect2) -> Button:
+	var b := _make_button("Eigene\nLevels", r.position, r.size)
+	b.add_theme_font_size_override("font_size", 25)
+	b.add_theme_constant_override("line_spacing", -4)
+	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for s2 in ["normal", "hover", "focus", "pressed"]:
+		(b.get_theme_stylebox(s2) as StyleBoxFlat).content_margin_right = 28.0
+	b.pressed.connect(_open_own.bind(false))
+	var pic := Levelbild.new()
+	pic.main = self
+	pic.position = Vector2(28, 8)
+	pic.size = Vector2(42, 66)
+	b.add_child(pic)
+	pic.show_level(mine[0]["level"])
+	if mine.any(func(e: Dictionary) -> bool: return e["new"]):
+		var mark := EigeneSeite.Mark.new()
+		mark.kind = "neu"
+		mark.position = Vector2(r.size.x - 18, 6)
+		mark.scale = Vector2(0.8, 0.8)
+		b.add_child(mark)
+	return b
+
+
+## Knopf "Eltern" mit Schloss, absichtlich nicht so bunt wie die anderen.
+func _parents_button(r: Rect2) -> Button:
+	var b := _make_button("Eltern", r.position, r.size)
+	b.add_theme_font_size_override("font_size", 30)
+	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for s2 in ["normal", "hover", "focus", "pressed"]:
+		var sb := b.get_theme_stylebox(s2).duplicate() as StyleBoxFlat
+		sb.bg_color = Color(0.78, 0.84, 0.94) if s2 != "pressed" else Color(0.68, 0.75, 0.88)
+		sb.border_color = Color(0.5, 0.59, 0.77)
+		sb.content_margin_right = r.size.x * 0.5 - 62.0
+		b.add_theme_stylebox_override(s2, sb)
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, Color(0.2, 0.3, 0.55))
+	var lock := Control.new()
+	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lock.position = Vector2(r.size.x * 0.5 - 51.0, r.size.y * 0.5 + 2.0)
+	lock.draw.connect(func() -> void:
+		var ink := Color(0.2, 0.3, 0.55)
+		lock.draw_arc(Vector2(0, -6), 8.0, PI, TAU, 14, ink, 4.0, true)
+		lock.draw_rect(Rect2(-13, -6, 26, 20), ink)
+		lock.draw_circle(Vector2(0, 2), 3.0, Color(0.85, 0.9, 1.0))
+		lock.draw_line(Vector2(0, 2), Vector2(0, 9), Color(0.85, 0.9, 1.0), 2.5))
+	b.add_child(lock)
+	if update_url != "": # roter Punkt: neue Version
+		var dot := EigeneSeite.Mark.new()
+		dot.kind = "punkt"
+		dot.position = Vector2(r.size.x - 16.0, 8.0)
+		dot.scale = Vector2(0.55, 0.55)
+		b.add_child(dot)
+	b.pressed.connect(_open_parents)
+	return b
 
 
 ## Knopf zum Sticker-Album mit dem neusten Sticker als Bild. Neue Sticker
@@ -1860,33 +2011,209 @@ func _album_button() -> Button:
 
 func _open_album() -> void:
 	_play(SND_TAP)
-	if _menu:
-		_menu.queue_free()
 	var al = Album.new()
 	al.main = self
 	al.earned = Sticker.earned(_done.size())
 	al.fresh_from = mini(_stickers_seen, al.earned)
 	_stickers_seen = maxi(_stickers_seen, al.earned)
 	_save_progress()
-	_menu = al
-	_ui.add_child(al)
+	_set_menu(al)
 
 
-func _open_editor() -> void:
+func _open_editor(entry: Dictionary) -> void:
 	_play(SND_TAP)
-	if _menu:
-		_menu.queue_free()
-	var ed = load("res://scripts/editor.gd").new()
+	var ed := Editor.new()
 	ed.main = self
-	_menu = ed
-	_ui.add_child(ed)
+	ed.entry = entry
+	_set_menu(ed, true)
 
 
-func _open_custom(data: Dictionary) -> void:
+## Zurueck aus dem Editor. Ein leeres Level wird nicht aufbewahrt.
+func _editor_closed(entry: Dictionary) -> void:
+	if Eigene.is_blank(entry["level"]):
+		own.remove(entry["id"])
+		own.save_all()
+	_open_own(true, entry["id"])
+
+
+## Eigene Levels: Bilderliste fuer Kinder oder die Verwaltung fuer Eltern.
+func _open_own(for_parents: bool, id := 0) -> Control:
+	_play(SND_TAP)
+	var page := EigeneSeite.new()
+	page.main = self
+	page.parent = for_parents
+	page.show_id = id
+	_set_menu(page, for_parents)
+	return page
+
+
+func _open_custom(entry: Dictionary, from: String) -> void:
 	if _menu:
 		_menu.queue_free()
 		_menu = null
-	_load_special(data, "eigen", 0)
+	if _sleep:
+		_sleep.visible = false # Eltern probieren ein Level aus
+	_custom_entry = entry
+	_custom_from = from
+	if from == "kind" and entry["new"]:
+		entry["new"] = false
+		own.save_all()
+	var data: Dictionary = entry["level"].duplicate(true)
+	data["hint"] = entry["name"]
+	_load_special(data, "eigen", int(data.get("look", 0)) * LEVELS_PER_WORLD)
+
+
+# ---------------------------------------------------------------- Eltern-Bereich
+
+## Offen, solange eine seiner Seiten zu sehen ist, und beim Ausprobieren eines
+## Levels noch eine Weile. "Zurueck" schliesst ihn wieder ab, ebenso eine laenger
+## weggelegte App (dann hat vielleicht schon das Kind das Handy).
+func _parents_ok() -> bool:
+	return Time.get_unix_time_from_system() < _parents_until
+
+
+## Rechenaufgabe zeigen (ausser der Bereich ist schon offen).
+func _ask_parents(on_open: Callable, on_back: Callable) -> void:
+	_play(SND_TAP)
+	if _parents_ok():
+		on_open.call()
+		return
+	var gate := Tor.new()
+	gate.main = self
+	gate.on_open = on_open
+	gate.on_back = on_back
+	_set_menu(gate)
+
+
+func _open_parents() -> void:
+	_ask_parents(func() -> void:
+		var page := Eltern.new()
+		page.main = self
+		page.page = "zeit" if _sleep and time_left() <= 0.0 else "seite"
+		_set_menu(page, true), _leave_parents)
+
+
+func _leave_parents() -> void:
+	_parents_until = 0.0
+	if _sleep == null:
+		_open_worlds()
+		return
+	_close_menu()
+	if time_left() > 0.0:
+		_wake_up()
+	else:
+		_bedtime_check()
+
+
+# ---------------------------------------------------------------- Spielzeit
+
+## Sekunden bis zum Schluss fuer heute.
+func time_left() -> float:
+	return maxf(limit_min * 60.0, allowed) - played if limit_min > 0 else INF
+
+
+func _check_day() -> void:
+	var today := Tageslevel.today()
+	if today != _play_day:
+		_play_day = today
+		played = 0.0
+		allowed = 0.0
+
+
+## Einmal pro Sekunde: Spielzeit zaehlen, Mond zeigen, einschlafen, aufwachen.
+func _count_time(delta: float) -> void:
+	_second += delta
+	if _second < 1.0:
+		return
+	var step := minf(_second, 5.0)
+	_second = 0.0
+	_check_day()
+	if _menu and _menu.has_meta("eltern"):
+		if _parents_ok():
+			_parents_until = Time.get_unix_time_from_system() + PARENTS_OPEN
+		else:
+			_leave_parents()
+	if _sleep == null and not _parents_ok():
+		played += step
+		_unsaved += step
+		if _unsaved >= 30.0:
+			_save_progress()
+	var left := time_left()
+	_moon.visible = _sleep == null and left < MOON
+	_moon.left = clampf(left / MOON, 0.0, 1.0)
+	if _sleep:
+		if left > 0.0 and _menu == null and _sleep.visible:
+			_wake_up() # neuer Tag
+	elif left < -OVERTIME and not _parents_ok():
+		_fall_asleep()
+
+
+## Beim Start jedes Levels: Ist die Zeit um, geht die Kugel schlafen.
+func _bedtime_check() -> void:
+	if time_left() > 0.0 or _parents_ok():
+		return
+	if _sleep == null:
+		_fall_asleep()
+	else:
+		_sleep.visible = true
+		level_root.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _fall_asleep() -> void:
+	if _menu:
+		_menu.queue_free()
+		_menu = null
+	_sleep = Schlaf.new()
+	_sleep.main = self
+	_ui.add_child(_sleep)
+	_moon.visible = false
+	level_root.process_mode = Node.PROCESS_MODE_DISABLED
+	_update_music(level_index)
+	_save_progress()
+	DisplayServer.screen_set_keep_on(false) # das Handy darf auch einschlafen
+
+
+func _wake_up() -> void:
+	_sleep.queue_free()
+	_sleep = null
+	DisplayServer.screen_set_keep_on(true)
+	if _win_box.visible: # geschafftes Level: weiter geht es mit "Weiter"
+		level_root.process_mode = Node.PROCESS_MODE_INHERIT
+		_update_music(level_index)
+	else:
+		_reload()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back_button()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if _play_day != "":
+			_save_progress()
+
+
+var _back_at := -10000 # letztes "Zurueck" im Spiel (Millisekunden)
+
+
+## Zurueck-Taste von Android: eine Seite zurueck, nie aus dem Spiel hinaus. Im
+## Level zaehlt erst das zweite Mal kurz nacheinander, denn beim Graben am Rand
+## wischt man leicht aus Versehen "zurueck".
+func _on_back_button() -> void:
+	if _menu:
+		if _menu.has_method("go_back"):
+			_menu.go_back()
+		else:
+			_menu.get_meta("zurueck", _close_menu).call()
+	elif _sleep == null or not _sleep.visible:
+		var now := Time.get_ticks_msec()
+		if now - _back_at > 2500:
+			_back_at = now
+			return
+		_back_at = -10000
+		if _special != "":
+			_on_prev()
+		else:
+			_open_worlds()
 
 
 func _start_daily() -> void:
@@ -1904,7 +2231,7 @@ func _hat_open(id: String) -> bool:
 ## Kleiderschrank: Zubehoer fuer die gruene Kugel, freigeschaltet durch geschaffte Level.
 func _open_wardrobe() -> void:
 	_play(SND_TAP)
-	var m := _menu_page("Deine Kugel")
+	var m := _menu_page("Deine Kugel", _open_worlds)
 	var info := _make_label(32, Color(0.2, 0.3, 0.55), Color.WHITE, 6)
 	info.text = "Geschafft: %d Level, %d Tageslevel" % [_done.size(), _days.size()]
 	info.position = Vector2(0, 120)
@@ -1937,6 +2264,10 @@ func _open_wardrobe() -> void:
 		if not open:
 			spr.modulate = Color(0.35, 0.35, 0.38, 0.55)
 		tile.add_child(spr)
+		if open:
+			var face := KulliScript.Gesicht.new()
+			face.skin = "green"
+			spr.add_child(face)
 		if id != "":
 			var acc = Huete.new()
 			acc.kind = id
@@ -2013,7 +2344,7 @@ func _world_tile(w: int, current: bool) -> Control:
 
 func _open_world(w: int) -> void:
 	_play(SND_TAP)
-	var m := _menu_page("Welt %d: %s" % [w + 1, _world_name(w)])
+	var m := _menu_page("Welt %d: %s" % [w + 1, _world_name(w)], _open_worlds)
 	var stars := StarRow.new()
 	stars.count = _world_stars(w)
 	stars.position = Vector2(260, 125)
@@ -2099,14 +2430,23 @@ func _on_next() -> void:
 	_load_level((level_index + 1) % ALL_LEVELS.size())
 
 
-## Zurueck aus Tageslevel oder eigenem Level: normales Level laden, Menue oeffnen.
+## Zurueck aus Tageslevel oder eigenem Level: normales Level laden und dorthin
+## zurueck, wo es gestartet wurde.
 func _leave_special() -> void:
 	var mode := _special
 	_load_level(level_index)
-	if mode == "eigen":
-		_open_editor()
-	else:
+	if _sleep and _sleep.visible:
+		return # inzwischen eingeschlafen
+	if mode != "eigen":
 		_open_worlds()
+	elif _custom_from == "kind":
+		_open_own(false)
+	elif not _parents_ok():
+		_leave_parents()
+	elif _custom_from == "editor":
+		_open_editor(_custom_entry)
+	else:
+		_open_own(true, _custom_entry["id"])
 
 
 func _restart_if_same(id: int) -> void:
@@ -2132,6 +2472,11 @@ func _show_win() -> void:
 		for h in Huete.ALL:
 			if h.get("days", 0) > before_days and h.get("days", 0) <= _days.size():
 				_unlock_label.text = "Neu für deine Kugel:\n%s!" % h["name"]
+	elif _special == "eigen":
+		_custom_entry["done"] = true
+		if _custom_from == "kind":
+			_custom_entry["won"] = true
+		own.save_all()
 	elif _special == "":
 		var before := _done.size()
 		_done[level_index] = true

@@ -59,6 +59,11 @@ func _ready() -> void:
 	_show_page()
 
 
+## Android-Zurueck
+func go_back() -> void:
+	main._open_worlds()
+
+
 func _show_page() -> void:
 	var first := page * Sticker.PER_PAGE
 	var have := clampi(earned - first, 0, Sticker.PER_PAGE)
