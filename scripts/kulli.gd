@@ -10,9 +10,11 @@ signal touched(other: RigidBody2D)
 const SKINS := {
 	"yellow": preload("res://assets/sprites/kulli_yellow.png"),
 	"blue": preload("res://assets/sprites/kulli_blue.png"),
-	"red": preload("res://assets/sprites/kulli_red.png"),
-	"green": preload("res://assets/sprites/kulli_green.png"),
+	# Rot und Gruen ohne gemaltes Gesicht: das zeichnet gesicht.gd
+	"red": preload("res://assets/sprites/kulli_red_koerper.png"),
+	"green": preload("res://assets/sprites/kulli_green_koerper.png"),
 }
+const Gesicht := preload("res://scripts/gesicht.gd")
 
 var skin := "red"
 var is_hero := false
@@ -28,6 +30,7 @@ var draw_scale := 1.0
 var _shape: CircleShape2D
 var _sprite: Sprite2D
 var _brows: Node2D
+var face: Node2D # Gesicht (nur Rot und Gruen)
 var _reset_requested := false
 var _prev_vel := Vector2.ZERO
 var _wob_t := 10.0
@@ -65,6 +68,11 @@ func _ready() -> void:
 	_sprite.texture = SKINS.get(skin, SKINS["red"])
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_sprite)
+
+	if skin in ["red", "green"]:
+		face = Gesicht.new()
+		face.skin = skin
+		_sprite.add_child(face)
 
 	# Boese Augenbrauen (in Bildkoordinaten des Sprites, 128 x 128)
 	_brows = Node2D.new()
@@ -138,7 +146,14 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 
 
 ## Trampolin: Geschwindigkeit setzen (wird im naechsten Physikschritt uebernommen).
+## Gesicht: kurze Stimmung (mampf, juhu, staunen, schwindlig)
+func emote(m: String, dur: float) -> void:
+	if face:
+		face.emote(m, dur)
+
+
 func launch(vel: Vector2) -> void:
+	emote("juhu", 0.9)
 	_launch_vel = vel
 	_launch = true
 	_wob_amp = -0.35
@@ -148,6 +163,7 @@ func launch(vel: Vector2) -> void:
 
 ## Portal: an eine andere Stelle springen, kommt sanft heraus.
 func teleport(to: Vector2) -> void:
+	emote("staunen", 0.8)
 	# Direkt beim Physik-Server versetzen, nicht in _integrate_forces: dort haelt
 	# die Kollisionsvorhersage (CCD) den Sprung fuer eine Bewegung durch Stein und
 	# Sand und schleudert die Kugel weit aus dem Feld (sie landet dann am Start).
@@ -172,6 +188,8 @@ func _physics_process(_delta: float) -> void:
 			_wob_dir = (_prev_vel - linear_velocity).normalized()
 			_wob_t = 0.0
 		bumped.emit(change)
+		if change > 1150.0:
+			emote("schwindlig", 0.9)
 	_prev_vel = linear_velocity
 
 
@@ -209,13 +227,16 @@ func _process(delta: float) -> void:
 
 	var base := (radius * 2.0 + 4.0) / _sprite.texture.get_width() * draw_scale
 	var lean := clampf(linear_velocity.x * 0.0009, -0.28, 0.28)
-	var face := Transform2D(lean, Vector2(base, base), 0.0, Vector2.ZERO)
+	var face_tf := Transform2D(lean, Vector2(base, base), 0.0, Vector2.ZERO)
 	# Gesicht bleibt aufrecht: Drehung des Koerpers wieder herausnehmen
-	var local := Transform2D(-rotation, Vector2.ZERO) * deform * face
+	var local := Transform2D(-rotation, Vector2.ZERO) * deform * face_tf
 	# Beim Zusammensacken bleibt die Unterseite am Boden
 	local.origin = Vector2.ZERO
 	_sprite.transform = local
-	_brows.visible = danger and not eaten
+	if face:
+		face.angry = danger and not eaten
+	else:
+		_brows.visible = danger and not eaten
 	queue_redraw()
 
 

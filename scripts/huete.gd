@@ -1,7 +1,7 @@
 extends Node2D
 ## Zubehoer fuer die gruene Kugel (Huete, Brille, Krone ...).
 ## Gezeichnet in Bildkoordinaten des Kugel-Sprites (128 x 128, Mitte = 0,0),
-## damit es sich mit dem Gesicht mitverformt. Augen bei (-27,-11) und (23,-11),
+## damit es sich mit dem Gesicht mitverformt. Augen bei (-25,-11) und (25,-11),
 ## Oberkante der Kugel bei etwa y = -62.
 
 ## Reihenfolge = Freischalt-Reihenfolge. need = so viele geschaffte Level.
@@ -110,12 +110,12 @@ func _draw() -> void:
 			draw_circle(tip + Vector2(-3, -3), 3.5, Color(1.0, 0.7, 0.75))
 		"brille":
 			var dark := Color(0.08, 0.08, 0.12)
-			for e in [Vector2(-27, -11), Vector2(23, -11)]:
+			for e in [Vector2(-25, -11), Vector2(25, -11)]:
 				draw_circle(e, 18.0, dark)
 				draw_circle(e + Vector2(-6, -7), 5.0, Color(1, 1, 1, 0.45))
-			draw_line(Vector2(-10, -14), Vector2(6, -14), dark, 5.0, true)
-			draw_line(Vector2(-44, -14), Vector2(-58, -20), dark, 5.0, true)
-			draw_line(Vector2(40, -14), Vector2(56, -20), dark, 5.0, true)
+			draw_line(Vector2(-8, -14), Vector2(8, -14), dark, 5.0, true)
+			draw_line(Vector2(-42, -14), Vector2(-57, -20), dark, 5.0, true)
+			draw_line(Vector2(42, -14), Vector2(57, -20), dark, 5.0, true)
 		"blume":
 			var c := Vector2(-32, -50)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(6, 4), c + Vector2(30, -2), c + Vector2(14, 14)]), Color(0.2, 0.55, 0.15))

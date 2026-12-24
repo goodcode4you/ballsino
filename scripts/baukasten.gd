@@ -1,5 +1,5 @@
 extends RefCounted
-## Baukasten fuer Levels mit den neuen Elementen (Eis, Magnet, Wasser, Schalter
+## Baukasten fuer Levels mit den neuen Elementen (Eis, Magnet, Wolke, Schalter
 ## mit Tuer), gemischt mit bekannten Gefahren. Das Spielfeld wird in drei Baender
 ## geteilt; jedes bekommt einen zufaelligen Baustein. Gleicher Startwert ergibt
 ## immer dasselbe Level. Benutzt von tools/levelgen6.gd (Levels 401-500) und
@@ -41,7 +41,7 @@ func _build(seed_value: int, tier: int):
 	d["hero"] = {"pos": Vector2(roundf(hero_x), 270), "r": 36.0}
 	blocked.append([Vector2(hero_x, 300), 70.0])
 	# Mindestens ein neues Element: das erste Band oder ein zufaelliges
-	var new_mods := ["ice_ramp", "ice_floor", "water", "magnet", "door"]
+	var new_mods := ["ice_ramp", "ice_floor", "cloud", "magnet", "door"]
 	var old_mods := ["shelves", "spikes", "laser", "bee", "boulder_switch", "shelves"]
 	var main_band := rng.randi_range(0, 2)
 	var mods: Array = []
@@ -114,8 +114,8 @@ func _hint() -> String:
 		return ["Drück den Schalter!", "Schalter öffnet die Tür!", "Erst der Schalter!"][rng.randi_range(0, 2)]
 	if "magnet" in tags:
 		return ["Der Magnet zieht!", "Vorsicht, Magnet!"][rng.randi_range(0, 1)]
-	if "water" in tags:
-		return ["Im Wasser sinkst du langsam!", "Ab ins Wasser!"][rng.randi_range(0, 1)]
+	if "cloud" in tags:
+		return ["In der Wolke schwebst du!", "Ab in die Wolke!"][rng.randi_range(0, 1)]
 	if "ice" in tags:
 		return ["Eis ist glatt!", "Rutsch übers Eis!"][rng.randi_range(0, 1)]
 	return "Los geht's!"
@@ -138,7 +138,7 @@ func _free(p: Vector2, r: float) -> bool:
 	for sw in d.get("switches", []):
 		if sw["door"].grow(r).has_point(p):
 			return false
-	for wa in d.get("water", []):
+	for wa in d.get("clouds", []):
 		if wa.grow(r * 0.5).has_point(p) and not wa.has_point(p):
 			return false
 	for l in d.get("lasers", []):
@@ -148,7 +148,7 @@ func _free(p: Vector2, r: float) -> bool:
 
 
 func _in_sand(p: Vector2, _r: float) -> bool:
-	for wa in d.get("water", []):
+	for wa in d.get("clouds", []):
 		if wa.has_point(p):
 			return false
 	return true
@@ -234,9 +234,9 @@ func _m_ice_floor(y0: float, y1: float) -> bool:
 	return true
 
 
-## Wasserbecken ohne Sand: man sinkt langsam und kann steuern.
-func _m_water(y0: float, y1: float) -> bool:
-	if d.has("water"):
+## Wolke in einer Hoehle im Sand: man schwebt langsam und kann steuern.
+func _m_cloud(y0: float, y1: float) -> bool:
+	if d.has("clouds"):
 		return _m_spikes(y0, y1)
 	var w := rng.randf_range(260, 460)
 	var x := rng.randf_range(X0, X1 - w)
@@ -245,12 +245,12 @@ func _m_water(y0: float, y1: float) -> bool:
 	var rect := Rect2(roundf(x), roundf(y), roundf(w), roundf(h))
 	if rect.end.y > 1240.0:
 		rect.size.y = 1240.0 - rect.position.y
-	d["water"] = [rect]
-	# Sand um das Becken herum, das Becken selbst ist frei
+	d["clouds"] = [rect]
+	# Sand um die Wolke herum, die Wolke selbst ist frei
 	d["dough"] = _subtract(Rect2(20, 300, 680, 940), rect)
 	_block(rect.get_center(), 0.0)
 	slots.append([Vector2(rect.position.x + rect.size.x * rng.randf_range(0.25, 0.75), rect.end.y - 50), 46.0])
-	# Stacheln am Boden des Beckens
+	# Stacheln am Boden unter der Wolke
 	if rng.randf() < 0.75:
 		var sp := Vector2(rect.position.x + rect.size.x * rng.randf_range(0.15, 0.85), rect.end.y - 18)
 		if not d.has("spikes"):
@@ -259,7 +259,7 @@ func _m_water(y0: float, y1: float) -> bool:
 			d["spikes"].append({"pos": sp.round(), "r": 16.0})
 			_block(sp, 40.0)
 	blocked.append([rect.get_center(), 0.0])
-	tags.append("water")
+	tags.append("cloud")
 	return true
 
 

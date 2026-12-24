@@ -248,9 +248,19 @@ def bubble():
     return finish(room(mix((b, 0), (ping, 0.05)), 0.15, 0.15), 0.16, 0.04)
 
 
+def puff():
+    # weiches «pff», wenn die Kugel in eine Wolke fliegt
+    n = int(0.4 * SR)
+    x = bandpass(rng.standard_normal(n), 250, 1400)
+    e = env_exp(0.4, 0.1, attack=0.035)
+    whump = sweep(170, 95, 0.4, 0.5) * env_exp(0.4, 0.07, attack=0.01) * 0.6
+    shimmer = instrument([(0.03, 0.25, 8, 91, 45, 0)])[:int(0.4 * SR)] * 0.12
+    return finish(room(mix((x * e, 0), (whump, 0), (shimmer, 0)), 0.25, 0.2), 0.42, 0.15)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, f in [('yay', yay), ('lose', lose), ('tap', tap), ('plop', plop), ('chomp', chomp),
                     ('dig', dig), ('zap', zap), ('boom', boom), ('whoosh', whoosh),
-                    ('boing', boing), ('bubble', bubble)]:
+                    ('boing', boing), ('bubble', bubble), ('puff', puff)]:
         save(name, f(), 0.6 if name == 'tap' else 0.84)
