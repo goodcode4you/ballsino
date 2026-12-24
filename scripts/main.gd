@@ -122,6 +122,7 @@ var opt_vibe := true
 var hat := "" # gewaehltes Zubehoer der gruenen Kugel
 var _unlock_label: Label
 var _seen := {} # Elemente, zu denen die Hilfe schon gezeigt wurde
+var _help_button: Button
 var _help_queue: Array = []
 const Hilfe := preload("res://scripts/hilfe.gd")
 
@@ -144,7 +145,7 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -9.0
+	_music.volume_db = -12.0
 	add_child(_music)
 	_build_ui()
 	var start := _load_progress()
@@ -277,10 +278,8 @@ func _maybe_screenshot() -> void:
 				"spielen":
 					if _menu and _menu.has_method("_play"):
 						_menu._play()
-				"hilfe": # Hilfe-Einblendung auch im Test zeigen
-					_force_help = true
-					_seen.clear()
-					_queue_help(ALL_LEVELS[level_index])
+				"hilfe": # wie der ?-Knopf
+					_on_help_pressed()
 				"ok": # Hilfe wegklicken
 					for c in _ui.get_children():
 						if c is Hilfe:
@@ -656,17 +655,22 @@ func _build_level(data: Dictionary, index: int) -> void:
 	_hint_time = 0.0
 	_win_box.visible = false
 	_lose_label.visible = false
-	_queue_help(data)
+	# Erklaerungen nur auf Wunsch (kleine Kinder koennen nicht lesen):
+	# der ?-Knopf erscheint, wenn es im Level etwas zu erklaeren gibt
+	_help_button.visible = _help_keys(data).size() > 0
 
 
-## Neue Elemente in diesem Level der Reihe nach erklaeren (jedes nur einmal).
-func _queue_help(data: Dictionary) -> void:
-	_help_queue.clear()
-	if OS.get_cmdline_user_args().size() > 0 and not _force_help:
-		return
+func _help_keys(data: Dictionary) -> Array:
+	var keys: Array = []
 	for key in Hilfe.TEXTS.keys():
-		if data.has(key) and not data[key].is_empty() and not _seen.has(key):
-			_help_queue.append(key)
+		if data.has(key) and not data[key].is_empty():
+			keys.append(key)
+	return keys
+
+
+## Alle Elemente dieses Levels der Reihe nach erklaeren (?-Knopf).
+func _queue_help(data: Dictionary) -> void:
+	_help_queue = _help_keys(data)
 	if not _help_queue.is_empty():
 		_show_next_help.call_deferred(_load_id)
 
@@ -675,6 +679,11 @@ var _force_help := false # nur fuer Bildschirmfotos
 var _custom_level := {} # Tageslevel oder eigenes Level aus dem Editor
 var _days := {} # geschaffte Tageslevel ("2026-12-24" -> true)
 const Tageslevel := preload("res://scripts/tageslevel.gd")
+
+
+func _on_help_pressed() -> void:
+	_play(SND_TAP)
+	_queue_help(_custom_level if _special != "" else ALL_LEVELS[level_index])
 
 
 func _show_next_help(id: int) -> void:
@@ -1332,6 +1341,12 @@ func _build_ui() -> void:
 	restart.add_theme_font_size_override("font_size", 34)
 	restart.pressed.connect(_on_restart)
 	_ui.add_child(restart)
+	_help_button = _make_button("?", Vector2(648, 126), Vector2(60, 60))
+	_help_button.add_theme_font_size_override("font_size", 32)
+	_help_button.modulate = Color(1, 1, 1, 0.8)
+	_help_button.pressed.connect(_on_help_pressed)
+	_help_button.visible = false
+	_ui.add_child(_help_button)
 	var tip := _make_button("Tipp", Vector2(392, 22), Vector2(108, 80))
 	tip.add_theme_font_size_override("font_size", 34)
 	tip.pressed.connect(_show_tip)
