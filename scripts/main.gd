@@ -70,6 +70,7 @@ const SND_WHOOSH := preload("res://assets/sounds/whoosh.wav")
 const SND_BOING := preload("res://assets/sounds/boing.wav")
 const SND_BUBBLE := preload("res://assets/sounds/bubble.wav")
 const SND_LOSE := preload("res://assets/sounds/lose.wav")
+const SND_PUFF := preload("res://assets/sounds/puff.wav")
 const MUSIC := [
 	preload("res://assets/music/welt1.ogg"), preload("res://assets/music/welt2.ogg"),
 	preload("res://assets/music/welt3.ogg"), preload("res://assets/music/welt4.ogg"),
@@ -111,6 +112,8 @@ const PORTAL_COLORS := [Color(0.65, 0.35, 1.0), Color(0.2, 0.75, 1.0), Color(1.0
 var _crumbs: CPUParticles2D
 var _crumb_timer := 0.0
 var _dig_sound_cd := 0.0
+var _cloud_sound_cd := 0.0
+var _test_mood := "" # nur fuer Bildschirmfotos
 var _buzz_cd := 0.0
 var _plop_cd := 0.0
 var _players: Array = []
@@ -252,6 +255,8 @@ func _maybe_screenshot() -> void:
 					_dig(Vector2(n[0], n[1]), Vector2(n[2], n[3]))
 				"tilt":
 					_test_tilt = float(v)
+				"gesicht": # alle Kugeln zeigen diese Stimmung (fuer Bildschirmfotos)
+					_test_mood = v
 				"swipe": # echter Fingerwisch, z.B. fuer die Weltenuebersicht
 					var w4 := v.split_floats(",")
 					await _test_swipe(Vector2(w4[0], w4[1]), Vector2(w4[2], w4[3]))
@@ -378,6 +383,18 @@ func _buzz(ms: int) -> void:
 		Input.vibrate_handheld(ms)
 
 
+## Mehrere kurze Vibrationen hintereinander: [an, Pause, an, Pause, ...] in ms.
+func _buzz_pattern(parts: Array) -> void:
+	var at := 0.0
+	for i in parts.size():
+		if i % 2 == 0:
+			if at <= 0.0:
+				_buzz(parts[i])
+			else:
+				get_tree().create_timer(at).timeout.connect(_buzz.bind(parts[i]))
+		at += parts[i] / 1000.0
+
+
 func _exit_tree() -> void:
 	# Musik sauber anhalten, sonst meldet Godot beim Beenden belegte Ressourcen
 	if _music:
@@ -431,6 +448,10 @@ var _special_look := 0
 
 
 func _build_level(data: Dictionary, index: int) -> void:
+	if data.has("water"): # aeltere eigene Levels: aus Wasser wurde die Wolke
+		data = data.duplicate()
+		data["clouds"] = data.get("clouds", []) + data["water"]
+		data.erase("water")
 	if level_root:
 		level_root.queue_free()
 	_load_id += 1
@@ -503,9 +524,11 @@ func _build_level(data: Dictionary, index: int) -> void:
 		var ice := Elemente.Ice.new()
 		ice.poly = ic
 		level_root.add_child(ice)
-	for wa in data.get("water", []):
-		var w := Elemente.Water.new()
+	for wa in data.get("clouds", []):
+		var w := Elemente.Wolke.new()
 		w.rect = wa
+		w.look = world["name"]
+		w.body_entered.connect(_on_cloud_entered)
 		level_root.add_child(w)
 	for mg in data.get("magnets", []):
 		var m := Elemente.Magnet.new()
@@ -666,6 +689,75 @@ func _help_keys(data: Dictionary) -> Array:
 		if data.has(key) and not data[key].is_empty():
 			keys.append(key)
 	return keys
+
+
+## Weiches "Pff", wenn die eigene Kugel in eine Wolke fliegt.
+func _on_cloud_entered(body: Node) -> void:
+	if body == hero and _cloud_sound_cd <= 0.0 and not level_done:
+		_play(SND_PUFF, -5.0, randf_range(0.92, 1.08))
+		_cloud_sound_cd = 0.6
+		hero.emote("juhu", 0.7)
+
+
+## Gesichter: Wohin schauen die Kugeln, wer hat Angst?
+## Die gruene Kugel schaut zum naechsten Happen und fuerchtet sich vor
+## groesseren Roten, Stachelkugeln und Bienen in der Naehe. Kleinere Rote
+## schauen zur gruenen Kugel und bekommen Angst, wenn sie naeher kommt.
+func _update_faces() -> void:
+	if hero.face == null:
+		return
+	var hp: Vector2 = hero.global_position
+	var hr: float = hero.radius
+	var food_dist := INF
+	var food_dir := Vector2.ZERO
+	var fear_dist := INF
+	var fear_dir := Vector2.ZERO
+	for g in greens:
+		if not is_instance_valid(g) or g.eaten:
+			continue
+		var d: Vector2 = g.global_position - hp
+		var gap: float = d.length() - hr - g.radius
+		if g.danger:
+			if gap < fear_dist:
+				fear_dist = gap
+				fear_dir = d
+		elif gap < food_dist:
+			food_dist = gap
+			food_dir = d
+		if g.face:
+			g.face.look = (-d).normalized() * 0.8
+			g.face.scared = not g.danger and gap < 150.0 and not level_done
+	for sp in _spikes:
+		if is_instance_valid(sp):
+			var d: Vector2 = sp.global_position - hp
+			var gap: float = d.length() - hr - sp.radius
+			if gap < fear_dist:
+				fear_dist = gap
+				fear_dir = d
+	for bee in _bees:
+		if is_instance_valid(bee):
+			var d: Vector2 = bee.global_position - hp
+			var gap: float = d.length() - hr - Bee.RADIUS - 60.0
+			if gap < fear_dist:
+				fear_dist = gap
+				fear_dir = d
+	var afraid := fear_dist < 70.0 and not level_done
+	hero.face.scared = afraid
+	if afraid:
+		hero.face.look = fear_dir.normalized()
+	elif food_dir != Vector2.ZERO:
+		hero.face.look = food_dir.normalized() * clampf(1.2 - food_dist / 900.0, 0.4, 1.0)
+	else:
+		hero.face.look = Vector2.ZERO
+	if _test_mood != "":
+		for k in kullis:
+			if is_instance_valid(k) and k.face:
+				k.face.scared = _test_mood == "angst"
+				k.face.angry = _test_mood == "boese"
+				if not _test_mood in ["angst", "boese", "blinzeln"]:
+					k.face.emote(_test_mood, 1.0)
+				if _test_mood == "blinzeln":
+					k.face._blink = 0.1
 
 
 ## Alle Elemente dieses Levels der Reihe nach erklaeren (?-Knopf).
@@ -930,6 +1022,7 @@ func _make_crumbs(color: Color) -> CPUParticles2D:
 
 func _process(delta: float) -> void:
 	_dig_sound_cd -= delta
+	_cloud_sound_cd -= delta
 	_buzz_cd -= delta
 	_plop_cd -= delta
 	_crumb_timer -= delta
@@ -947,6 +1040,7 @@ func _process(delta: float) -> void:
 	if hero and is_instance_valid(hero) and not hero.eaten:
 		_update_danger()
 		knete.brush_radius = maxf(KneteScript.BRUSH_RADIUS, hero.radius + 16.0)
+		_update_faces()
 	# Hinweis sanft pulsieren lassen
 	if _hint_label.visible:
 		_hint_time += delta
@@ -1228,7 +1322,9 @@ func _on_touched(other) -> void:
 		_update_danger()
 		if greens.is_empty():
 			level_done = true
+			hero.emote("juhu", 5.0)
 			_burst_confetti(hero.global_position + Vector2(0, -20))
+			_celebrate()
 			get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
 			get_tree().create_timer(1.1).timeout.connect(_show_win_if_same.bind(_load_id))
 	else:
@@ -1255,7 +1351,14 @@ func _eat(eater, food) -> void:
 	food.set_deferred("collision_layer", 0)
 	food.set_deferred("collision_mask", 0)
 	_play(SND_CHOMP, 0.0, randf_range(0.95, 1.1))
-	_buzz(40)
+	eater.emote("mampf", 0.6)
+	food.emote("staunen", 0.3)
+	if eater == hero:
+		# Die anderen kleinen Roten erschrecken
+		for g in greens:
+			if is_instance_valid(g) and g != food and not g.eaten and not g.danger:
+				g.emote("staunen", 0.6)
+	_buzz_pattern([35, 90, 35]) # mampf-mampf
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(food, "global_position", eater.global_position, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
@@ -1298,6 +1401,44 @@ func _burst_confetti(at: Vector2) -> void:
 	p.color_initial_ramp = g
 	level_root.add_child(p)
 	p.emitting = true
+
+
+## Fest beim Gewinnen: Konfetti regnet ueber den ganzen Bildschirm, die Kugel
+## huepft vor Freude, das Handy vibriert froehlich.
+func _celebrate() -> void:
+	var rain := CPUParticles2D.new()
+	rain.position = Vector2(FIELD.x / 2.0, -30)
+	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	rain.emission_rect_extents = Vector2(FIELD.x / 2.0, 10)
+	rain.one_shot = true
+	rain.amount = 170
+	rain.lifetime = 3.6
+	rain.explosiveness = 0.55
+	rain.direction = Vector2(0, 1)
+	rain.spread = 25.0
+	rain.initial_velocity_min = 80.0
+	rain.initial_velocity_max = 220.0
+	rain.gravity = Vector2(0, 260)
+	rain.damping_min = 10.0
+	rain.damping_max = 30.0
+	rain.angular_velocity_min = -420.0
+	rain.angular_velocity_max = 420.0
+	rain.scale_amount_min = 8.0
+	rain.scale_amount_max = 15.0
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+	g.colors = PackedColorArray([
+		Color(1.0, 0.4, 0.5), Color(1.0, 0.83, 0.2), Color(0.4, 0.85, 0.45),
+		Color(0.35, 0.65, 1.0), Color(0.75, 0.5, 1.0), Color(1.0, 0.6, 0.2)])
+	rain.color_initial_ramp = g
+	level_root.add_child(rain)
+	rain.emitting = true
+	# Freudenspruenge (nur das Bild, die Physik bleibt in Ruhe)
+	var tw := create_tween()
+	for i in 3:
+		tw.tween_property(hero, "draw_scale", 1.22, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(hero, "draw_scale", 1.0, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_buzz_pattern([50, 80, 50, 80, 120])
 
 
 # ---------------------------------------------------------------- Oberflaeche

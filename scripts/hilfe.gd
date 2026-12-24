@@ -22,7 +22,7 @@ const TEXTS := {
 	"bricks": "Eine Ziegelmauer! Nur eine Bombe kann sie sprengen.",
 	"ice": "Eis! Darauf rutscht alles ganz schnell.",
 	"magnets": "Ein Magnet! Er zieht Kugeln zu sich hin.",
-	"water": "Wasser! Darin sinken Kugeln ganz langsam.",
+	"clouds": "Eine Wolke! Darin schweben Kugeln ganz langsam nach unten.",
 	"switches": "Ein Schalter! Drück ihn mit einer Kugel oder einem Felsen, dann geht die Tür auf.",
 }
 
@@ -42,7 +42,7 @@ static func where(key: String, data: Dictionary) -> Vector2:
 			return Vector2(e["a"])
 		"floor_holes":
 			return Vector2(e["x"], 1240)
-		"bricks", "water":
+		"bricks", "clouds":
 			return (e as Rect2).get_center()
 		"ice":
 			var c := Vector2.ZERO
@@ -57,7 +57,7 @@ static func spot_radius(key: String, data: Dictionary) -> float:
 	match key:
 		"carousels", "windmills":
 			return float(e.get("r", 170.0)) + 20.0
-		"water", "bricks":
+		"clouds", "bricks":
 			return minf(160.0, (e as Rect2).size.length() * 0.5)
 		"lasers", "thorns", "ice":
 			return 110.0

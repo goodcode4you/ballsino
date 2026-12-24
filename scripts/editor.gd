@@ -3,13 +3,14 @@ extends Control
 ## spielen sie. Das Spielfeld wird verkleinert gezeigt; unten liegen die Werkzeuge.
 ## Gespeichert wird im gleichen Format wie die eingebauten Levels.
 
+const Elemente := preload("res://scripts/elemente.gd")
 const SAVE := "user://eigene.cfg"
 const FIELD := Vector2(720, 1280)
 const SC := 0.70
 const OFF := Vector2(108, 116)
 const RED_SIZES := {"rot_s": 22.0, "rot_m": 32.0, "rot_l": 46.0}
 const TOOLS := [
-	["gruen", "Grün"], ["rot_s", "Rot S"], ["rot_m", "Rot M"], ["rot_l", "Rot L"], ["stein", "Stein"], ["eis", "Eis"], ["wasser", "Wasser"],
+	["gruen", "Grün"], ["rot_s", "Rot S"], ["rot_m", "Rot M"], ["rot_l", "Rot L"], ["stein", "Stein"], ["eis", "Eis"], ["wolke", "Wolke"],
 	["stachel", "Stachel"], ["laser", "Laser"], ["biene", "Biene"], ["fels", "Felsen"], ["magnet", "Magnet"], ["weg", "Weg"], ["leer", "Leeren"],
 ]
 
@@ -72,6 +73,9 @@ func _load_slot() -> void:
 	var cf := ConfigFile.new()
 	cf.load(SAVE)
 	level = cf.get_value("plaetze", str(slot), _empty_level())
+	if level.has("water"): # aus Wasser wurde die Wolke
+		level["clouds"] = level.get("clouds", []) + level["water"]
+		level.erase("water")
 
 
 func _save() -> void:
@@ -105,7 +109,7 @@ func _pick_tool(t: String) -> void:
 	_refresh_buttons()
 	var help := {
 		"gruen": "Tippe, wo deine grüne Kugel startet.", "stein": "Ziehe ein Rechteck für einen Stein.",
-		"eis": "Ziehe ein Rechteck für Eis.", "wasser": "Ziehe ein Rechteck für Wasser.",
+		"eis": "Ziehe ein Rechteck für Eis.", "wolke": "Ziehe ein Rechteck für eine Wolke.",
 		"laser": "Ziehe eine Linie für einen Laser.", "weg": "Tippe auf etwas, um es wegzunehmen.",
 	}
 	_msg.text = help.get(t, "Tippe ins Feld, um es hinzulegen.")
@@ -156,7 +160,7 @@ func _gui_input(event: InputEvent) -> void:
 	var f := _to_field(pos)
 	var inside := f.x >= 0 and f.y >= 0 and f.x <= FIELD.x and f.y <= FIELD.y
 	if pressed and inside:
-		if tool in ["stein", "eis", "wasser", "laser"]:
+		if tool in ["stein", "eis", "wolke", "laser"]:
 			_drag_from = f
 			_drag_to = f
 		else:
@@ -218,9 +222,8 @@ func _finish_drag(a: Vector2, b: Vector2) -> void:
 				level["stones"].append([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 			"eis":
 				_add("ice", [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-			"wasser":
-				r.position.y = maxf(r.position.y, 300)
-				_add("water", r)
+			"wolke":
+				_add("clouds", r)
 	main._play(main.SND_PLOP, -6.0, 0.9)
 	_save()
 
@@ -242,17 +245,17 @@ func _erase(f: Vector2) -> bool:
 			if Geometry2D.is_point_in_polygon(f, PackedVector2Array(poly)):
 				level[key].erase(poly)
 				return true
-	for w in level.get("water", []):
+	for w in level.get("clouds", []):
 		if w.has_point(f):
-			level["water"].erase(w)
+			level["clouds"].erase(w)
 			return true
 	return false
 
 
-## Sand ueberall, ausser im Wasser.
+## Sand ueberall, ausser in den Wolken.
 func _update_dough() -> void:
 	var parts: Array = [Rect2(20, 300, 680, 940)]
-	for w in level.get("water", []):
+	for w in level.get("clouds", []):
 		var next: Array = []
 		for p in parts:
 			if not p.intersects(w):
@@ -278,8 +281,8 @@ func _draw() -> void:
 	draw_set_transform(OFF, 0.0, Vector2(SC, SC))
 	draw_rect(Rect2(0, 0, 720, 1280), Color(0.6, 0.8, 1.0))
 	draw_rect(Rect2(20, 300, 680, 940), Color(0.62, 0.45, 0.3))
-	for w in level.get("water", []):
-		draw_rect(w, Color(0.35, 0.6, 0.95))
+	for w in level.get("clouds", []):
+		Elemente.Wolke.paint(self, Elemente.Wolke.shape(w), 0.0, "", 0.0)
 	draw_rect(Rect2(0, 120, 20, 1160), Color(0.5, 0.5, 0.6))
 	draw_rect(Rect2(700, 120, 20, 1160), Color(0.5, 0.5, 0.6))
 	draw_rect(Rect2(0, 1240, 720, 40), Color(0.5, 0.5, 0.6))

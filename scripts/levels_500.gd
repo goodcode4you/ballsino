@@ -1,10 +1,10 @@
 extends RefCounted
-## Levels 401-500: neue Elemente (Eis, Magnet, Wasser, Schalter mit Tuer).
+## Levels 401-500: neue Elemente (Eis, Magnet, Wolke, Schalter mit Tuer).
 ## Erzeugt mit tools/levelgen6.gd und vom Loesbarkeits-Roboter geprueft:
 ## Jedes Level hier hat er mindestens einmal geschafft. Nicht von Hand aendern.
 
 const ALL := [
-	# 401 (Kandidat 45: water, magnet, magnet, Roboter Versuch 1)
+	# 401 (Kandidat 45: cloud, magnet, magnet, Roboter Versuch 1)
 	{
 	"dough": [Rect2(20, 300, 680, 78), Rect2(20, 620, 680, 620), Rect2(20, 378, 131, 242), Rect2(572, 378, 128, 242)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -43,9 +43,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(151, 378, 421, 242)]
+	"clouds": [Rect2(151, 378, 421, 242)]
 	},
-	# 402 (Kandidat 67: ice, door, water, Roboter Versuch 2)
+	# 402 (Kandidat 67: ice, door, cloud, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 706), Rect2(20, 1006, 183, 234), Rect2(548, 1006, 152, 234)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -74,9 +74,9 @@ const ALL := [
 	"door": Rect2(234, 765, 24, 131),
 	"pos": Vector2(492, 803)
 	}],
-	"water": [Rect2(203, 1006, 345, 234)]
+	"clouds": [Rect2(203, 1006, 345, 234)]
 	},
-	# 403 (Kandidat 80: magnet, water, Roboter Versuch 2)
+	# 403 (Kandidat 80: magnet, cloud, Roboter Versuch 2)
 	{
 	"bees": [{
 	"pos": Vector2(520, 481),
@@ -112,7 +112,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(389, 1049, 260, 191)]
+	"clouds": [Rect2(389, 1049, 260, 191)]
 	},
 	# 404 (Kandidat 245: ice, door, Roboter Versuch 2)
 	{
@@ -185,7 +185,7 @@ const ALL := [
 	"pos": Vector2(436, 796)
 	}]
 	},
-	# 406 (Kandidat 48: water, door, Roboter Versuch 1)
+	# 406 (Kandidat 48: cloud, door, Roboter Versuch 1)
 	{
 	"bees": [{
 	"pos": Vector2(210, 508),
@@ -220,7 +220,7 @@ const ALL := [
 	"door": Rect2(240, 1078, 24, 162),
 	"pos": Vector2(490, 1044)
 	}],
-	"water": [Rect2(63, 710, 322, 210)]
+	"clouds": [Rect2(63, 710, 322, 210)]
 	},
 	# 407 (Kandidat 49: magnet, magnet, Roboter Versuch 1)
 	{
@@ -271,7 +271,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 408 (Kandidat 99: ice, ice, water, Roboter Versuch 3)
+	# 408 (Kandidat 99: ice, ice, cloud, Roboter Versuch 3)
 	{
 	"dough": [Rect2(20, 300, 680, 768), Rect2(20, 1068, 260, 172), Rect2(678, 1068, 22, 172)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -295,11 +295,11 @@ const ALL := [
 	"pos": Vector2(474, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"ice": [[Vector2(24, 411), Vector2(244, 531), Vector2(257, 508), Vector2(36, 389)], [Vector2(346, 835), Vector2(700, 835), Vector2(700, 857), Vector2(346, 857)]],
 	"spikes": [],
 	"stones": [],
-	"water": [Rect2(280, 1068, 398, 172)]
+	"clouds": [Rect2(280, 1068, 398, 172)]
 	},
 	# 409 (Kandidat 120: magnet, Roboter Versuch 1)
 	{
@@ -349,7 +349,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 410 (Kandidat 243: water, Roboter Versuch 1)
+	# 410 (Kandidat 243: cloud, Roboter Versuch 1)
 	{
 	"dough": [Rect2(20, 300, 680, 434), Rect2(20, 920, 680, 320), Rect2(20, 734, 228, 186), Rect2(660, 734, 40, 186)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -370,7 +370,7 @@ const ALL := [
 	"pos": Vector2(580, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"lasers": [{
 	"a": Vector2(32, 1147),
 	"b": Vector2(688, 1147),
@@ -389,9 +389,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(468, 478), Vector2(700, 478), Vector2(700, 504), Vector2(468, 504)]],
-	"water": [Rect2(248, 734, 412, 186)]
+	"clouds": [Rect2(248, 734, 412, 186)]
 	},
-	# 411 (Kandidat 14: water, door, Roboter Versuch 2)
+	# 411 (Kandidat 14: cloud, door, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 80), Rect2(20, 620, 680, 620), Rect2(20, 380, 191, 240), Rect2(502, 380, 198, 240)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -419,7 +419,7 @@ const ALL := [
 	"door": Rect2(471, 1075, 24, 165),
 	"pos": Vector2(97, 1044)
 	}],
-	"water": [Rect2(211, 380, 291, 240)]
+	"clouds": [Rect2(211, 380, 291, 240)]
 	},
 	# 412 (Kandidat 178: magnet, magnet, Roboter Versuch 1)
 	{
@@ -474,7 +474,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 413 (Kandidat 187: water, Roboter Versuch 2)
+	# 413 (Kandidat 187: cloud, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 97), Rect2(20, 620, 680, 620), Rect2(20, 397, 205, 223), Rect2(682, 397, 18, 223)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -495,7 +495,7 @@ const ALL := [
 	"pos": Vector2(574, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"lasers": [{
 	"a": Vector2(32, 1161),
 	"b": Vector2(688, 1161),
@@ -511,9 +511,9 @@ const ALL := [
 	}],
 	"spikes": [],
 	"stones": [[Vector2(207, 777), Vector2(481, 777), Vector2(481, 803), Vector2(207, 803)]],
-	"water": [Rect2(225, 397, 457, 223)]
+	"clouds": [Rect2(225, 397, 457, 223)]
 	},
-	# 414 (Kandidat 7: water, magnet, Roboter Versuch 3)
+	# 414 (Kandidat 7: cloud, magnet, Roboter Versuch 3)
 	{
 	"dough": [Rect2(20, 300, 680, 71), Rect2(20, 620, 680, 620), Rect2(20, 371, 269, 249), Rect2(610, 371, 90, 249)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -542,9 +542,9 @@ const ALL := [
 	}],
 	"spikes": [],
 	"stones": [[Vector2(20, 748), Vector2(281, 748), Vector2(281, 774), Vector2(20, 774)], [Vector2(365, 793), Vector2(634, 793), Vector2(634, 819), Vector2(365, 819)]],
-	"water": [Rect2(289, 371, 321, 249)]
+	"clouds": [Rect2(289, 371, 321, 249)]
 	},
-	# 415 (Kandidat 210: water, Roboter Versuch 2)
+	# 415 (Kandidat 210: cloud, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 440), Rect2(20, 920, 680, 320), Rect2(20, 740, 253, 180), Rect2(695, 740, 5, 180)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -571,13 +571,13 @@ const ALL := [
 	"pos": Vector2(512, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"spikes": [{
 	"pos": Vector2(327, 824),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(20, 551), Vector2(264, 551), Vector2(264, 577), Vector2(20, 577)]],
-	"water": [Rect2(273, 740, 422, 180)]
+	"clouds": [Rect2(273, 740, 422, 180)]
 	},
 	# 416 (Kandidat 9: magnet, magnet, Roboter Versuch 3)
 	{
@@ -737,7 +737,7 @@ const ALL := [
 	}],
 	"stones": [[Vector2(20, 878), Vector2(275, 878), Vector2(275, 904), Vector2(20, 904)]]
 	},
-	# 420 (Kandidat 75: magnet, water, Roboter Versuch 2)
+	# 420 (Kandidat 75: magnet, cloud, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 757), Rect2(20, 1057, 176, 183), Rect2(586, 1057, 114, 183)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -775,7 +775,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(20, 502), Vector2(233, 502), Vector2(233, 528), Vector2(20, 528)]],
-	"water": [Rect2(196, 1057, 390, 183)]
+	"clouds": [Rect2(196, 1057, 390, 183)]
 	},
 	# 421 (Kandidat 268: ice, door, Roboter Versuch 2)
 	{
@@ -864,7 +864,7 @@ const ALL := [
 	"pos": Vector2(480, 1077)
 	}]
 	},
-	# 423 (Kandidat 155: water, magnet, Roboter Versuch 2)
+	# 423 (Kandidat 155: cloud, magnet, Roboter Versuch 2)
 	{
 	"bees": [{
 	"pos": Vector2(440, 1142),
@@ -903,9 +903,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(245, 390, 431, 230)]
+	"clouds": [Rect2(245, 390, 431, 230)]
 	},
-	# 424 (Kandidat 207: water, ice, Roboter Versuch 1)
+	# 424 (Kandidat 207: cloud, ice, Roboter Versuch 1)
 	{
 	"dough": [Rect2(20, 300, 680, 405), Rect2(20, 920, 680, 320), Rect2(20, 705, 14, 215), Rect2(454, 705, 246, 215)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -926,7 +926,7 @@ const ALL := [
 	"pos": Vector2(483, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"ice": [[Vector2(380, 1116), Vector2(700, 1116), Vector2(700, 1138), Vector2(380, 1138)]],
 	"lasers": [{
 	"a": Vector2(32, 516),
@@ -952,9 +952,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(34, 705, 420, 215)]
+	"clouds": [Rect2(34, 705, 420, 215)]
 	},
-	# 425 (Kandidat 248: water, Roboter Versuch 1)
+	# 425 (Kandidat 248: cloud, Roboter Versuch 1)
 	{
 	"dough": [Rect2(20, 300, 680, 407), Rect2(20, 920, 680, 320), Rect2(20, 707, 192, 213), Rect2(608, 707, 92, 213)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -975,7 +975,7 @@ const ALL := [
 	"pos": Vector2(562, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"lasers": [{
 	"a": Vector2(32, 1134),
 	"b": Vector2(688, 1134),
@@ -1000,9 +1000,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(212, 707, 396, 213)]
+	"clouds": [Rect2(212, 707, 396, 213)]
 	},
-	# 426 (Kandidat 253: water, Roboter Versuch 2)
+	# 426 (Kandidat 253: cloud, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 105), Rect2(20, 620, 680, 620), Rect2(20, 405, 136, 215), Rect2(477, 405, 223, 215)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1023,7 +1023,7 @@ const ALL := [
 	"pos": Vector2(360, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"lasers": [{
 	"a": Vector2(32, 1042),
 	"b": Vector2(688, 1042),
@@ -1042,9 +1042,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(156, 405, 321, 215)]
+	"clouds": [Rect2(156, 405, 321, 215)]
 	},
-	# 427 (Kandidat 292: water, Roboter Versuch 2)
+	# 427 (Kandidat 292: cloud, Roboter Versuch 2)
 	{
 	"bees": [{
 	"pos": Vector2(188, 852),
@@ -1069,7 +1069,7 @@ const ALL := [
 	"pos": Vector2(245, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"spikes": [{
 	"pos": Vector2(592, 602),
 	"r": 16.0
@@ -1081,9 +1081,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(336, 385, 315, 235)]
+	"clouds": [Rect2(336, 385, 315, 235)]
 	},
-	# 428 (Kandidat 218: water, magnet, Roboter Versuch 2)
+	# 428 (Kandidat 218: cloud, magnet, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 362), Rect2(20, 920, 680, 320), Rect2(20, 662, 118, 258), Rect2(452, 662, 248, 258)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1121,9 +1121,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(275, 545), Vector2(528, 545), Vector2(528, 571), Vector2(275, 571)]],
-	"water": [Rect2(138, 662, 314, 258)]
+	"clouds": [Rect2(138, 662, 314, 258)]
 	},
-	# 429 (Kandidat 244: water, ice, ice, Roboter Versuch 2)
+	# 429 (Kandidat 244: cloud, ice, ice, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 149), Rect2(20, 620, 680, 620), Rect2(20, 449, 267, 171), Rect2(699, 449, 1, 171)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1150,7 +1150,7 @@ const ALL := [
 	"pos": Vector2(488, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"ice": [[Vector2(20, 837), Vector2(361, 837), Vector2(361, 859), Vector2(20, 859)], [Vector2(24, 992), Vector2(261, 1113), Vector2(273, 1090), Vector2(36, 968)]],
 	"spikes": [{
 	"pos": Vector2(605, 602),
@@ -1160,7 +1160,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(287, 449, 412, 171)]
+	"clouds": [Rect2(287, 449, 412, 171)]
 	},
 	# 430 (Kandidat 152: magnet, Roboter Versuch 2)
 	{
@@ -1245,7 +1245,7 @@ const ALL := [
 	}],
 	"stones": [[Vector2(20, 817), Vector2(200, 817), Vector2(200, 843), Vector2(20, 843)], [Vector2(434, 743), Vector2(640, 743), Vector2(640, 769), Vector2(434, 769)]]
 	},
-	# 432 (Kandidat 64: water, door, Roboter Versuch 2)
+	# 432 (Kandidat 64: cloud, door, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 81), Rect2(20, 620, 680, 620), Rect2(20, 381, 350, 239), Rect2(634, 381, 66, 239)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1278,9 +1278,9 @@ const ALL := [
 	"door": Rect2(211, 1061, 24, 179),
 	"pos": Vector2(129, 616)
 	}],
-	"water": [Rect2(370, 381, 264, 239)]
+	"clouds": [Rect2(370, 381, 264, 239)]
 	},
-	# 433 (Kandidat 79: water, door, Roboter Versuch 2)
+	# 433 (Kandidat 79: cloud, door, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 101), Rect2(20, 620, 680, 620), Rect2(20, 401, 342, 219), Rect2(683, 401, 17, 219)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1314,7 +1314,7 @@ const ALL := [
 	"door": Rect2(447, 1074, 24, 166),
 	"pos": Vector2(303, 780)
 	}],
-	"water": [Rect2(362, 401, 321, 219)]
+	"clouds": [Rect2(362, 401, 321, 219)]
 	},
 	# 434 (Kandidat 191: door, door, Roboter Versuch 2)
 	{
@@ -1400,7 +1400,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 436 (Kandidat 293: ice, water, door, Roboter Versuch 3)
+	# 436 (Kandidat 293: ice, cloud, door, Roboter Versuch 3)
 	{
 	"dough": [Rect2(20, 300, 680, 379), Rect2(20, 920, 680, 320), Rect2(20, 679, 157, 241), Rect2(634, 679, 66, 241)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1429,9 +1429,9 @@ const ALL := [
 	"door": Rect2(196, 1059, 24, 181),
 	"pos": Vector2(454, 1073)
 	}],
-	"water": [Rect2(177, 679, 457, 241)]
+	"clouds": [Rect2(177, 679, 457, 241)]
 	},
-	# 437 (Kandidat 157: water, ice, Roboter Versuch 3)
+	# 437 (Kandidat 157: cloud, ice, Roboter Versuch 3)
 	{
 	"dough": [Rect2(20, 300, 680, 127), Rect2(20, 620, 680, 620), Rect2(20, 427, 177, 193), Rect2(460, 427, 240, 193)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1458,16 +1458,16 @@ const ALL := [
 	"pos": Vector2(366, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"ice": [[Vector2(377, 835), Vector2(700, 835), Vector2(700, 857), Vector2(377, 857)]],
 	"spikes": [{
 	"pos": Vector2(332, 905),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(20, 1071), Vector2(267, 1071), Vector2(267, 1097), Vector2(20, 1097)], [Vector2(324, 1046), Vector2(602, 1046), Vector2(602, 1072), Vector2(324, 1072)]],
-	"water": [Rect2(197, 427, 263, 193)]
+	"clouds": [Rect2(197, 427, 263, 193)]
 	},
-	# 438 (Kandidat 172: water, Roboter Versuch 2)
+	# 438 (Kandidat 172: cloud, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 386), Rect2(20, 920, 680, 320), Rect2(20, 686, 42, 234), Rect2(393, 686, 307, 234)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1494,7 +1494,7 @@ const ALL := [
 	"pos": Vector2(351, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"spikes": [{
 	"pos": Vector2(103, 446),
 	"r": 16.0
@@ -1506,7 +1506,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(62, 686, 331, 234)]
+	"clouds": [Rect2(62, 686, 331, 234)]
 	},
 	# 439 (Kandidat 76: ice, magnet, Roboter Versuch 5)
 	{
@@ -1710,7 +1710,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 444 (Kandidat 169: water, door, Roboter Versuch 1)
+	# 444 (Kandidat 169: cloud, door, Roboter Versuch 1)
 	{
 	"dough": [Rect2(20, 300, 680, 110), Rect2(20, 620, 680, 620), Rect2(20, 410, 262, 210), Rect2(614, 410, 86, 210)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1753,9 +1753,9 @@ const ALL := [
 	"door": Rect2(468, 1051, 24, 189),
 	"pos": Vector2(180, 1098)
 	}],
-	"water": [Rect2(282, 410, 332, 210)]
+	"clouds": [Rect2(282, 410, 332, 210)]
 	},
-	# 445 (Kandidat 189: water, ice, Roboter Versuch 4)
+	# 445 (Kandidat 189: cloud, ice, Roboter Versuch 4)
 	{
 	"bees": [{
 	"pos": Vector2(200, 497),
@@ -1780,16 +1780,16 @@ const ALL := [
 	"pos": Vector2(477, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"ice": [[Vector2(684, 969), Vector2(393, 1130), Vector2(406, 1153), Vector2(696, 991)]],
 	"spikes": [{
 	"pos": Vector2(165, 845),
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(72, 684, 457, 236)]
+	"clouds": [Rect2(72, 684, 457, 236)]
 	},
-	# 446 (Kandidat 238: door, water, magnet, Roboter Versuch 2)
+	# 446 (Kandidat 238: door, cloud, magnet, Roboter Versuch 2)
 	{
 	"dough": [Rect2(20, 300, 680, 416), Rect2(20, 920, 680, 320), Rect2(20, 716, 154, 204), Rect2(616, 716, 84, 204)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1828,7 +1828,7 @@ const ALL := [
 	"door": Rect2(220, 444, 24, 152),
 	"pos": Vector2(411, 478)
 	}],
-	"water": [Rect2(174, 716, 442, 204)]
+	"clouds": [Rect2(174, 716, 442, 204)]
 	},
 	# 447 (Kandidat 109: door, ice, ice, Roboter Versuch 4)
 	{
@@ -1866,7 +1866,7 @@ const ALL := [
 	"pos": Vector2(160, 504)
 	}]
 	},
-	# 448 (Kandidat 111: water, Roboter Versuch 3)
+	# 448 (Kandidat 111: cloud, Roboter Versuch 3)
 	{
 	"dough": [Rect2(20, 300, 680, 125), Rect2(20, 620, 680, 620), Rect2(20, 425, 283, 195), Rect2(608, 425, 92, 195)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1890,7 +1890,7 @@ const ALL := [
 	"pos": Vector2(257, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"spikes": [{
 	"pos": Vector2(211, 828),
 	"r": 16.0
@@ -1902,7 +1902,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(480, 1032), Vector2(700, 1032), Vector2(700, 1058), Vector2(480, 1058)]],
-	"water": [Rect2(303, 425, 305, 195)]
+	"clouds": [Rect2(303, 425, 305, 195)]
 	},
 	# 449 (Kandidat 184: , Roboter Versuch 6)
 	{
@@ -1932,7 +1932,7 @@ const ALL := [
 	}],
 	"stones": [[Vector2(433, 474), Vector2(686, 474), Vector2(686, 500), Vector2(433, 500)], [Vector2(472, 861), Vector2(700, 861), Vector2(700, 887), Vector2(472, 887)]]
 	},
-	# 450 (Kandidat 261: water, magnet, Roboter Versuch 3)
+	# 450 (Kandidat 261: cloud, magnet, Roboter Versuch 3)
 	{
 	"dough": [Rect2(20, 300, 680, 91), Rect2(20, 620, 680, 620), Rect2(20, 391, 2, 229), Rect2(326, 391, 374, 229)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -1974,9 +1974,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(22, 391, 304, 229)]
+	"clouds": [Rect2(22, 391, 304, 229)]
 	},
-	# 451 (Kandidat 90: water, door, Roboter Versuch 3)
+	# 451 (Kandidat 90: cloud, door, Roboter Versuch 3)
 	{
 	"dough": [Rect2(20, 300, 680, 96), Rect2(20, 620, 680, 620), Rect2(20, 396, 127, 224), Rect2(445, 396, 255, 224)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2010,7 +2010,7 @@ const ALL := [
 	"door": Rect2(463, 1088, 24, 152),
 	"pos": Vector2(520, 808)
 	}],
-	"water": [Rect2(147, 396, 298, 224)]
+	"clouds": [Rect2(147, 396, 298, 224)]
 	},
 	# 452 (Kandidat 214: door, Roboter Versuch 3)
 	{
@@ -2060,7 +2060,7 @@ const ALL := [
 	"pos": Vector2(145, 629)
 	}]
 	},
-	# 453 (Kandidat 98: water, magnet, Roboter Versuch 4)
+	# 453 (Kandidat 98: cloud, magnet, Roboter Versuch 4)
 	{
 	"dough": [Rect2(20, 300, 680, 435), Rect2(20, 920, 680, 320), Rect2(20, 735, 106, 185), Rect2(570, 735, 130, 185)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2095,9 +2095,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(126, 735, 444, 185)]
+	"clouds": [Rect2(126, 735, 444, 185)]
 	},
-	# 454 (Kandidat 299: water, Roboter Versuch 4)
+	# 454 (Kandidat 299: cloud, Roboter Versuch 4)
 	{
 	"dough": [Rect2(20, 300, 680, 429), Rect2(20, 920, 680, 320), Rect2(20, 729, 88, 191), Rect2(484, 729, 216, 191)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2118,7 +2118,7 @@ const ALL := [
 	"pos": Vector2(599, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"spikes": [{
 	"pos": Vector2(351, 398),
 	"r": 16.0
@@ -2130,7 +2130,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(521, 538), Vector2(689, 538), Vector2(689, 564), Vector2(521, 564)], [Vector2(517, 1161), Vector2(700, 1161), Vector2(700, 1187), Vector2(517, 1187)]],
-	"water": [Rect2(108, 729, 376, 191)]
+	"clouds": [Rect2(108, 729, 376, 191)]
 	},
 	# 455 (Kandidat 124: ice, ice, Roboter Versuch 6)
 	{
@@ -2204,7 +2204,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 457 (Kandidat 289: magnet, water, Roboter Versuch 4)
+	# 457 (Kandidat 289: magnet, cloud, Roboter Versuch 4)
 	{
 	"bees": [{
 	"pos": Vector2(606, 979),
@@ -2243,7 +2243,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(82, 667, 418, 253)]
+	"clouds": [Rect2(82, 667, 418, 253)]
 	},
 	# 458 (Kandidat 193: door, Roboter Versuch 4)
 	{
@@ -2488,7 +2488,7 @@ const ALL := [
 	}],
 	"stones": [[Vector2(441, 872), Vector2(700, 872), Vector2(700, 898), Vector2(441, 898)]]
 	},
-	# 464 (Kandidat 114: water, Roboter Versuch 4)
+	# 464 (Kandidat 114: cloud, Roboter Versuch 4)
 	{
 	"bees": [{
 	"pos": Vector2(351, 975),
@@ -2519,7 +2519,7 @@ const ALL := [
 	"pos": Vector2(500, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"spikes": [{
 	"pos": Vector2(387, 795),
 	"r": 16.0
@@ -2528,9 +2528,9 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(20, 528), Vector2(279, 528), Vector2(279, 554), Vector2(20, 554)]],
-	"water": [Rect2(107, 740, 332, 180)]
+	"clouds": [Rect2(107, 740, 332, 180)]
 	},
-	# 465 (Kandidat 148: water, ice, door, Roboter Versuch 4)
+	# 465 (Kandidat 148: cloud, ice, door, Roboter Versuch 4)
 	{
 	"dough": [Rect2(20, 300, 680, 92), Rect2(20, 620, 680, 620), Rect2(20, 392, 142, 228), Rect2(593, 392, 107, 228)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2565,9 +2565,9 @@ const ALL := [
 	"door": Rect2(466, 1052, 24, 188),
 	"pos": Vector2(308, 1035)
 	}],
-	"water": [Rect2(162, 392, 431, 228)]
+	"clouds": [Rect2(162, 392, 431, 228)]
 	},
-	# 466 (Kandidat 78: magnet, door, water, Roboter Versuch 4)
+	# 466 (Kandidat 78: magnet, door, cloud, Roboter Versuch 4)
 	{
 	"dough": [Rect2(20, 300, 680, 757), Rect2(20, 1057, 131, 183), Rect2(558, 1057, 142, 183)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2606,7 +2606,7 @@ const ALL := [
 	"door": Rect2(500, 742, 24, 154),
 	"pos": Vector2(239, 748)
 	}],
-	"water": [Rect2(151, 1057, 407, 183)]
+	"clouds": [Rect2(151, 1057, 407, 183)]
 	},
 	# 467 (Kandidat 180: ice, door, Roboter Versuch 5)
 	{
@@ -2690,7 +2690,7 @@ const ALL := [
 	"pos": Vector2(134, 689)
 	}]
 	},
-	# 469 (Kandidat 39: magnet, water, Roboter Versuch 6)
+	# 469 (Kandidat 39: magnet, cloud, Roboter Versuch 6)
 	{
 	"dough": [Rect2(20, 300, 680, 689), Rect2(20, 989, 372, 251), Rect2(684, 989, 16, 251)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2722,7 +2722,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(172, 534), Vector2(449, 534), Vector2(449, 560), Vector2(172, 560)]],
-	"water": [Rect2(392, 989, 292, 251)]
+	"clouds": [Rect2(392, 989, 292, 251)]
 	},
 	# 470 (Kandidat 55: ice, magnet, Roboter Versuch 6)
 	{
@@ -2764,7 +2764,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 471 (Kandidat 247: water, ice, magnet, Roboter Versuch 5)
+	# 471 (Kandidat 247: cloud, ice, magnet, Roboter Versuch 5)
 	{
 	"dough": [Rect2(20, 300, 680, 98), Rect2(20, 620, 680, 620), Rect2(20, 398, 139, 222), Rect2(546, 398, 154, 222)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2804,7 +2804,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(159, 398, 387, 222)]
+	"clouds": [Rect2(159, 398, 387, 222)]
 	},
 	# 472 (Kandidat 255: ice, ice, ice, Roboter Versuch 7)
 	{
@@ -2873,7 +2873,7 @@ const ALL := [
 	"pos": Vector2(629, 1091)
 	}]
 	},
-	# 474 (Kandidat 203: water, Roboter Versuch 6)
+	# 474 (Kandidat 203: cloud, Roboter Versuch 6)
 	{
 	"dough": [Rect2(20, 300, 680, 366), Rect2(20, 920, 680, 320), Rect2(20, 666, 52, 254), Rect2(420, 666, 280, 254)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -2897,15 +2897,15 @@ const ALL := [
 	"pos": Vector2(278, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"spikes": [{
 	"pos": Vector2(487, 995),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(465, 466), Vector2(647, 466), Vector2(647, 492), Vector2(465, 492)], [Vector2(163, 1120), Vector2(358, 1120), Vector2(358, 1146), Vector2(163, 1146)], [Vector2(529, 1108), Vector2(700, 1108), Vector2(700, 1134), Vector2(529, 1134)]],
-	"water": [Rect2(72, 666, 348, 254)]
+	"clouds": [Rect2(72, 666, 348, 254)]
 	},
-	# 475 (Kandidat 281: ice, water, Roboter Versuch 6)
+	# 475 (Kandidat 281: ice, cloud, Roboter Versuch 6)
 	{
 	"bees": [{
 	"pos": Vector2(536, 1073),
@@ -2933,14 +2933,14 @@ const ALL := [
 	"pos": Vector2(534, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"ice": [[Vector2(23, 411), Vector2(294, 573), Vector2(308, 550), Vector2(37, 389)]],
 	"spikes": [{
 	"pos": Vector2(446, 759),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(20, 841), Vector2(233, 841), Vector2(233, 867), Vector2(20, 867)]],
-	"water": [Rect2(93, 996, 320, 244)]
+	"clouds": [Rect2(93, 996, 320, 244)]
 	},
 	# 476 (Kandidat 50: door, Roboter Versuch 6)
 	{
@@ -3087,7 +3087,7 @@ const ALL := [
 	"pos": Vector2(221, 788)
 	}]
 	},
-	# 480 (Kandidat 168: water, door, door, Roboter Versuch 5)
+	# 480 (Kandidat 168: cloud, door, door, Roboter Versuch 5)
 	{
 	"dough": [Rect2(20, 300, 680, 111), Rect2(20, 620, 680, 620), Rect2(20, 411, 227, 209), Rect2(518, 411, 182, 209)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3118,9 +3118,9 @@ const ALL := [
 	"door": Rect2(235, 1061, 24, 179),
 	"pos": Vector2(390, 893)
 	}],
-	"water": [Rect2(247, 411, 271, 209)]
+	"clouds": [Rect2(247, 411, 271, 209)]
 	},
-	# 481 (Kandidat 5: door, water, Roboter Versuch 7)
+	# 481 (Kandidat 5: door, cloud, Roboter Versuch 7)
 	{
 	"dough": [Rect2(20, 300, 680, 710), Rect2(20, 1010, 6, 230), Rect2(434, 1010, 266, 230)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3148,7 +3148,7 @@ const ALL := [
 	"door": Rect2(218, 769, 24, 127),
 	"pos": Vector2(153, 569)
 	}],
-	"water": [Rect2(26, 1010, 408, 230)]
+	"clouds": [Rect2(26, 1010, 408, 230)]
 	},
 	# 482 (Kandidat 26: door, Roboter Versuch 7)
 	{
@@ -3263,7 +3263,7 @@ const ALL := [
 	"pos": Vector2(427, 793)
 	}]
 	},
-	# 485 (Kandidat 53: water, Roboter Versuch 8)
+	# 485 (Kandidat 53: cloud, Roboter Versuch 8)
 	{
 	"dough": [Rect2(20, 300, 680, 434), Rect2(20, 920, 680, 320), Rect2(20, 734, 9, 186), Rect2(431, 734, 269, 186)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3284,13 +3284,13 @@ const ALL := [
 	"pos": Vector2(311, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"spikes": [{
 	"pos": Vector2(363, 1089),
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(29, 734, 402, 186)]
+	"clouds": [Rect2(29, 734, 402, 186)]
 	},
 	# 486 (Kandidat 59: door, magnet, Roboter Versuch 7)
 	{
@@ -3495,7 +3495,7 @@ const ALL := [
 	}],
 	"stones": []
 	},
-	# 491 (Kandidat 221: ice, water, Roboter Versuch 7)
+	# 491 (Kandidat 221: ice, cloud, Roboter Versuch 7)
 	{
 	"dough": [Rect2(20, 300, 680, 431), Rect2(20, 920, 680, 320), Rect2(20, 731, 176, 189), Rect2(609, 731, 91, 189)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3522,7 +3522,7 @@ const ALL := [
 	"pos": Vector2(573, 270),
 	"r": 36.0
 	},
-	"hint": "Im Wasser sinkst du langsam!",
+	"hint": "In der Wolke schwebst du!",
 	"ice": [[Vector2(683, 389), Vector2(426, 553), Vector2(440, 574), Vector2(697, 411)]],
 	"spikes": [{
 	"pos": Vector2(274, 1133),
@@ -3532,7 +3532,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(196, 731, 413, 189)]
+	"clouds": [Rect2(196, 731, 413, 189)]
 	},
 	# 492 (Kandidat 54: door, door, Roboter Versuch 7)
 	{
@@ -3571,7 +3571,7 @@ const ALL := [
 	"pos": Vector2(466, 1094)
 	}]
 	},
-	# 493 (Kandidat 229: water, Roboter Versuch 8)
+	# 493 (Kandidat 229: cloud, Roboter Versuch 8)
 	{
 	"bees": [{
 	"pos": Vector2(464, 985),
@@ -3599,13 +3599,13 @@ const ALL := [
 	"pos": Vector2(242, 270),
 	"r": 36.0
 	},
-	"hint": "Ab ins Wasser!",
+	"hint": "Ab in die Wolke!",
 	"spikes": [{
 	"pos": Vector2(439, 428),
 	"r": 16.0
 	}],
 	"stones": [[Vector2(20, 571), Vector2(293, 571), Vector2(293, 597), Vector2(20, 597)], [Vector2(539, 553), Vector2(700, 553), Vector2(700, 579), Vector2(539, 579)]],
-	"water": [Rect2(153, 663, 297, 257)]
+	"clouds": [Rect2(153, 663, 297, 257)]
 	},
 	# 494 (Kandidat 60: ice, door, Roboter Versuch 8)
 	{
@@ -3646,7 +3646,7 @@ const ALL := [
 	"pos": Vector2(252, 892)
 	}]
 	},
-	# 495 (Kandidat 259: water, magnet, Roboter Versuch 7)
+	# 495 (Kandidat 259: cloud, magnet, Roboter Versuch 7)
 	{
 	"dough": [Rect2(20, 300, 680, 119), Rect2(20, 620, 680, 620), Rect2(20, 419, 162, 201), Rect2(588, 419, 112, 201)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3691,7 +3691,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [],
-	"water": [Rect2(182, 419, 406, 201)]
+	"clouds": [Rect2(182, 419, 406, 201)]
 	},
 	# 496 (Kandidat 287: ice, Roboter Versuch 8)
 	{
@@ -3737,7 +3737,7 @@ const ALL := [
 	}],
 	"stones": [[Vector2(353, 767), Vector2(574, 767), Vector2(574, 793), Vector2(353, 793)]]
 	},
-	# 497 (Kandidat 29: door, water, Roboter Versuch 7)
+	# 497 (Kandidat 29: door, cloud, Roboter Versuch 7)
 	{
 	"dough": [Rect2(20, 300, 680, 442), Rect2(20, 920, 680, 320), Rect2(20, 742, 156, 178), Rect2(496, 742, 204, 178)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3774,9 +3774,9 @@ const ALL := [
 	"door": Rect2(236, 468, 24, 128),
 	"pos": Vector2(255, 966)
 	}],
-	"water": [Rect2(176, 742, 320, 178)]
+	"clouds": [Rect2(176, 742, 320, 178)]
 	},
-	# 498 (Kandidat 102: magnet, water, Roboter Versuch 8)
+	# 498 (Kandidat 102: magnet, cloud, Roboter Versuch 8)
 	{
 	"dough": [Rect2(20, 300, 680, 414), Rect2(20, 920, 680, 320), Rect2(20, 714, 114, 206), Rect2(396, 714, 304, 206)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3814,7 +3814,7 @@ const ALL := [
 	"r": 16.0
 	}],
 	"stones": [[Vector2(485, 1146), Vector2(700, 1146), Vector2(700, 1172), Vector2(485, 1172)]],
-	"water": [Rect2(134, 714, 262, 206)]
+	"clouds": [Rect2(134, 714, 262, 206)]
 	},
 	# 499 (Kandidat 197: magnet, door, Roboter Versuch 8)
 	{
@@ -3863,7 +3863,7 @@ const ALL := [
 	"pos": Vector2(133, 639)
 	}]
 	},
-	# 500 (Kandidat 260: water, door, Roboter Versuch 7)
+	# 500 (Kandidat 260: cloud, door, Roboter Versuch 7)
 	{
 	"dough": [Rect2(20, 300, 680, 421), Rect2(20, 920, 680, 320), Rect2(20, 721, 40, 199), Rect2(494, 721, 206, 199)],
 	"dough_color": Color(1, 1, 1, 1),
@@ -3903,6 +3903,6 @@ const ALL := [
 	"door": Rect2(225, 1086, 24, 154),
 	"pos": Vector2(620, 1132)
 	}],
-	"water": [Rect2(60, 721, 434, 199)]
+	"clouds": [Rect2(60, 721, 434, 199)]
 	},
 ]
