@@ -258,9 +258,32 @@ def puff():
     return finish(room(mix((x * e, 0), (whump, 0), (shimmer, 0)), 0.25, 0.2), 0.42, 0.15)
 
 
+def kanone():
+    # freundliches Zirkus-«Pomf»: tiefer Stoss, kurzes Rauschen, ein Korken-Plopp
+    thump = sweep(150, 52, 0.55, 0.45) * env_exp(0.55, 0.11, attack=0.003)
+    noise = lowpass(rng.standard_normal(int(0.5 * SR)), 900) * env_exp(0.5, 0.07) * 0.7
+    pop = bandpass(rng.standard_normal(int(0.03 * SR)), 900, 3500) * env_exp(0.03, 0.006) * 0.8
+    fun = instrument([(0.06, 0.18, 9, 84, 70, 0), (0.12, 0.25, 9, 91, 60, 0)])[:int(0.6 * SR)] * 0.18
+    x = mix((thump, 0), (noise, 0), (pop, 0), (fun, 0))
+    return finish(room(x, 0.3, 0.18), 0.7, 0.2)
+
+
+def ding():
+    # Aufzug ist oben: «Ding-dong» mit dem Vibraphon
+    x = instrument([(0, 0.5, 11, 88, 95, 0), (0.22, 0.8, 11, 84, 85, 0)], tail=1.2)
+    return finish(x, 1.3, 0.4)
+
+
+def klonk():
+    # Holzbrett der Wippe schlaegt an: Holzblock
+    x = instrument([(0, 0.2, 0, 77, 110, 9)], tail=0.5)
+    return finish(room(x, 0.15, 0.12), 0.35, 0.1)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, f in [('yay', yay), ('lose', lose), ('tap', tap), ('plop', plop), ('chomp', chomp),
                     ('dig', dig), ('zap', zap), ('boom', boom), ('whoosh', whoosh),
-                    ('boing', boing), ('bubble', bubble), ('puff', puff)]:
+                    ('boing', boing), ('bubble', bubble), ('puff', puff),
+                    ('kanone', kanone), ('ding', ding), ('klonk', klonk)]:
         save(name, f(), 0.6 if name == 'tap' else 0.84)

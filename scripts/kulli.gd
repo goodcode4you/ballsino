@@ -43,6 +43,7 @@ var _launch := false
 var portal_ready_at := 0.0
 var _tele_target := Vector2.ZERO
 var _tele_frames := 0
+var held := false # steckt gerade in einer Kanone
 
 
 func _ready() -> void:
@@ -161,6 +162,40 @@ func launch(vel: Vector2) -> void:
 	_wob_t = 0.0
 
 
+## Kanone: Die Kugel verschwindet im Rohr und haelt still, bis geschossen wird.
+func hold_in(at: Vector2) -> void:
+	held = true
+	emote("staunen", 1.2)
+	freeze = true
+	collision_layer = 0
+	collision_mask = 0
+	_place(at)
+	var tw := create_tween()
+	tw.tween_property(self, "draw_scale", 0.0, 0.14).set_ease(Tween.EASE_IN)
+
+
+## Kanone: Die Kugel fliegt aus dem Rohr.
+func shoot_out(at: Vector2, vel: Vector2) -> void:
+	_place(at)
+	collision_layer = 2
+	collision_mask = 3
+	freeze = false
+	held = false
+	_prev_vel = vel
+	draw_scale = 0.45
+	var tw := create_tween()
+	tw.tween_property(self, "draw_scale", 1.0, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	launch(vel)
+
+
+## Direkt beim Physik-Server versetzen (wie beim Portal, ohne Kollisionsvorhersage).
+func _place(at: Vector2) -> void:
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(rotation, at))
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2.ZERO)
+	global_position = at
+	reset_physics_interpolation()
+
+
 ## Portal: an eine andere Stelle springen, kommt sanft heraus.
 func teleport(to: Vector2) -> void:
 	emote("staunen", 0.8)
@@ -180,6 +215,11 @@ func teleport(to: Vector2) -> void:
 func _physics_process(_delta: float) -> void:
 	if eaten:
 		return
+	if held:
+		_prev_vel = Vector2.ZERO
+		return
+	if _launch:
+		return # Abschuss wird erst im naechsten Physikschritt uebernommen
 	var change := (_prev_vel - linear_velocity).length()
 	if change > 220.0:
 		var amt := clampf(change / 1200.0, 0.1, 0.38)

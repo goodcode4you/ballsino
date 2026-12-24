@@ -1,14 +1,24 @@
 extends RefCounted
-## Baukasten fuer Levels mit den neuen Elementen (Eis, Magnet, Wolke, Schalter
-## mit Tuer), gemischt mit bekannten Gefahren. Das Spielfeld wird in drei Baender
-## geteilt; jedes bekommt einen zufaelligen Baustein. Gleicher Startwert ergibt
-## immer dasselbe Level. Benutzt von tools/levelgen6.gd (Levels 401-500) und
-## vom Tageslevel im Spiel.
+## Baukasten fuer Zufallslevels: Eis, Magnet, Schalter mit Tuer und die
+## Maschinen (Foerderband, Wippe, Kanone, Aufzug), gemischt mit bekannten
+## Gefahren. Das Spielfeld wird in drei Baender geteilt; jedes bekommt einen
+## zufaelligen Baustein (der Aufzug und manche Kanonen brauchen zwei).
+## Gleicher Startwert ergibt immer dasselbe Level. Benutzt von
+## tools/levelgen6.gd (Levels 401-500), tools/levelgen7.gd (nur Maschinen,
+## Levels 501-600) und vom Tageslevel im Spiel.
 
 const X0 := 20.0
 const X1 := 700.0
 const BANDS := [[340.0, 620.0], [620.0, 920.0], [920.0, 1240.0]]
 const GROWTH := 0.45
+const FULL := Rect2(20, 300, 680, 940) # Sand am Anfang
+const GRAV := 882.0 # Schwerkraft der Kugeln (980 * 0.9)
+const DAMP := 0.9 # Daempfung der Kugeln (0.8) plus Standard (0.1)
+
+## Welche Bausteine vorkommen (levelgen7 nimmt nur die Maschinen)
+var new_mods: Array = ["ice_ramp", "ice_floor", "magnet", "door", "belt", "seesaw", "cannon", "lift"]
+var old_mods: Array = ["shelves", "spikes", "laser", "bee", "boulder_switch", "shelves"]
+var new_chance := 0.45 # so oft bekommt ein weiteres Band ein neues Element
 
 var rng := RandomNumberGenerator.new()
 var d: Dictionary # Level, das gerade gebaut wird
@@ -16,6 +26,7 @@ var slots: Array # Plaetze fuer rote Kugeln [Vector2, max_r]
 var blocked: Array # belegte Kreise [Vector2, r]
 var door_waiting: Array # Tueren ohne Schalter
 var tags: Array # neue Elemente im Level (fuer den Hinweis)
+var caves: Array # ausgehoehlte Rechtecke: kein Sand, keine Zufallsplaetze
 
 
 ## Baut ein Level aus dem Startwert; tier 0-2 = wie viele Zusatzgefahren.
@@ -32,28 +43,40 @@ func build(base_seed: int, tier: int) -> Dictionary:
 ## Ein Kandidat. Gibt null zurueck, wenn etwas nicht passt (dann neuer Versuch).
 func _build(seed_value: int, tier: int):
 	rng.seed = seed_value
-	d = {"dough_color": Color(1, 1, 1), "stones": [], "greens": []}
+	d = {"dough_color": Color(1, 1, 1), "stones": [], "greens": [], "dough": [FULL]}
 	slots = []
 	blocked = []
 	door_waiting = []
 	tags = []
+	caves = []
 	var hero_x := rng.randf_range(120, 600)
 	d["hero"] = {"pos": Vector2(roundf(hero_x), 270), "r": 36.0}
 	blocked.append([Vector2(hero_x, 300), 70.0])
 	# Mindestens ein neues Element: das erste Band oder ein zufaelliges
-	var new_mods := ["ice_ramp", "ice_floor", "cloud", "magnet", "door"]
-	var old_mods := ["shelves", "spikes", "laser", "bee", "boulder_switch", "shelves"]
 	var main_band := rng.randi_range(0, 2)
 	var mods: Array = []
 	for b in 3:
-		if b == main_band or rng.randf() < 0.45:
+		if b == main_band or rng.randf() < new_chance:
 			mods.append(new_mods[rng.randi_range(0, new_mods.size() - 1)])
 		else:
 			mods.append(old_mods[rng.randi_range(0, old_mods.size() - 1)])
-	for b in 3:
+	var b := 0
+	while b < 3:
 		var band: Array = BANDS[b]
-		if not call("_m_" + mods[b], band[0], band[1]):
+		var m: String = mods[b]
+		if b < 2 and (m == "lift" or (m == "cannon" and rng.randf() < 0.35)):
+			# Aufzug immer, Kanone manchmal ueber zwei Baender (hoher Flug)
+			if not call("_m_" + m, band[0], BANDS[b + 1][1]):
+				return null
+			b += 2
+			continue
+		if m == "lift":
+			m = ["belt", "cannon", "seesaw"][rng.randi_range(0, 2)] # unten ist kein Platz fuer den Aufzug
+		if not call("_m_" + m, band[0], band[1]):
 			return null
+		b += 1
+	if tags.is_empty():
+		return null # kein neues Element hat Platz gefunden
 	# Schalter fuer Tueren: auf eine freie Stelle in einem anderen Band
 	for dw in door_waiting:
 		if not _place_switch(dw):
@@ -93,7 +116,7 @@ func _build(seed_value: int, tier: int):
 	# Kleinste oben, groesste unten (mit etwas Zufall)
 	for sl in slots:
 		sl.append(sl[0].y + rng.randf_range(-120, 120))
-	slots.sort_custom(func(a, b): return a[2] < b[2])
+	slots.sort_custom(func(a, c): return a[2] < c[2])
 	for i in slots.size():
 		var p: Vector2 = slots[i][0]
 		var gr: float = minf(sizes[i], slots[i][1])
@@ -104,18 +127,22 @@ func _build(seed_value: int, tier: int):
 	if not _check_balls():
 		return null
 	d["hint"] = _hint()
-	if not d.has("dough"):
-		d["dough"] = [Rect2(20, 300, 680, 940)]
 	return d
 
 
 func _hint() -> String:
+	if "lift" in tags:
+		return ["Fahr mit dem Aufzug!", "Der Aufzug bringt dich hoch!"][rng.randi_range(0, 1)]
+	if "cannon" in tags:
+		return ["Ab in die Kanone!", "Bumm! Flieg zur Kugel!"][rng.randi_range(0, 1)]
+	if "seesaw" in tags:
+		return ["Hüpf auf die Wippe!", "Wippe, wippe!"][rng.randi_range(0, 1)]
+	if "belt" in tags:
+		return ["Das Band trägt dich!", "Ab aufs Förderband!"][rng.randi_range(0, 1)]
 	if "door" in tags:
 		return ["Drück den Schalter!", "Schalter öffnet die Tür!", "Erst der Schalter!"][rng.randi_range(0, 2)]
 	if "magnet" in tags:
 		return ["Der Magnet zieht!", "Vorsicht, Magnet!"][rng.randi_range(0, 1)]
-	if "cloud" in tags:
-		return ["In der Wolke schwebst du!", "Ab in die Wolke!"][rng.randi_range(0, 1)]
 	if "ice" in tags:
 		return ["Eis ist glatt!", "Rutsch übers Eis!"][rng.randi_range(0, 1)]
 	return "Los geht's!"
@@ -138,18 +165,15 @@ func _free(p: Vector2, r: float) -> bool:
 	for sw in d.get("switches", []):
 		if sw["door"].grow(r).has_point(p):
 			return false
-	for wa in d.get("clouds", []):
-		if wa.grow(r * 0.5).has_point(p) and not wa.has_point(p):
-			return false
 	for l in d.get("lasers", []):
 		if Geometry2D.get_closest_point_to_segment(p, l["a"], l["b"]).distance_to(p) < r + 14.0:
 			return false
 	return true
 
 
-func _in_sand(p: Vector2, _r: float) -> bool:
-	for wa in d.get("clouds", []):
-		if wa.has_point(p):
+func _in_sand(p: Vector2, r: float) -> bool:
+	for c in caves:
+		if (c as Rect2).grow(r).has_point(p):
 			return false
 	return true
 
@@ -173,6 +197,63 @@ func _rect_poly(x0: float, y0: float, x1: float, y1: float) -> Array:
 
 func _side() -> int:
 	return -1 if rng.randf() < 0.5 else 1
+
+
+func _add(key: String, e) -> void:
+	if not d.has(key):
+		d[key] = []
+	d[key].append(e)
+
+
+func _stone(x0: float, y0: float, x1: float, y1: float) -> void:
+	d["stones"].append(_rect_poly(minf(x0, x1), minf(y0, y1), maxf(x0, x1), maxf(y0, y1)).map(func(v): return v.round()))
+
+
+## Hoehle in den Sand graben. Die Seitenteile reichen etwas ueber und unter die
+## Hoehle, damit ihre wellige Oberkante keine Ritzen im Sand hinterlaesst.
+func _carve(hole: Rect2) -> void:
+	hole = Rect2(hole.position.round(), hole.size.round())
+	var out: Array = []
+	for item in d["dough"]:
+		var full: Rect2 = item
+		var h := full.intersection(hole)
+		if h.size.x < 1.0 or h.size.y < 1.0:
+			out.append(full)
+			continue
+		var top := h.position.y > full.position.y + 0.5
+		var bottom := h.end.y < full.end.y - 0.5
+		if top:
+			out.append(Rect2(full.position.x, full.position.y, full.size.x, h.position.y - full.position.y))
+		if bottom:
+			out.append(Rect2(full.position.x, h.end.y, full.size.x, full.end.y - h.end.y))
+		var y0 := h.position.y - (28.0 if top else 0.0)
+		var y1 := h.end.y + (28.0 if bottom else 0.0)
+		if h.position.x > full.position.x + 0.5:
+			out.append(Rect2(full.position.x, y0, h.position.x - full.position.x, y1 - y0))
+		if h.end.x < full.end.x - 0.5:
+			out.append(Rect2(h.end.x, y0, full.end.x - h.end.x, y1 - y0))
+	d["dough"] = out.filter(func(x): return (x as Rect2).size.x >= 8.0 and (x as Rect2).size.y >= 8.0)
+	caves.append(hole)
+	var step := 70.0
+	var y := hole.position.y + step * 0.5
+	while y < hole.end.y + step * 0.5:
+		var x := hole.position.x + step * 0.5
+		while x < hole.end.x + step * 0.5:
+			blocked.append([Vector2(minf(x, hole.end.x), minf(y, hole.end.y)), step * 0.72])
+			x += step
+		y += step
+
+
+func _cave_ok(rect: Rect2) -> bool:
+	if rect.position.x < X0 - 1.0 or rect.end.x > X1 + 1.0 or rect.end.y > 1240.0:
+		return false
+	for c in caves:
+		if (c as Rect2).grow(30.0).intersects(rect):
+			return false
+	for bl in blocked:
+		if bl[1] > 0.0 and rect.grow(bl[1] * 0.5).has_point(bl[0]):
+			return false
+	return true
 
 
 # --- Bausteine (jeder bekommt ein Band y0..y1) --------------------------------
@@ -232,48 +313,6 @@ func _m_ice_floor(y0: float, y1: float) -> bool:
 		_block(sp, 50.0)
 	tags.append("ice")
 	return true
-
-
-## Wolke in einer Hoehle im Sand: man schwebt langsam und kann steuern.
-func _m_cloud(y0: float, y1: float) -> bool:
-	if d.has("clouds"):
-		return _m_spikes(y0, y1)
-	var w := rng.randf_range(260, 460)
-	var x := rng.randf_range(X0, X1 - w)
-	var h := rng.randf_range(170, minf(260, y1 - y0 - 30))
-	var y := y1 - h
-	var rect := Rect2(roundf(x), roundf(y), roundf(w), roundf(h))
-	if rect.end.y > 1240.0:
-		rect.size.y = 1240.0 - rect.position.y
-	d["clouds"] = [rect]
-	# Sand um die Wolke herum, die Wolke selbst ist frei
-	d["dough"] = _subtract(Rect2(20, 300, 680, 940), rect)
-	_block(rect.get_center(), 0.0)
-	slots.append([Vector2(rect.position.x + rect.size.x * rng.randf_range(0.25, 0.75), rect.end.y - 50), 46.0])
-	# Stacheln am Boden unter der Wolke
-	if rng.randf() < 0.75:
-		var sp := Vector2(rect.position.x + rect.size.x * rng.randf_range(0.15, 0.85), rect.end.y - 18)
-		if not d.has("spikes"):
-			d["spikes"] = []
-		if absf(sp.x - slots[-1][0].x) > 90:
-			d["spikes"].append({"pos": sp.round(), "r": 16.0})
-			_block(sp, 40.0)
-	blocked.append([rect.get_center(), 0.0])
-	tags.append("cloud")
-	return true
-
-
-func _subtract(full: Rect2, hole: Rect2) -> Array:
-	var out: Array = []
-	if hole.position.y > full.position.y:
-		out.append(Rect2(full.position.x, full.position.y, full.size.x, hole.position.y - full.position.y))
-	if hole.end.y < full.end.y:
-		out.append(Rect2(full.position.x, hole.end.y, full.size.x, full.end.y - hole.end.y))
-	if hole.position.x > full.position.x:
-		out.append(Rect2(full.position.x, hole.position.y, hole.position.x - full.position.x, hole.size.y))
-	if hole.end.x < full.end.x:
-		out.append(Rect2(hole.end.x, hole.position.y, full.end.x - hole.end.x, hole.size.y))
-	return out
 
 
 ## Magnet am Rand, zieht vorbeifallende Kugeln zur Seite.
@@ -382,4 +421,219 @@ func _m_bee(y0: float, y1: float) -> bool:
 		d["bees"] = []
 	d["bees"].append({"pos": p.round(), "speed": roundf(rng.randf_range(75, 95))})
 	_block(p, 90.0)
+	return true
+
+
+# --- Foerderband: Gang mit Band, am Ende ein Schacht mit einer roten Kugel ------
+
+func _m_belt(y0: float, y1: float) -> bool:
+	var s := _side() # dorthin laeuft das Band
+	var length := rng.randf_range(300, 430)
+	var shaft_w := 110.0
+	var y_belt := roundf(y0 + rng.randf_range(115, 150))
+	var shaft_x0 := X1 - shaft_w - rng.randf_range(0, 50) if s > 0 else X0 + rng.randf_range(0, 50)
+	var near := shaft_x0 - 12.0 if s > 0 else shaft_x0 + shaft_w + 12.0
+	var far := near - s * length
+	if far < X0 + 30.0 or far > X1 - 30.0:
+		return _m_spikes(y0, y1)
+	var tunnel := Rect2(minf(far, near) - 30.0, y_belt - 118.0, absf(near - far) + 30.0 + 12.0 + shaft_w, 118.0)
+	if s < 0:
+		tunnel.position.x = shaft_x0
+	var shaft_bottom := minf(y1 - 10.0, y_belt + rng.randf_range(150, 210))
+	var shaft := Rect2(shaft_x0, y_belt - 118.0, shaft_w, shaft_bottom - (y_belt - 118.0))
+	if not _cave_ok(tunnel) or not _cave_ok(shaft):
+		return _m_spikes(y0, y1)
+	_carve(tunnel)
+	_carve(shaft)
+	var a := Vector2(far, y_belt)
+	var bpos := Vector2(near, y_belt)
+	_add("belts", {"a": a.round(), "b": bpos.round(), "speed": roundf(rng.randf_range(150, 200))})
+	slots.append([Vector2(shaft_x0 + shaft_w * 0.5, shaft_bottom - 46.0), 44.0])
+	tags.append("belt")
+	return true
+
+
+# --- Kanone: Hoehle mit Rampe zur Kanone, gegenueber ein Nest mit roter Kugel ---
+
+func _m_cannon(y0: float, y1: float) -> bool:
+	var s := _side() # Seite der Kanone
+	var w := rng.randf_range(520, 670)
+	var cx0 := X0 + 4.0 if s < 0 else X1 - 4.0 - w
+	var cave := Rect2(cx0, y0 + 16.0, w, y1 - 8.0 - (y0 + 16.0))
+	if cave.size.y < 250.0 or not _cave_ok(cave):
+		return _m_spikes(y0, y1)
+	var floor_y := cave.end.y
+	var near_x := cave.position.x if s < 0 else cave.end.x
+	var far_x := cave.end.x if s < 0 else cave.position.x
+	var pos := Vector2(roundf(near_x - s * 62.0), floor_y - 43.0)
+	# Nest auf der anderen Seite: Brett mit Dach, offen zur Kanone
+	var nest_w := 150.0
+	var ramp_h := rng.randf_range(40, 58)
+	var off_max := minf(cave.size.y * 0.5 + 20.0, cave.size.y - 58.0 - ramp_h)
+	if off_max < 134.0:
+		return _m_spikes(y0, y1)
+	var shelf_y := roundf(cave.position.y + rng.randf_range(134, off_max))
+	var nx0 := far_x - (nest_w if s < 0 else 0.0)
+	var nx1 := nx0 + nest_w
+	var roof_y := shelf_y - 112.0
+	var open_x := nx1 if s < 0 else nx0 # Eingang des Nests (zur Kanone hin)
+	# Rampe auf dem Boden: vom Nest her schraeg hinunter zur Kanone. Unter dem
+	# Nest bleibt eine Luecke mit Sand: dort geht es nach unten weiter, damit
+	# man nach dem Nest nicht immer wieder in die Kanone rollt.
+	var ramp_hi := Vector2(far_x + s * 120.0, floor_y - ramp_h)
+	var ramp_lo := Vector2(pos.x + (40.0 if s < 0 else -40.0), floor_y - 2.0)
+	# Flugbahn: Winkel durchprobieren, Staerke so, dass die Kugel ins Nest fliegt
+	var target := Vector2(nx0 + nest_w * 0.55, shelf_y - 48.0)
+	var angles: Array = [30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 65.0]
+	for i in range(angles.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = angles[i]
+		angles[i] = angles[j]
+		angles[j] = tmp
+	var angle := 0.0
+	var power := -1.0
+	for a in angles:
+		var ang: float = -s * a
+		var dir := Vector2.UP.rotated(deg_to_rad(ang))
+		var mouth := pos + dir * (74.0 + 22.0)
+		var pw := _aim(mouth, dir, target)
+		if pw > 0.0 and _shot_ok(_flight(mouth, dir * pw, 3.0), target, dir, cave, open_x, shelf_y, roof_y, nx0, nest_w):
+			angle = ang
+			power = pw
+			break
+	if power < 0.0:
+		return _m_spikes(y0, y1)
+	_carve(cave)
+	_stone(pos.x - 46.0, floor_y - 2.0, pos.x + 46.0, floor_y + 16.0)
+	# Brett im Nest faellt leicht nach hinten ab: die Kugel rollt zur roten an der Wand
+	var back_x := nx0 if s < 0 else nx1
+	var front := Vector2(open_x, shelf_y)
+	var back := Vector2(back_x, shelf_y + 10.0)
+	d["stones"].append([front, back, back + Vector2(0, 18), front + Vector2(0, 18)].map(func(v): return v.round()))
+	_stone(nx0, roof_y - 18.0, nx1, roof_y)
+	# Rampe als volle Schraege bis in den Sand: darunter bleibt keine Ritze
+	d["stones"].append([ramp_hi, ramp_lo, Vector2(ramp_lo.x, floor_y + 16.0), Vector2(ramp_hi.x, floor_y + 16.0)].map(func(v): return v.round()))
+	_add("cannons", {"pos": pos, "angle": angle, "power": roundf(power)})
+	slots.append([Vector2(back_x + (40.0 if s < 0 else -40.0), shelf_y + 8.0 - 40.0), 38.0])
+	tags.append("cannon")
+	return true
+
+
+## Fliegt die Kugel (Radius bis 44) frei bis ins Nest, ohne Decke und Dach zu treffen?
+func _shot_ok(path: PackedVector2Array, target: Vector2, dir: Vector2, cave: Rect2, open_x: float, shelf_y: float, roof_y: float, nx0: float, nest_w: float) -> bool:
+	var rr := 44.0
+	var roof := Rect2(nx0, roof_y - 18.0, nest_w, 18.0)
+	for pt in path:
+		if (pt.x - target.x) * signf(dir.x) > 0.0:
+			return true
+		if pt.y - rr < cave.position.y + 2.0:
+			return false # Decke
+		if roof.grow(rr - 4.0).has_point(pt):
+			return false # Dach
+		if (pt.x - open_x) * signf(dir.x) > -rr and pt.y > shelf_y - rr + 6.0:
+			return false # unter dem Nest durch oder an die Kante
+	return false
+
+
+## Flugbahn einer Kugel wie im Spiel (60 Schritte pro Sekunde).
+func _flight(p0: Vector2, v0: Vector2, secs: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var p := p0
+	var v := v0
+	var dt := 1.0 / 60.0
+	for i in int(secs * 60.0):
+		v += Vector2(0, GRAV) * dt
+		v *= 1.0 - DAMP * dt
+		p += v * dt
+		pts.append(p)
+	return pts
+
+
+## Schussstaerke, mit der die Kugel durch target fliegt (-1: keine passt).
+func _aim(mouth: Vector2, dir: Vector2, target: Vector2) -> float:
+	var lo := 450.0
+	var hi := 1800.0
+	for it in 30:
+		var mid := (lo + hi) * 0.5
+		var y_at := 1e9
+		for pt in _flight(mouth, dir * mid, 3.0):
+			if (pt.x - target.x) * signf(dir.x) >= 0.0:
+				y_at = pt.y
+				break
+		if y_at > target.y:
+			lo = mid # zu tief: staerker
+		else:
+			hi = mid
+	var power := (lo + hi) * 0.5
+	if power > 1790.0 or power < 460.0:
+		return -1.0
+	return power
+
+
+# --- Wippe: Hoehle mit Wippe, eine rote Kugel sitzt am unteren Ende -----------
+
+func _m_seesaw(y0: float, y1: float) -> bool:
+	var length := roundf(rng.randf_range(280, 340))
+	var h := roundf(rng.randf_range(62, 72))
+	var w := length + 110.0
+	var cx := rng.randf_range(X0 + w * 0.5 + 4.0, X1 - w * 0.5 - 4.0)
+	var cave := Rect2(cx - w * 0.5, y0 + 26.0, w, y1 - 6.0 - (y0 + 26.0))
+	if cave.size.y < 230.0 or not _cave_ok(cave):
+		return _m_spikes(y0, y1)
+	_carve(cave)
+	var floor_y := cave.end.y
+	var pivot := Vector2(roundf(cx), floor_y - h)
+	var t := _side() # dort ist das Brett unten
+	var ang := 20.0 * t
+	_stone(cx - 44.0, floor_y - 4.0, cx + 44.0, floor_y + 14.0)
+	_add("seesaws", {"pos": pivot, "len": length, "max": 20.0, "angle": ang, "h": h})
+	var sx := cx + t * (length * 0.5 - 50.0)
+	var plank_top := pivot.y + (sx - cx) * tan(deg_to_rad(ang)) - 9.0
+	slots.append([Vector2(sx, plank_top - 40.0), 34.0])
+	tags.append("seesaw")
+	return true
+
+
+# --- Aufzug: Schacht an der Wand, oben eine Kammer mit roter Kugel -----------
+## Die Kammer ist ringsum aus Stein und nur vom Schacht her offen: Der Aufzug
+## kippt die Kugel hinein, sie rollt den leicht ansteigenden Boden hinauf zur
+## roten Kugel (die ein kleiner Hoecker festhaelt) und danach zurueck in den Schacht.
+
+func _m_lift(y0: float, y1: float) -> bool:
+	var s := _side() # Seite des Schachts
+	var w := 150.0
+	var x := X0 + 8.0 + w * 0.5 + rng.randf_range(0, 30) if s < 0 else X1 - 8.0 - w * 0.5 - rng.randf_range(0, 30)
+	x = roundf(x)
+	var top := roundf(y0 + rng.randf_range(160, 190))
+	var bottom := y1 - 8.0
+	var dir := -s # dorthin kippt er aus
+	var shaft := Rect2(x - w * 0.5 - 6.0, top - 150.0, w + 12.0, bottom + 8.0 - (top - 150.0))
+	var edge := x + dir * (w * 0.5 + 6.0)
+	var depth := rng.randf_range(135, 160)
+	var pocket := Rect2(minf(edge, edge + dir * depth), top - 120.0, depth, 136.0)
+	if top - 172.0 < 300.0 or not _cave_ok(shaft) or not _cave_ok(pocket.grow_individual(0, 0, 22, 0) if dir > 0 else pocket.grow_individual(22, 0, 0, 0)):
+		return _m_spikes(y0, y1)
+	_carve(shaft)
+	_carve(pocket)
+	# Deckel ueber dem Schacht, Dach, Endwand und Boden der Kammer
+	_stone(x - w * 0.5 - 22.0, top - 172.0, x + w * 0.5 + 22.0, top - 150.0)
+	var far := edge + dir * depth
+	_stone(minf(edge, far + dir * 20.0), top - 138.0, maxf(edge, far + dir * 20.0), top - 120.0)
+	_stone(far, top - 138.0, far + dir * 20.0, top + 30.0)
+	var rise := depth * 0.085 # Boden steigt nach aussen an (etwa 5 Grad)
+	var p_in := Vector2(edge, top - 4.0)
+	var p_out := Vector2(far, top - 4.0 - rise)
+	d["stones"].append([p_in, p_out, p_out + Vector2(0, 22), p_in + Vector2(0, 22)].map(func(v): return v.round()))
+	# Hoecker, der die rote Kugel am Ende festhaelt (auch wenn man kippt);
+	# die gruene Kugel kommt trotzdem an sie heran
+	var r_max := 30.0
+	var hx := far - dir * (r_max * 2.0 + 10.0)
+	var hy := top - 4.0 - rise * absf(hx - edge) / depth
+	d["stones"].append([Vector2(hx - 10.0, hy + 2.0), Vector2(hx, hy - 18.0), Vector2(hx + 10.0, hy + 2.0)].map(func(v): return v.round()))
+	if bottom < 1231.0:
+		_stone(x - w * 0.5 - 8.0, bottom + 8.0, x + w * 0.5 + 8.0, bottom + 26.0)
+	_add("lifts", {"x": x, "top": top, "bottom": bottom, "w": w, "dir": dir, "phase": snappedf(rng.randf(), 0.01)})
+	var sx := far - dir * (r_max + 2.0)
+	slots.append([Vector2(sx, top - 4.0 - rise * absf(sx - edge) / depth - r_max - 2.0), r_max])
+	tags.append("lift")
 	return true

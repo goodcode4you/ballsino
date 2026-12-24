@@ -3,14 +3,13 @@ extends Control
 ## spielen sie. Das Spielfeld wird verkleinert gezeigt; unten liegen die Werkzeuge.
 ## Gespeichert wird im gleichen Format wie die eingebauten Levels.
 
-const Elemente := preload("res://scripts/elemente.gd")
 const SAVE := "user://eigene.cfg"
 const FIELD := Vector2(720, 1280)
 const SC := 0.70
 const OFF := Vector2(108, 116)
 const RED_SIZES := {"rot_s": 22.0, "rot_m": 32.0, "rot_l": 46.0}
 const TOOLS := [
-	["gruen", "Grün"], ["rot_s", "Rot S"], ["rot_m", "Rot M"], ["rot_l", "Rot L"], ["stein", "Stein"], ["eis", "Eis"], ["wolke", "Wolke"],
+	["gruen", "Grün"], ["rot_s", "Rot S"], ["rot_m", "Rot M"], ["rot_l", "Rot L"], ["stein", "Stein"], ["eis", "Eis"], ["kanone", "Kanone"],
 	["stachel", "Stachel"], ["laser", "Laser"], ["biene", "Biene"], ["fels", "Felsen"], ["magnet", "Magnet"], ["weg", "Weg"], ["leer", "Leeren"],
 ]
 
@@ -73,9 +72,9 @@ func _load_slot() -> void:
 	var cf := ConfigFile.new()
 	cf.load(SAVE)
 	level = cf.get_value("plaetze", str(slot), _empty_level())
-	if level.has("water"): # aus Wasser wurde die Wolke
-		level["clouds"] = level.get("clouds", []) + level["water"]
-		level.erase("water")
+	# Wasser und Wolke gibt es nicht mehr
+	level.erase("water")
+	level.erase("clouds")
 
 
 func _save() -> void:
@@ -109,7 +108,7 @@ func _pick_tool(t: String) -> void:
 	_refresh_buttons()
 	var help := {
 		"gruen": "Tippe, wo deine grüne Kugel startet.", "stein": "Ziehe ein Rechteck für einen Stein.",
-		"eis": "Ziehe ein Rechteck für Eis.", "wolke": "Ziehe ein Rechteck für eine Wolke.",
+		"eis": "Ziehe ein Rechteck für Eis.", "kanone": "Tippe, wo die Kanone stehen soll.",
 		"laser": "Ziehe eine Linie für einen Laser.", "weg": "Tippe auf etwas, um es wegzunehmen.",
 	}
 	_msg.text = help.get(t, "Tippe ins Feld, um es hinzulegen.")
@@ -160,7 +159,7 @@ func _gui_input(event: InputEvent) -> void:
 	var f := _to_field(pos)
 	var inside := f.x >= 0 and f.y >= 0 and f.x <= FIELD.x and f.y <= FIELD.y
 	if pressed and inside:
-		if tool in ["stein", "eis", "wolke", "laser"]:
+		if tool in ["stein", "eis", "laser"]:
 			_drag_from = f
 			_drag_to = f
 		else:
@@ -194,6 +193,8 @@ func _tap(f: Vector2) -> void:
 			_add("boulders", {"pos": f.round(), "r": 46.0})
 		"magnet":
 			_add("magnets", {"pos": f.round(), "r": 230.0, "strength": 650.0})
+		"kanone": # zielt schraeg nach oben zur Mitte hin
+			_add("cannons", {"pos": f.round(), "angle": 40.0 if f.x < 360.0 else -40.0, "power": 1000.0})
 		"weg":
 			placed = _erase(f)
 	if placed:
@@ -222,15 +223,13 @@ func _finish_drag(a: Vector2, b: Vector2) -> void:
 				level["stones"].append([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 			"eis":
 				_add("ice", [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-			"wolke":
-				_add("clouds", r)
 	main._play(main.SND_PLOP, -6.0, 0.9)
 	_save()
 
 
 ## Naechstes Ding an dieser Stelle wegnehmen.
 func _erase(f: Vector2) -> bool:
-	for key in ["greens", "spikes", "bees", "boulders", "magnets"]:
+	for key in ["greens", "spikes", "bees", "boulders", "magnets", "cannons"]:
 		var arr: Array = level.get(key, [])
 		for i in arr.size():
 			if Vector2(arr[i]["pos"]).distance_to(f) < float(arr[i].get("r", 30.0)) + 20.0:
@@ -245,33 +244,12 @@ func _erase(f: Vector2) -> bool:
 			if Geometry2D.is_point_in_polygon(f, PackedVector2Array(poly)):
 				level[key].erase(poly)
 				return true
-	for w in level.get("clouds", []):
-		if w.has_point(f):
-			level["clouds"].erase(w)
-			return true
 	return false
 
 
-## Sand ueberall, ausser in den Wolken.
+## Sand ueberall (Maschinen machen sich ihren Platz im Spiel selbst frei).
 func _update_dough() -> void:
-	var parts: Array = [Rect2(20, 300, 680, 940)]
-	for w in level.get("clouds", []):
-		var next: Array = []
-		for p in parts:
-			if not p.intersects(w):
-				next.append(p)
-				continue
-			var hole: Rect2 = p.intersection(w)
-			if hole.position.y > p.position.y:
-				next.append(Rect2(p.position.x, p.position.y, p.size.x, hole.position.y - p.position.y))
-			if hole.end.y < p.end.y:
-				next.append(Rect2(p.position.x, hole.end.y, p.size.x, p.end.y - hole.end.y))
-			if hole.position.x > p.position.x:
-				next.append(Rect2(p.position.x, hole.position.y, hole.position.x - p.position.x, hole.size.y))
-			if hole.end.x < p.end.x:
-				next.append(Rect2(hole.end.x, hole.position.y, p.end.x - hole.end.x, hole.size.y))
-		parts = next
-	level["dough"] = parts
+	level["dough"] = [Rect2(20, 300, 680, 940)]
 
 
 # --- Zeichnen ----------------------------------------------------------------
@@ -281,8 +259,6 @@ func _draw() -> void:
 	draw_set_transform(OFF, 0.0, Vector2(SC, SC))
 	draw_rect(Rect2(0, 0, 720, 1280), Color(0.6, 0.8, 1.0))
 	draw_rect(Rect2(20, 300, 680, 940), Color(0.62, 0.45, 0.3))
-	for w in level.get("clouds", []):
-		Elemente.Wolke.paint(self, Elemente.Wolke.shape(w), 0.0, "", 0.0)
 	draw_rect(Rect2(0, 120, 20, 1160), Color(0.5, 0.5, 0.6))
 	draw_rect(Rect2(700, 120, 20, 1160), Color(0.5, 0.5, 0.6))
 	draw_rect(Rect2(0, 1240, 720, 40), Color(0.5, 0.5, 0.6))
@@ -292,6 +268,14 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array(poly), Color(0.75, 0.92, 1.0))
 	for l in level.get("lasers", []):
 		draw_line(l["a"], l["b"], Color(1, 0.15, 0.2), 6.0)
+	for c in level.get("cannons", []):
+		var cp: Vector2 = c["pos"]
+		var dir := Vector2.UP.rotated(deg_to_rad(float(c["angle"])))
+		var n := dir.orthogonal()
+		draw_colored_polygon(PackedVector2Array([cp - n * 22.0, cp + n * 22.0, cp + n * 17.0 + dir * 74.0, cp - n * 17.0 + dir * 74.0]), Color(0.88, 0.16, 0.22))
+		draw_circle(cp, 22.0, Color(0.88, 0.16, 0.22))
+		draw_circle(cp + Vector2(-20, 28), 14.0, Color(0.5, 0.3, 0.12))
+		draw_circle(cp + Vector2(20, 28), 14.0, Color(0.5, 0.3, 0.12))
 	for m in level.get("magnets", []):
 		draw_arc(m["pos"], m["r"], 0, TAU, 48, Color(0.9, 0.2, 0.3, 0.4), 3.0)
 		draw_arc(m["pos"] + Vector2(0, 2), 18.0, 0.0, PI, 16, Color(0.9, 0.15, 0.2), 12.0)
