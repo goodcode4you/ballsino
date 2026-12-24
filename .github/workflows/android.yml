@@ -86,15 +86,20 @@ jobs:
           touch shots/.gdignore
           # Anzahl Levels aus den Level-Dateien zaehlen (jedes Level hat genau einen "hint")
           N=$(cat scripts/levels*.gd | grep -c '"hint":')
-          : > shots/fehler.txt
-          for L in $(seq 0 $((N - 1))); do
-            timeout 60 xvfb-run -a -s "-screen 0 720x1280x24" "$HOME/godot/godot" --path . --rendering-driver opengl3 --resolution 720x1280 -- --screenshot=$PWD/shots/level$L.png --level=$L > lauf.log 2>&1 || true
-            if grep -E "SCRIPT ERROR|Parse Error|Parser Error" -A3 lauf.log > treffer.log; then
-              echo "== Level $((L + 1))" >> shots/fehler.txt
-              cat treffer.log >> shots/fehler.txt
-            fi
+          # Vier Spiele nebeneinander, jedes fotografiert jedes vierte Level
+          for T in 0 1 2 3; do
+            timeout 1500 xvfb-run -a -n $((90 + 10 * T)) -s "-screen 0 720x1280x24" "$HOME/godot/godot" --path . --rendering-driver opengl3 --resolution 720x1280 -- "--bilder=$PWD/shots:$T:4" > lauf$T.log 2>&1 &
           done
-          ls -la shots
+          wait
+          # Fehlermeldungen dem Level zuordnen, das gerade lief
+          : > shots/fehler.txt
+          for T in 0 1 2 3; do
+            awk '/^LEVEL [0-9]+/ { l = $2 + 1 } /SCRIPT ERROR|Parse Error|Parser Error/ { print "== Level " l; n = 4 } n > 0 { print; n-- }' lauf$T.log >> shots/fehler.txt
+          done
+          for L in $(seq 0 $((N - 1))); do
+            test -s shots/level$L.png || echo "== Level $((L + 1)): kein Bild" >> shots/fehler.txt
+          done
+          ls -la shots | tail -5
           echo "Laufzeitfehler in den Levels:"; cat shots/fehler.txt
 
       - name: Bildschirmfotos auf Branch screenshots ablegen
