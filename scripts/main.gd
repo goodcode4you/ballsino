@@ -12,6 +12,8 @@ const Bausteine := preload("res://scripts/bausteine.gd")
 const Huete := preload("res://scripts/huete.gd")
 const Elemente := preload("res://scripts/elemente.gd")
 const Maschinen := preload("res://scripts/maschinen.gd")
+const Sticker := preload("res://scripts/sticker.gd")
+const Album := preload("res://scripts/album.gd")
 const MACHINE_KEYS := ["belts", "seesaws", "cannons", "lifts"]
 
 const LEVELS_PER_WORLD := 22
@@ -144,6 +146,9 @@ var _lose_label: Label
 var _hint_time := 0.0
 var _menu: Control # Weltenuebersicht und Levelgitter
 var _done := {} # geschaffte Level (Index -> true)
+var _stickers_seen := 0 # so viele Sticker hat man im Album schon angeschaut
+var _reveal # neuer Sticker im Gewinn-Bild (Album.Reveal)
+var _reveal_label: Label
 const SAVE_PATH := "user://fortschritt.cfg"
 
 
@@ -278,6 +283,14 @@ func _maybe_screenshot() -> void:
 					_start_daily()
 				"bauen":
 					_open_editor()
+				"album":
+					_open_album()
+				"albumseite": # im Album blaettern
+					if _menu and _menu.has_method("_go"):
+						_menu._go(int(v))
+				"gewinnen": # Gewinn-Bild zeigen wie nach einem geschafften Level
+					level_done = true
+					_show_win()
 				"tippen": # Tippen im Editor: tippen:x,y (Bildschirm)
 					var tp := v.split_floats(",")
 					if _menu and _menu.has_method("_tap"):
@@ -1607,6 +1620,18 @@ func _build_ui() -> void:
 	_unlock_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_unlock_label.visible = false
 	_win_box.add_child(_unlock_label)
+	_reveal_label = _make_label(40, Color.WHITE, Color(0.55, 0.3, 0.75), 12)
+	_reveal_label.text = "Neuer Sticker!"
+	_reveal_label.position = Vector2(0, 112)
+	_reveal_label.size = Vector2(FIELD.x, 60)
+	_reveal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reveal_label.visible = false
+	_win_box.add_child(_reveal_label)
+	_reveal = Album.Reveal.new()
+	_reveal.main = self
+	_reveal.position = Vector2(210, 150)
+	_reveal.visible = false
+	_win_box.add_child(_reveal)
 	_win_box.visible = false
 
 
@@ -1660,6 +1685,7 @@ func _load_progress() -> int:
 	opt_sfx = bool(cf.get_value("einstellungen", "toene", true))
 	opt_vibe = bool(cf.get_value("einstellungen", "vibration", true))
 	hat = str(cf.get_value("spiel", "zubehoer", ""))
+	_stickers_seen = int(cf.get_value("spiel", "sticker_gesehen", 0))
 	for k in cf.get_value("spiel", "tage", []):
 		_days[str(k)] = true
 	for k in cf.get_value("spiel", "gesehen", []):
@@ -1677,6 +1703,7 @@ func _save_progress() -> void:
 	cf.set_value("einstellungen", "toene", opt_sfx)
 	cf.set_value("einstellungen", "vibration", opt_vibe)
 	cf.set_value("spiel", "zubehoer", hat)
+	cf.set_value("spiel", "sticker_gesehen", _stickers_seen)
 	cf.set_value("spiel", "gesehen", _seen.keys())
 	cf.set_value("spiel", "tage", _days.keys())
 	cf.save(SAVE_PATH)
@@ -1743,14 +1770,15 @@ func _open_worlds() -> void:
 	close.add_theme_font_size_override("font_size", 30)
 	close.pressed.connect(_close_menu)
 	m.add_child(close)
-	var daily := _make_button("", Vector2(20, 130), Vector2(680, 96))
+	var daily := _make_button("", Vector2(20, 130), Vector2(440, 96))
 	var done_today := _days.has(Tageslevel.today())
 	daily.text = "Tageslevel: geschafft!" if done_today else "Tageslevel spielen"
-	daily.add_theme_font_size_override("font_size", 36)
+	daily.add_theme_font_size_override("font_size", 31)
 	if done_today:
 		daily.modulate = Color(0.8, 1.0, 0.8)
 	daily.pressed.connect(_start_daily)
 	m.add_child(daily)
+	m.add_child(_album_button())
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(20, 245)
 	scroll.size = Vector2(680, 895)
@@ -1796,6 +1824,52 @@ func _open_settings() -> void:
 	var back := _make_button("Zurück", Vector2(230, 1160), Vector2(260, 90))
 	back.pressed.connect(_open_worlds)
 	m.add_child(back)
+
+
+## Knopf zum Sticker-Album mit dem neusten Sticker als Bild. Neue Sticker
+## zeigt eine rote Zahl, und der Knopf wippt.
+func _album_button() -> Button:
+	var have := Sticker.earned(_done.size())
+	var b := _make_button("Album", Vector2(476, 130), Vector2(224, 96))
+	b.add_theme_font_size_override("font_size", 34)
+	b.icon = Sticker.tex(maxi(0, have - 1))
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", 72)
+	if have == 0:
+		b.add_theme_color_override("icon_normal_color", Color(0.3, 0.25, 0.45, 0.3))
+	b.pressed.connect(_open_album)
+	var fresh := have - _stickers_seen
+	if fresh > 0:
+		var badge := _make_label(30, Color.WHITE, Color(0.75, 0.1, 0.15), 8)
+		badge.text = str(fresh)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.92, 0.2, 0.25)
+		st.set_corner_radius_all(26)
+		badge.add_theme_stylebox_override("normal", st)
+		badge.position = Vector2(178, -18)
+		badge.size = Vector2(56, 52)
+		b.add_child(badge)
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween().set_loops()
+		tw.tween_property(b, "rotation", 0.05, 0.35).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(b, "rotation", -0.05, 0.35).set_trans(Tween.TRANS_SINE)
+	return b
+
+
+func _open_album() -> void:
+	_play(SND_TAP)
+	if _menu:
+		_menu.queue_free()
+	var al = Album.new()
+	al.main = self
+	al.earned = Sticker.earned(_done.size())
+	al.fresh_from = mini(_stickers_seen, al.earned)
+	_stickers_seen = maxi(_stickers_seen, al.earned)
+	_save_progress()
+	_menu = al
+	_ui.add_child(al)
 
 
 func _open_editor() -> void:
@@ -2046,7 +2120,10 @@ func _show_win_if_same(id: int) -> void:
 
 
 func _show_win() -> void:
+	_hint_label.visible = false # Platz fuer den neuen Sticker
 	_unlock_label.visible = false
+	_reveal.visible = false
+	_reveal_label.visible = false
 	if _special == "tag":
 		var before_days := _days.size()
 		_days[Tageslevel.today()] = true
@@ -2063,6 +2140,11 @@ func _show_win() -> void:
 			if h.get("days", 0) == 0 and h["need"] > before and h["need"] <= _done.size():
 				_unlock_label.text = "Neu für deine Kugel:\n%s!" % h["name"]
 				_unlock_label.visible = true
+		# Neuer Sticker fuers Album? Er erscheint gleich hier, ohne Wegklicken.
+		var now := Sticker.earned(_done.size())
+		if now > Sticker.earned(before):
+			_reveal.start(Sticker.tex(now - 1))
+			_reveal_label.visible = true
 	_save_progress()
 	_win_box.visible = true
 	_win_title.scale = Vector2(0.3, 0.3)
