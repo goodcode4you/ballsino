@@ -2192,14 +2192,24 @@ func _notification(what: int) -> void:
 			_save_progress()
 
 
-## Zurueck-Taste von Android: eine Seite zurueck, nie aus dem Spiel hinaus.
+var _back_at := -10000 # letztes "Zurueck" im Spiel (Millisekunden)
+
+
+## Zurueck-Taste von Android: eine Seite zurueck, nie aus dem Spiel hinaus. Im
+## Level zaehlt erst das zweite Mal kurz nacheinander, denn beim Graben am Rand
+## wischt man leicht aus Versehen "zurueck".
 func _on_back_button() -> void:
 	if _menu:
 		if _menu.has_method("go_back"):
 			_menu.go_back()
 		else:
 			_menu.get_meta("zurueck", _close_menu).call()
-	elif _sleep == null:
+	elif _sleep == null or not _sleep.visible:
+		var now := Time.get_ticks_msec()
+		if now - _back_at > 2500:
+			_back_at = now
+			return
+		_back_at = -10000
 		if _special != "":
 			_on_prev()
 		else:
