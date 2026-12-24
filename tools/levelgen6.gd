@@ -1,6 +1,6 @@
 extends SceneTree
 ## Baukasten fuer die Levels 401-500 mit den neuen Elementen (Eis, Magnet,
-## Wolke, Schalter mit Tuer), gemischt mit bekannten Gefahren.
+## Schalter mit Tuer, Maschinen), gemischt mit bekannten Gefahren.
 ## Das Spielfeld wird in drei Baender geteilt; jedes Band bekommt einen
 ## zufaelligen Baustein. Erzeugt werden viele Kandidaten; der Loesbarkeits-
 ## Roboter spielt sie, und nur die, die er schafft, kommen ins Spiel.
@@ -29,12 +29,16 @@ func _init() -> void:
 	# LEVELGEN_DAILY=n: stattdessen n Kandidaten fuers Tageslevel (Startwert im Kommentar)
 	var daily := int(OS.get_environment("LEVELGEN_DAILY"))
 	var count := daily if daily > 0 else CANDIDATES
+	if daily <= 0 and OS.get_environment("LEVELGEN_N") != "":
+		count = int(OS.get_environment("LEVELGEN_N"))
+	# LEVELGEN_SEED: andere Startwerte (z.B. fuer Ersatzlevels)
+	var base := int(OS.get_environment("LEVELGEN_SEED")) if OS.get_environment("LEVELGEN_SEED") != "" else 60000
 	for c in count:
 		if daily > 0:
 			levels.append(bk.build(Tageslevel.seed_for(c), 1))
 			notes.append("seed %d %s" % [Tageslevel.seed_for(c), ", ".join(bk.tags)])
 		else:
-			levels.append(bk.build(60000 + c * 97, c * 3 / CANDIDATES))
+			levels.append(bk.build(base + c * 97, c * 3 / count))
 			notes.append(", ".join(bk.tags))
 	var pick: Array = []
 	if keep.is_empty():
@@ -44,7 +48,7 @@ func _init() -> void:
 		# leichtere zuerst: frueh geloest und wenig Gefahren
 		order.sort_custom(func(a, b): return _difficulty(levels[a], keep[a]) < _difficulty(levels[b], keep[b]))
 		pick = order
-	var text := "extends RefCounted\n## Levels 401-500: neue Elemente (Eis, Magnet, Wolke, Schalter mit Tuer).\n## Erzeugt mit tools/levelgen6.gd und vom Loesbarkeits-Roboter geprueft:\n## Jedes Level hier hat er mindestens einmal geschafft. Nicht von Hand aendern.\n\nconst ALL := [\n"
+	var text := "extends RefCounted\n## Levels 401-500: neue Elemente (Eis, Magnet, Schalter mit Tuer, Maschinen).\n## Erzeugt mit tools/levelgen6.gd und vom Loesbarkeits-Roboter geprueft:\n## Jedes Level hier hat er mindestens einmal geschafft. Nicht von Hand aendern.\n\nconst ALL := [\n"
 	var n := 401
 	for c in pick:
 		text += "\t# %d (Kandidat %d: %s)\n\t%s,\n" % [n, c, notes[c], var_to_str(levels[c]).replace("\n", "\n\t")]
@@ -59,7 +63,7 @@ func _init() -> void:
 
 func _difficulty(lv: Dictionary, attempt: int) -> float:
 	var hz := 0
-	for k in ["spikes", "bees", "lasers", "magnets", "clouds", "ice", "switches", "bombs", "boulders"]:
+	for k in ["spikes", "bees", "lasers", "magnets", "ice", "switches", "bombs", "boulders", "belts", "seesaws", "cannons", "lifts"]:
 		hz += lv.get(k, []).size()
 	return attempt * 3.0 + hz + lv["greens"].size() * 0.5
 

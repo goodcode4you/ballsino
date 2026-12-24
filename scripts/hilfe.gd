@@ -22,9 +22,13 @@ const TEXTS := {
 	"bricks": "Eine Ziegelmauer! Nur eine Bombe kann sie sprengen.",
 	"ice": "Eis! Darauf rutscht alles ganz schnell.",
 	"magnets": "Ein Magnet! Er zieht Kugeln zu sich hin.",
-	"clouds": "Eine Wolke! Darin schweben Kugeln ganz langsam nach unten.",
 	"switches": "Ein Schalter! Drück ihn mit einer Kugel oder einem Felsen, dann geht die Tür auf.",
+	"belts": "Ein Förderband! Es trägt die Kugeln in Pfeilrichtung.",
+	"seesaws": "Eine Wippe! Fällt etwas auf eine Seite, geht die andere hoch.",
+	"cannons": "Eine Kanone! Rollt eine Kugel hinein, wird sie weggeschossen.",
+	"lifts": "Ein Aufzug! Er fährt hoch und kippt die Kugeln oben aus.",
 }
+const Maschinen := preload("res://scripts/maschinen.gd")
 
 var center := Vector2(360, 640)
 var radius := 90.0
@@ -36,13 +40,15 @@ var _mat: ShaderMaterial
 static func where(key: String, data: Dictionary) -> Vector2:
 	var e = data[key][0]
 	match key:
+		"belts", "seesaws", "cannons", "lifts":
+			return Maschinen.spot(key, e)
 		"lasers", "thorns":
 			return (Vector2(e["a"]) + Vector2(e["b"])) * 0.5
 		"portals":
 			return Vector2(e["a"])
 		"floor_holes":
 			return Vector2(e["x"], 1240)
-		"bricks", "clouds":
+		"bricks":
 			return (e as Rect2).get_center()
 		"ice":
 			var c := Vector2.ZERO
@@ -55,9 +61,11 @@ static func where(key: String, data: Dictionary) -> Vector2:
 static func spot_radius(key: String, data: Dictionary) -> float:
 	var e = data[key][0]
 	match key:
+		"belts", "seesaws", "cannons", "lifts":
+			return Maschinen.spot_radius(key, e)
 		"carousels", "windmills":
 			return float(e.get("r", 170.0)) + 20.0
-		"clouds", "bricks":
+		"bricks":
 			return minf(160.0, (e as Rect2).size.length() * 0.5)
 		"lasers", "thorns", "ice":
 			return 110.0

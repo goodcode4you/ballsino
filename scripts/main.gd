@@ -7,9 +7,12 @@ const Levels := preload("res://scripts/levels.gd")
 const LevelsHard := preload("res://scripts/levels_hard.gd")
 const LevelsNeu := preload("res://scripts/levels_neu.gd")
 const Levels500 := preload("res://scripts/levels_500.gd")
+const Levels600 := preload("res://scripts/levels_600.gd")
 const Bausteine := preload("res://scripts/bausteine.gd")
 const Huete := preload("res://scripts/huete.gd")
 const Elemente := preload("res://scripts/elemente.gd")
+const Maschinen := preload("res://scripts/maschinen.gd")
+const MACHINE_KEYS := ["belts", "seesaws", "cannons", "lifts"]
 
 const LEVELS_PER_WORLD := 22
 ## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
@@ -71,6 +74,9 @@ const SND_BOING := preload("res://assets/sounds/boing.wav")
 const SND_BUBBLE := preload("res://assets/sounds/bubble.wav")
 const SND_LOSE := preload("res://assets/sounds/lose.wav")
 const SND_PUFF := preload("res://assets/sounds/puff.wav")
+const SND_KANONE := preload("res://assets/sounds/kanone.wav")
+const SND_DING := preload("res://assets/sounds/ding.wav")
+const SND_KLONK := preload("res://assets/sounds/klonk.wav")
 const MUSIC := [
 	preload("res://assets/music/welt1.ogg"), preload("res://assets/music/welt2.ogg"),
 	preload("res://assets/music/welt3.ogg"), preload("res://assets/music/welt4.ogg"),
@@ -96,7 +102,7 @@ var _dragging := false
 var _last_pos := Vector2.ZERO
 var _stones: Array = []
 var _lasers: Array = []
-var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL + LevelsNeu.ALL + Levels500.ALL
+var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL + LevelsNeu.ALL + Levels500.ALL + Levels600.ALL
 var _bees: Array = []
 var _spikes: Array = []
 var _thorns: Array = []
@@ -112,7 +118,7 @@ const PORTAL_COLORS := [Color(0.65, 0.35, 1.0), Color(0.2, 0.75, 1.0), Color(1.0
 var _crumbs: CPUParticles2D
 var _crumb_timer := 0.0
 var _dig_sound_cd := 0.0
-var _cloud_sound_cd := 0.0
+var _klonk_cd := 0.0
 var _test_mood := "" # nur fuer Bildschirmfotos
 var _buzz_cd := 0.0
 var _plop_cd := 0.0
@@ -448,10 +454,10 @@ var _special_look := 0
 
 
 func _build_level(data: Dictionary, index: int) -> void:
-	if data.has("water"): # aeltere eigene Levels: aus Wasser wurde die Wolke
+	if data.has("water") or data.has("clouds"): # Wasser und Wolke gibt es nicht mehr
 		data = data.duplicate()
-		data["clouds"] = data.get("clouds", []) + data["water"]
 		data.erase("water")
+		data.erase("clouds")
 	if level_root:
 		level_root.queue_free()
 	_load_id += 1
@@ -511,6 +517,9 @@ func _build_level(data: Dictionary, index: int) -> void:
 	for br in data.get("bricks", []):
 		var r: Rect2 = br
 		solid.append(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]))
+	for key in MACHINE_KEYS:
+		for e in data.get(key, []):
+			solid.append_array(Maschinen.clear_polys(key, e))
 	_floor_holes.clear()
 	for fh in data.get("floor_holes", []):
 		_floor_holes.append([float(fh["x"]), float(fh["w"])])
@@ -524,12 +533,6 @@ func _build_level(data: Dictionary, index: int) -> void:
 		var ice := Elemente.Ice.new()
 		ice.poly = ic
 		level_root.add_child(ice)
-	for wa in data.get("clouds", []):
-		var w := Elemente.Wolke.new()
-		w.rect = wa
-		w.look = world["name"]
-		w.body_entered.connect(_on_cloud_entered)
-		level_root.add_child(w)
 	for mg in data.get("magnets", []):
 		var m := Elemente.Magnet.new()
 		m.position = mg["pos"]
@@ -607,6 +610,7 @@ func _build_level(data: Dictionary, index: int) -> void:
 		c.spokes = int(ca.get("spokes", 4))
 		c.rotation = deg_to_rad(ca.get("angle", 0.0))
 		level_root.add_child(c)
+	_add_machines(data)
 	for sk in data.get("spikes", []):
 		var sp := SpikeBall.new()
 		sp.position = sk["pos"]
@@ -691,12 +695,72 @@ func _help_keys(data: Dictionary) -> Array:
 	return keys
 
 
-## Weiches "Pff", wenn die eigene Kugel in eine Wolke fliegt.
-func _on_cloud_entered(body: Node) -> void:
-	if body == hero and _cloud_sound_cd <= 0.0 and not level_done:
-		_play(SND_PUFF, -5.0, randf_range(0.92, 1.08))
-		_cloud_sound_cd = 0.6
-		hero.emote("juhu", 0.7)
+## Foerderbaender, Wippen, Kanonen und Aufzuege (siehe maschinen.gd). Sie
+## bekommen die Liste der Kugeln, die erst danach gefuellt wird.
+func _add_machines(data: Dictionary) -> void:
+	for be in data.get("belts", []):
+		var b := Maschinen.Belt.new()
+		b.a = Vector2(be["a"])
+		b.b = Vector2(be["b"])
+		b.speed = float(be.get("speed", 160.0))
+		b.kullis = kullis
+		level_root.add_child(b)
+	for ss in data.get("seesaws", []):
+		var st := Maschinen.Stand.new()
+		st.pivot = Vector2(ss["pos"])
+		st.height = float(ss.get("h", 60.0))
+		level_root.add_child(st)
+		var w := Maschinen.Seesaw.new()
+		w.position = Vector2(ss["pos"])
+		w.length = float(ss.get("len", 300.0))
+		w.max_deg = float(ss.get("max", 20.0))
+		w.start_deg = float(ss.get("angle", 20.0))
+		w.on_klonk = _on_klonk
+		level_root.add_child(w)
+	for ca in data.get("cannons", []):
+		var c := Maschinen.Cannon.new()
+		c.position = Vector2(ca["pos"])
+		c.angle = float(ca.get("angle", 40.0))
+		c.power = float(ca.get("power", 900.0))
+		c.kullis = kullis
+		c.on_load = _on_cannon_load
+		c.on_fire = _on_cannon_fire
+		level_root.add_child(c)
+	for li in data.get("lifts", []):
+		var l := Maschinen.Lift.new()
+		l.x = float(li["x"])
+		l.top = float(li["top"])
+		l.bottom = float(li["bottom"])
+		l.w = float(li.get("w", 150.0))
+		l.dir = int(li.get("dir", 1))
+		l.phase = float(li.get("phase", 0.0))
+		l.kullis = kullis
+		l.on_ding = _on_lift_ding
+		l.setup()
+		var sh := Maschinen.Shaft.new()
+		sh.lift = l
+		level_root.add_child(sh)
+		level_root.add_child(l)
+
+
+func _on_klonk(strength: float) -> void:
+	if _klonk_cd <= 0.0:
+		_play(SND_KLONK, clampf(-16.0 + strength * 3.0, -16.0, -3.0), randf_range(0.9, 1.1))
+		_klonk_cd = 0.15
+
+
+func _on_cannon_load(_k) -> void:
+	_play(SND_PUFF, -3.0, 0.8)
+
+
+func _on_cannon_fire(k) -> void:
+	_play(SND_KANONE, -1.0, randf_range(0.95, 1.05))
+	if k == hero:
+		_buzz(60)
+
+
+func _on_lift_ding() -> void:
+	_play(SND_DING, -8.0)
 
 
 ## Gesichter: Wohin schauen die Kugeln, wer hat Angst?
@@ -1022,7 +1086,7 @@ func _make_crumbs(color: Color) -> CPUParticles2D:
 
 func _process(delta: float) -> void:
 	_dig_sound_cd -= delta
-	_cloud_sound_cd -= delta
+	_klonk_cd -= delta
 	_buzz_cd -= delta
 	_plop_cd -= delta
 	_crumb_timer -= delta
