@@ -1,8 +1,8 @@
 Herkunft von Musik, Tönen und Stickern
 ======================================
 
-Die sechs Musikstücke (assets/music/welt1-6.ogg) und alle Soundeffekte
-(assets/sounds/*.wav) sind für Ballsino selbst gemacht:
+Die sechs Musikstücke, das Schlaflied (assets/music/*.ogg) und alle
+Soundeffekte (assets/sounds/*.wav) sind für Ballsino selbst gemacht:
 
 - Melodien, Akkorde, Begleitung und Schlagzeug stehen in tools/komponist.py.
 - Die Soundeffekte entstehen in tools/klang.py, teils aus berechneten

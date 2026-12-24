@@ -17,6 +17,7 @@ const LOOKS := {
 }
 ## Was wichtiger ist, verdraengt Unwichtigeres
 const PRIORITY := {"": 0, "staunen": 1, "schwindlig": 2, "juhu": 3, "mampf": 4}
+## Nur im Schlafbild (schlaf.gd): "schlaf" und "traum" (laechelt im Schlaf)
 
 var skin := "red"
 var look := Vector2.ZERO # Blickrichtung, Laenge 0..1
@@ -24,6 +25,7 @@ var scared := false
 var angry := false
 var mood := ""
 var _mood_left := 0.0
+var then := "" # Stimmung danach, bleibt dann
 var _t := 0.0
 var _blink_in := 1.0
 var _blink := 0.0
@@ -47,7 +49,9 @@ func _process(delta: float) -> void:
 	if _mood_left > 0.0:
 		_mood_left -= delta
 		if _mood_left <= 0.0:
-			mood = ""
+			mood = then
+			if then != "":
+				_mood_left = INF
 	_blink_in -= delta
 	if _blink_in <= 0.0:
 		_blink = 0.14
@@ -77,6 +81,15 @@ func _draw() -> void:
 		"staunen":
 			_open_eyes(1.12, 0.75, Vector2.ZERO)
 			_o_mouth(5.5, 7.0)
+		"schlaf":
+			_closed_eyes()
+			var br := 0.5 + 0.5 * sin(_t * 1.5)
+			_o_mouth(4.0 + 1.5 * br, 3.0 + 3.0 * br)
+			cheeks = 0.75
+		"traum":
+			_closed_eyes()
+			draw_arc(Vector2(0, 5), 11.0, PI * 0.12, PI * 0.88, 14, INK, 3.6, true)
+			cheeks = 0.95
 		"angst":
 			if _blink > 0.0:
 				_closed_eyes()

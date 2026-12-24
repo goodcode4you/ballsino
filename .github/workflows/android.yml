@@ -72,6 +72,12 @@ jobs:
             echo "Skriptfehler gefunden"; exit 1
           fi
 
+      - name: Level-Codes pruefen (alte Codes muessen lesbar bleiben)
+        run: |
+          timeout 300 "$HOME/godot/godot" --headless --path . -s res://tools/test_levelcode.gd > code.log 2>&1 || true
+          grep -E "Fehler|verpackt" code.log
+          grep -q "Fertig, 0 Fehler" code.log
+
       - name: Bildschirmfotos
         run: |
           sudo apt-get install -y -qq xvfb > /dev/null

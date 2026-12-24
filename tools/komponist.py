@@ -1,11 +1,11 @@
-"""Komponiert die sechs Welt-Musikstücke und spielt sie mit echten
-Instrumentenklängen ein (assets/music/welt1..6.ogg).
+"""Komponiert die sechs Welt-Musikstücke und das Schlaflied und spielt sie mit
+echten Instrumentenklängen ein (assets/music/welt1..6.ogg, schlaf.ogg).
 
 Melodien, Akkordfolgen, Begleitung und Schlagzeug sind hier selbst
 geschrieben. Die Instrumentenklänge kommen aus dem Klangsatz FluidR3_GM
 (MIT-Lizenz, siehe assets/LIZENZEN.txt). Damit gehört die Musik dem Projekt.
 
-Aufruf:  python3 tools/komponist.py
+Aufruf:  python3 tools/komponist.py [welt1 ... schlaf]
 Braucht: pip install mido numpy; apt install fluidsynth fluid-soundfont-gm;
          ffmpeg mit libvorbis.
 
@@ -407,7 +407,26 @@ def welt6():
     return s
 
 
+def schlaf():
+    """Schlaflied für das Ende der Spielzeit."""
+    s = Song('schlaf Schlaflied', 66, 3, 53, 7)      # F-Dur, ruhiger Walzer
+    s.prog = [1, 1, 4, 1, 6, 4, 5, 5,  1, 6, 4, 1, 2, 5, 1, 1]
+    s.setup(0, 10, 104, 90); s.setup(1, 46, 74, 90); s.setup(2, 48, 46, 100)
+    s.setup(3, 43, 66, 60)
+    s.melody(0, """
+        5/3 3/1 5/2 | 5/4 3/2 | 6/2 1'/2 6/2 | 5/6 |
+        3/3 5/1 6/2 | 4/4 6/2 | 5/2 4/2 2/2 | 2/6 |
+        5/3 3/1 5/2 | 6/4 1'/2 | 1'/2 6/2 4/2 | 5/4 3/2 |
+        4/3 3/1 2/2 | 5/2 2/2 7,/2 | 1/6 | r/6""", 77, 74)
+    s.chords(1, 'arpeggio', 50)
+    s.chords(2, 'fläche', 44, octave=0)
+    s.bass(3, 'walzer', 60)
+    return s
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for i, f in enumerate([welt1, welt2, welt3, welt4, welt5, welt6], 1):
-        f().render(f'{OUT}/welt{i}.ogg')
+    stuecke = {'welt1': welt1, 'welt2': welt2, 'welt3': welt3, 'welt4': welt4,
+               'welt5': welt5, 'welt6': welt6, 'schlaf': schlaf}
+    for name in sys.argv[1:] or stuecke:             # ohne Angabe alle
+        stuecke[name]().render(f'{OUT}/{name}.ogg')
