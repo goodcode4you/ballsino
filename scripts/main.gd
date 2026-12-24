@@ -297,6 +297,15 @@ func _maybe_screenshot() -> void:
 			await _test_idle(float(ip[0]), int(ip[1]) if ip.size() > 1 else 0, int(ip[2]) if ip.size() > 2 else ALL_LEVELS.size())
 			get_tree().quit()
 			return
+		if arg.begins_with("--bilder="): # Ordner:erstes Level:Schritt, z.B. shots:0:4 fuer jedes vierte
+			var bp := arg.trim_prefix("--bilder=").rsplit(":", true, 2)
+			for i in range(int(bp[1]), ALL_LEVELS.size(), int(bp[2])):
+				printerr("LEVEL ", i) # damit Fehlermeldungen einem Level zuzuordnen sind
+				_load_level(i)
+				await get_tree().create_timer(0.5).timeout
+				await _level_shot("%s/level%d.png" % [bp[0], i])
+			get_tree().quit()
+			return
 	if path == "":
 		return
 	await get_tree().create_timer(0.5).timeout
@@ -399,12 +408,17 @@ func _maybe_screenshot() -> void:
 					print("TEST hero ", hero.global_position, " tilt=", _tilt, " grav=", PhysicsServer2D.area_get_param(get_world_2d().space, PhysicsServer2D.AREA_PARAM_GRAVITY_VECTOR))
 		get_tree().quit()
 		return
+	await _level_shot(path)
+	get_tree().quit()
+
+
+## Bild vom geladenen Level: eine Bahn freigraben, kurz laufen lassen, speichern.
+func _level_shot(path: String) -> void:
 	var k = kullis[0]
 	_dig(k.position + Vector2(0, 30), k.position + Vector2(40, 260))
 	_dig(k.position + Vector2(40, 260), k.position + Vector2(120, 420))
 	await get_tree().create_timer(1.2).timeout
 	get_viewport().get_texture().get_image().save_png(path)
-	get_tree().quit()
 
 
 ## Laesst jedes Level unberuehrt laufen: verlorene Level sind kaputt gebaut.
