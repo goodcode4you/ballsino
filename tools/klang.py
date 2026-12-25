@@ -280,10 +280,36 @@ def klonk():
     return finish(room(x, 0.15, 0.12), 0.35, 0.1)
 
 
+def riese():
+    # Der Riese verliert Luft: ein Ballon, dem mit «piuuuu» die Luft ausgeht
+    sec = 0.62
+    x = t(sec)
+    f = 760 * (0.42 ** (x / sec)) * (1 + 0.035 * np.sin(2 * np.pi * 17 * x))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) + 0.32 * np.sin(2 * ph) + 0.14 * np.sin(3 * ph)
+    tone *= np.minimum(1, x / 0.03) * np.minimum(1, (sec - x) / 0.16)
+    air = bandpass(rng.standard_normal(len(x)), 1500, 5200) * np.minimum(1, x / 0.02) * (1 - x / sec) * 0.9
+    return finish(room(mix((tone * 0.8, 0), (air, 0)), 0.2, 0.15), 0.75, 0.12)
+
+
+def fanfare():
+    # Riese besiegt: Trompeten «ta-ta-ta-taaa», Pauke, Becken und Glockenspiel
+    seq = [(0.0, 0.11, (67, 72, 76)), (0.15, 0.11, (67, 72, 76)), (0.30, 0.11, (67, 72, 76)),
+           (0.45, 0.34, (72, 76, 79)), (0.83, 0.13, (71, 74, 79)), (1.0, 1.15, (72, 76, 84))]
+    notes = [(s, d, 56, p, 92, 0) for s, d, ps in seq for p in ps]
+    notes += [(s, d, 57, p, 86, 1) for s, d, p in [(0.45, 0.34, 48), (0.83, 0.13, 55), (1.0, 1.1, 48)]]
+    notes += [(1.0, 0.8, 47, 36, 110, 2), (1.0, 1.2, 0, 49, 74, 9), (0.45, 0.4, 47, 43, 90, 2)]
+    notes += [(1.12 + 0.09 * i, 0.6, 9, p, 88, 3) for i, p in enumerate((84, 88, 91, 96))]
+    x = instrument(notes, tail=1.6)
+    x = np.tanh(1.8 * x / np.max(np.abs(x)))
+    return finish(x, 2.5, 0.6)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, f in [('yay', yay), ('lose', lose), ('tap', tap), ('plop', plop), ('chomp', chomp),
                     ('dig', dig), ('zap', zap), ('boom', boom), ('whoosh', whoosh),
                     ('boing', boing), ('bubble', bubble), ('puff', puff),
-                    ('kanone', kanone), ('ding', ding), ('klonk', klonk)]:
+                    ('kanone', kanone), ('ding', ding), ('klonk', klonk),
+                    ('riese', riese), ('fanfare', fanfare)]:
         save(name, f(), 0.6 if name == 'tap' else 0.84)

@@ -8,6 +8,8 @@ const LevelsHard := preload("res://scripts/levels_hard.gd")
 const LevelsNeu := preload("res://scripts/levels_neu.gd")
 const Levels500 := preload("res://scripts/levels_500.gd")
 const Levels600 := preload("res://scripts/levels_600.gd")
+const LevelsRiesen := preload("res://scripts/levels_riesen.gd")
+const Riese := preload("res://scripts/riese.gd")
 const Welten := preload("res://scripts/welten.gd")
 const Bausteine := preload("res://scripts/bausteine.gd")
 const Huete := preload("res://scripts/huete.gd")
@@ -43,7 +45,10 @@ const SND_PUFF := preload("res://assets/sounds/puff.wav")
 const SND_KANONE := preload("res://assets/sounds/kanone.wav")
 const SND_DING := preload("res://assets/sounds/ding.wav")
 const SND_KLONK := preload("res://assets/sounds/klonk.wav")
+const SND_RIESE := preload("res://assets/sounds/riese.wav")
+const SND_FANFARE := preload("res://assets/sounds/fanfare.wav")
 const LULLABY := preload("res://assets/music/schlaf.ogg")
+const GIANT_SONG := preload("res://assets/music/riese.ogg")
 const MUSIC_DB := -12.0
 
 const FIELD := Vector2i(720, 1280)
@@ -65,7 +70,7 @@ var _dragging := false
 var _last_pos := Vector2.ZERO
 var _stones: Array = []
 var _lasers: Array = []
-var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL + LevelsNeu.ALL + Levels500.ALL + Levels600.ALL
+var ALL_LEVELS: Array = Levels.ALL + LevelsHard.ALL + LevelsNeu.ALL + Levels500.ALL + Levels600.ALL + LevelsRiesen.ALL
 var _bees: Array = []
 var _spikes: Array = []
 var _thorns: Array = []
@@ -457,7 +462,11 @@ func _exit_tree() -> void:
 ## Hintergrundmusik der Welt (jede Welt hat ihr eigenes Lied). Schlaeft die
 ## Kugel, spielt stattdessen das Schlaflied.
 func _update_music() -> void:
-	var want: AudioStreamOggVorbis = LULLABY if _sleep else _world["song"]
+	var want: AudioStreamOggVorbis = _world["song"]
+	if _sleep:
+		want = LULLABY
+	elif _special == "" and _is_giant(level_index):
+		want = GIANT_SONG
 	# Ohne Bildschirm (automatische Pruefung) keine Musik: dort hoert sie niemand
 	if not opt_music or OS.get_cmdline_user_args().size() > 0 or DisplayServer.get_name() == "headless":
 		if _music_tween:
@@ -495,7 +504,36 @@ func _load_level(index: int) -> void:
 	_special = ""
 	level_index = index
 	_save_progress()
-	_build_level(ALL_LEVELS[index], Welten.of_world(index / LEVELS_PER_WORLD))
+	_build_level(ALL_LEVELS[index], Welten.of_world(_world_of(index)))
+
+
+## Die Riesen-Levels stehen am Ende der Liste (eines pro Welt), gespielt werden
+## sie aber als letztes Level ihrer Welt. So behalten alle anderen Levels ihre
+## Nummer, auch in gespeicherten Spielstaenden.
+func _first_giant() -> int:
+	return ALL_LEVELS.size() - LevelsRiesen.ALL.size()
+
+
+func _is_giant(i: int) -> bool:
+	return i >= _first_giant()
+
+
+func _world_of(i: int) -> int:
+	return i - _first_giant() if _is_giant(i) else i / LEVELS_PER_WORLD
+
+
+## Nummern der normalen Levels einer Welt.
+func _world_range(w: int) -> Array:
+	return range(w * LEVELS_PER_WORLD, mini((w + 1) * LEVELS_PER_WORLD, _first_giant()))
+
+
+## Alle Levels in der Reihenfolge, in der sie gespielt werden.
+func _neighbour(i: int, step: int) -> int:
+	var order: Array = []
+	for w in _world_count():
+		order += _world_range(w)
+		order.append(_first_giant() + w)
+	return order[posmod(order.find(i) + step, order.size())]
 
 
 ## Tageslevel ("tag") oder eigenes Level aus dem Editor ("eigen").
@@ -545,7 +583,7 @@ func _build_level(data: Dictionary, world: Dictionary) -> void:
 		_stones.append(PackedVector2Array(s))
 
 	var holes := [[Vector2(data["hero"]["pos"]), float(data["hero"]["r"]) + 5.0]]
-	for g in data["greens"]:
+	for g in data["greens"] + data.get("giants", []):
 		holes.append([Vector2(g["pos"]), float(g["r"]) + 5.0])
 	for sp in data.get("springs", []):
 		holes.append([Vector2(sp["pos"]) + Vector2.UP.rotated(deg_to_rad(sp.get("angle", 0.0))) * 20.0, 62.0])
@@ -692,6 +730,19 @@ func _build_level(data: Dictionary, world: Dictionary) -> void:
 		level_root.add_child(k)
 		k.bumped.connect(_on_bumped)
 		greens.append(k)
+	_smalls = greens.size()
+	_bomb_hits = 0
+	var final_r: float = data["hero"]["r"] # so gross ist die gruene Kugel, wenn alle Kleinen weg sind
+	for g in data["greens"]:
+		final_r = sqrt(final_r * final_r + GROWTH * g["r"] * g["r"])
+	for g in data.get("giants", []):
+		var k = Riese.new()
+		k.position = g["pos"]
+		k.full = g["r"]
+		k.small = floorf(final_r * 0.8)
+		level_root.add_child(k)
+		k.bumped.connect(_on_bumped)
+		greens.append(k)
 
 	hero = KulliScript.new()
 	hero.position = data["hero"]["pos"]
@@ -733,12 +784,14 @@ func _build_level(data: Dictionary, world: Dictionary) -> void:
 		_bees.append(bee)
 	_update_danger()
 
-	_level_label.text = "%d / %d" % [level_index + 1, ALL_LEVELS.size()]
+	_level_label.text = "%d / %d" % [level_index + 1, _first_giant()]
 	_hint_label.text = data.get("hint", "")
 	if _special == "tag":
 		_level_label.text = "Tageslevel"
 	elif _special == "eigen":
 		_level_label.text = "Eigenes"
+	elif _is_giant(level_index):
+		_level_label.text = "Riese %d" % (_world_of(level_index) + 1)
 	elif level_index % LEVELS_PER_WORLD == 0:
 		_hint_label.text = "Welt %d: %s\n%s" % [level_index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
 	# Lange Hinweise kleiner schreiben und umbrechen, sonst fehlen die Raender
@@ -857,6 +910,8 @@ func _update_faces() -> void:
 		elif gap < food_dist:
 			food_dist = gap
 			food_dir = d
+		if g.is_giant and g.asleep and gap < 110.0:
+			g.wake()
 		if g.face:
 			g.face.look = (-d).normalized() * 0.8
 			g.face.scared = not g.danger and gap < 150.0 and not level_done
@@ -1280,7 +1335,7 @@ func _check_touches() -> void:
 		for l in _lasers:
 			if l.is_on() and Geometry2D.get_closest_point_to_segment(gp, l.a, l.end).distance_to(gp) < g.radius * 0.9 + 3.0:
 				hit = true
-		if hit:
+		if hit and not g.is_giant: # der Riese ist zu dick dafuer
 			_pop_red(g)
 	# Gefahren: Laser und Bienen
 	var hr: float = hero.radius
@@ -1346,11 +1401,16 @@ func _explode(bm) -> void:
 	# Zu nah dran: Kugeln gehen kaputt, dann ist das Level verloren
 	if level_done:
 		return
+	for g in greens:
+		if is_instance_valid(g) and g.is_giant and g.global_position.distance_to(c) < blast + g.radius:
+			_bomb_hits += 1
+			_shrink_giants()
+			break
 	if hero.global_position.distance_to(c) < blast * KILL + hero.radius * 0.5:
 		_zap_hero()
 		return
 	for g in greens.duplicate():
-		if is_instance_valid(g) and not g.eaten and g.global_position.distance_to(c) < blast * KILL + g.radius * 0.5:
+		if is_instance_valid(g) and not g.eaten and not g.is_giant and g.global_position.distance_to(c) < blast * KILL + g.radius * 0.5:
 			_pop_red(g)
 			return
 
@@ -1453,18 +1513,63 @@ func _on_touched(other) -> void:
 	if hero.size() > other.radius:
 		_eat(hero, other)
 		greens.erase(other)
+		if other.is_giant:
+			_crown_hero(other)
+		else:
+			_shrink_giants()
 		_update_danger()
 		if greens.is_empty():
 			level_done = true
 			hero.emote("juhu", 5.0)
 			_burst_confetti(hero.global_position + Vector2(0, -20))
-			_celebrate()
-			get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_YAY, 0.0, 1.0))
+			_celebrate(other.is_giant)
+			get_tree().create_timer(0.35).timeout.connect(_play.bind(SND_FANFARE if other.is_giant else SND_YAY, 0.0, 1.0))
 			get_tree().create_timer(1.1).timeout.connect(_show_win_if_same.bind(_load_id))
 	else:
 		test_loss = "gefressen"
 		_eat(other, hero)
 		_lose()
+
+
+var _smalls := 0 # so viele kleine rote Kugeln hatte das Level am Anfang
+var _bomb_hits := 0 # Bomben, die einen Riesen getroffen haben
+
+
+## Jede gefressene kleine Kugel (und jede Bombe) laesst dem Riesen Luft ab.
+func _shrink_giants() -> void:
+	var left := 0
+	var giants: Array = []
+	for g in greens:
+		if is_instance_valid(g) and not g.eaten:
+			if g.is_giant:
+				giants.append(g)
+			else:
+				left += 1
+	if giants.is_empty():
+		return
+	for g in giants:
+		g.deflate(float(left - _bomb_hits) / maxf(1.0, _smalls))
+	get_tree().create_timer(0.25).timeout.connect(_play.bind(SND_RIESE, -4.0, randf_range(0.95, 1.05)))
+
+
+## Der Riese ist gefressen: Seine Krone fliegt der gruenen Kugel auf den Kopf.
+func _crown_hero(giant) -> void:
+	var c = Riese.Huete.new()
+	c.kind = "krone"
+	c.position = giant.global_position
+	c.scale = Vector2.ONE * 0.7
+	c.z_index = 6
+	level_root.add_child(c)
+	var from: Vector2 = giant.global_position
+	var tw := c.create_tween() # endet mit dem Level
+	tw.tween_method(func(f: float) -> void:
+		if is_instance_valid(hero):
+			c.position = from.lerp(hero.global_position, f) + Vector2(0, -190.0 * sin(f * PI))
+		c.rotation = TAU * f, 0.0, 1.0, 0.7)
+	tw.tween_callback(func() -> void:
+		c.queue_free()
+		if is_instance_valid(hero) and not hero.eaten:
+			hero.wear("krone"))
 
 
 ## Verloren: Hinweis zeigen und Level neu starten.
@@ -1539,7 +1644,10 @@ func _burst_confetti(at: Vector2) -> void:
 
 ## Fest beim Gewinnen: Konfetti regnet ueber den ganzen Bildschirm, die Kugel
 ## huepft vor Freude, das Handy vibriert froehlich.
-func _celebrate() -> void:
+func _celebrate(big := false) -> void:
+	if big: # Riese besiegt: dazu ein Feuerwerk aus Konfetti
+		for i in 6:
+			get_tree().create_timer(0.45 + 0.38 * i).timeout.connect(_firework.bind(_load_id, Vector2([190, 540, 360, 130, 590, 330][i], [420, 330, 560, 640, 600, 300][i])))
 	var rain := CPUParticles2D.new()
 	rain.position = Vector2(FIELD.x / 2.0, -30)
 	rain.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -1570,9 +1678,41 @@ func _celebrate() -> void:
 	# Freudenspruenge (nur das Bild, die Physik bleibt in Ruhe)
 	var tw := create_tween()
 	for i in 3:
-		tw.tween_property(hero, "draw_scale", 1.22, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(hero, "draw_scale", 1.5 if big else 1.22, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(hero, "draw_scale", 1.0, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_buzz_pattern([50, 80, 50, 80, 120])
+
+
+func _firework(id: int, at: Vector2) -> void:
+	if id != _load_id:
+		return
+	var p := CPUParticles2D.new()
+	p.position = at
+	p.z_index = 7
+	p.one_shot = true
+	p.amount = 60
+	p.lifetime = 1.3
+	p.explosiveness = 1.0
+	p.spread = 180.0
+	p.initial_velocity_min = 190.0
+	p.initial_velocity_max = 420.0
+	p.damping_min = 140.0
+	p.damping_max = 240.0
+	p.gravity = Vector2(0, 240)
+	p.scale_amount_min = 6.0
+	p.scale_amount_max = 12.0
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	var col := Color.from_hsv(randf(), 0.6, 1.0)
+	g.colors = PackedColorArray([col, col.lightened(0.55)])
+	p.color_initial_ramp = g
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	p.color_ramp = fade
+	level_root.add_child(p)
+	p.emitting = true
+	_play(SND_PUFF, -8.0, randf_range(1.1, 1.5))
 
 
 # ---------------------------------------------------------------- Oberflaeche
@@ -1789,7 +1929,7 @@ func _save_progress() -> void:
 # ---------------------------------------------------------------- Levelauswahl
 
 func _world_count() -> int:
-	return int(ceil(ALL_LEVELS.size() / float(LEVELS_PER_WORLD)))
+	return int(ceil(_first_giant() / float(LEVELS_PER_WORLD)))
 
 
 func _world_name(w: int) -> String:
@@ -1883,7 +2023,7 @@ func _open_worlds() -> void:
 	grid.add_theme_constant_override("h_separation", 20)
 	grid.add_theme_constant_override("v_separation", 20)
 	scroll.add_child(grid)
-	var cur := level_index / LEVELS_PER_WORLD
+	var cur := _world_of(level_index)
 	for w in _world_count():
 		grid.add_child(_world_tile(w, w == cur))
 	# aktuelle Welt sichtbar machen
@@ -2285,14 +2425,10 @@ func _world_tile(w: int, current: bool) -> Control:
 	name_l.size = Vector2(330, 100)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tile.add_child(name_l)
-	var first := w * LEVELS_PER_WORLD
-	var last := mini(first + LEVELS_PER_WORLD, ALL_LEVELS.size())
-	var n_done := 0
-	for i in range(first, last):
-		if _done.has(i):
-			n_done += 1
+	var nums := _world_range(w)
+	var n_done := nums.filter(func(i: int) -> bool: return _done.has(i)).size()
 	var info := _make_label(26, Color.WHITE, Color(0.2, 0.25, 0.45), 8)
-	info.text = "Level %d-%d  (%d/%d)" % [first + 1, last, n_done, last - first]
+	info.text = "Level %d-%d  (%d/%d)" % [nums[0] + 1, nums[-1] + 1, n_done, nums.size()]
 	info.position = Vector2(0, 178)
 	info.size = Vector2(330, 40)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2303,15 +2439,21 @@ func _world_tile(w: int, current: bool) -> Control:
 	stars.size = Vector2(200, 44)
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(stars)
+	if _done.has(_first_giant() + w): # Riese besiegt
+		var crown := Huete.new()
+		crown.kind = "krone"
+		crown.scale = Vector2.ONE * 0.6
+		crown.position = Vector2(299, 245)
+		tile.add_child(crown)
 	return tile
 
 
 ## Fortschritt ohne Zahlen: Mit jedem geschafften Level der Welt rollt die Kugel
 ## ein Stueck weiter zur Fahne.
 func _add_progress(pic: Control, w: int, earth: float) -> void:
-	var first := w * LEVELS_PER_WORLD
-	var count := mini(LEVELS_PER_WORLD, ALL_LEVELS.size() - first)
-	var won := range(first, first + count).filter(func(i: int) -> bool: return _done.has(i)).size()
+	var nums := _world_range(w)
+	var won := nums.filter(func(i: int) -> bool: return _done.has(i)).size()
+	var giant_done: bool = _done.has(_first_giant() + w)
 	var ground := pic.size.y - earth
 	var goal := pic.size.x - 38.0
 	var flag := Node2D.new()
@@ -2324,17 +2466,25 @@ func _add_progress(pic: Control, w: int, earth: float) -> void:
 	ball.texture = KulliScript.SKINS["green"]
 	var r := 27.0
 	ball.scale = Vector2.ONE * r * 2.0 / ball.texture.get_width()
-	var x := lerpf(46.0, goal - 34.0, float(won) / count)
+	# Vor der Fahne schlaeft der Riese, bis er besiegt ist
+	var room := 0.0
+	if not giant_done:
+		var giant := Riese.Portrait.new()
+		giant.r = 46.0
+		giant.position = Vector2(goal - 62.0, ground + Welten.strip_top(goal - 62.0) - giant.r + 3.0)
+		pic.add_child(giant)
+		room = 82.0
+	var x := lerpf(46.0, goal - 34.0 - room, float(won) / nums.size())
 	ball.position = Vector2(x, ground + Welten.strip_top(x) - r + 2.0)
 	pic.add_child(ball)
 	var face := KulliScript.Gesicht.new()
 	face.skin = "green"
 	ball.add_child(face)
-	if hat != "":
+	if hat != "" or giant_done:
 		var acc := Huete.new()
-		acc.kind = hat
+		acc.kind = "krone" if giant_done else hat
 		ball.add_child(acc)
-	if won == count:
+	if won == nums.size() and giant_done:
 		face.emote("juhu", 6.0)
 
 
@@ -2379,23 +2529,16 @@ func _open_world(w: int) -> void:
 	grid.add_theme_constant_override("h_separation", 20)
 	grid.add_theme_constant_override("v_separation", 20)
 	m.add_child(grid)
-	var first := w * LEVELS_PER_WORLD
-	for i in range(first, mini(first + LEVELS_PER_WORLD, ALL_LEVELS.size())):
+	for i in _world_range(w):
 		var b := _make_button(str(i + 1), Vector2.ZERO, Vector2(114, 114))
 		b.custom_minimum_size = Vector2(114, 114)
 		if _done.has(i):
-			# geschafft: gruen
-			for s2 in ["normal", "hover", "focus", "pressed"]:
-				var sb := (b.get_theme_stylebox(s2) as StyleBoxFlat).duplicate() as StyleBoxFlat
-				sb.bg_color = Color(0.55, 0.85, 0.4) if s2 != "pressed" else Color(0.45, 0.75, 0.32)
-				sb.border_color = Color(0.3, 0.6, 0.2)
-				b.add_theme_stylebox_override(s2, sb)
-			for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-				b.add_theme_color_override(c, Color(0.12, 0.32, 0.08))
+			_make_green(b)
 		if i == level_index:
 			b.add_theme_color_override("font_color", Color(0.85, 0.1, 0.25))
 		b.pressed.connect(_pick_level.bind(i))
 		grid.add_child(b)
+	m.add_child(_giant_button(w, grid.position + Vector2(268, 134 * (_world_range(w).size() / 5))))
 	var pic := Welten.picture(Welten.of_world(w), Vector2(650, 170), 520, 62)
 	pic.position = Vector2(35, 885)
 	_add_progress(pic, w, 62.0)
@@ -2410,6 +2553,45 @@ func _open_world(w: int) -> void:
 	var back := _make_button("Alle Welten", Vector2(200, 1150), Vector2(320, 90))
 	back.pressed.connect(_open_worlds)
 	m.add_child(back)
+
+
+## Knopf geschafft: gruen
+func _make_green(b: Button) -> void:
+	for s2 in ["normal", "hover", "focus", "pressed"]:
+		var sb := (b.get_theme_stylebox(s2) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.bg_color = Color(0.55, 0.85, 0.4) if s2 != "pressed" else Color(0.45, 0.75, 0.32)
+		sb.border_color = Color(0.3, 0.6, 0.2)
+		b.add_theme_stylebox_override(s2, sb)
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, Color(0.12, 0.32, 0.08))
+
+
+## Knopf zum Riesen der Welt, so breit wie drei Level-Knoepfe. Ist er besiegt,
+## steht dort die gruene Kugel mit seiner Krone.
+func _giant_button(w: int, at: Vector2) -> Button:
+	var i := _first_giant() + w
+	var b := _make_button("", at, Vector2(382, 114))
+	b.pressed.connect(_pick_level.bind(i))
+	if not _done.has(i):
+		var giant := Riese.Portrait.new()
+		giant.r = 43.0
+		giant.position = Vector2(176, 62)
+		b.add_child(giant)
+		return b
+	_make_green(b)
+	var ball := Sprite2D.new()
+	ball.texture = KulliScript.SKINS["green"]
+	ball.scale = Vector2.ONE * 0.56
+	ball.position = Vector2(191, 68)
+	b.add_child(ball)
+	var face := KulliScript.Gesicht.new()
+	face.skin = "green"
+	face.emote("juhu", INF)
+	ball.add_child(face)
+	var crown := Huete.new()
+	crown.kind = "krone"
+	ball.add_child(crown)
+	return b
 
 
 func _pick_level(i: int) -> void:
@@ -2447,7 +2629,7 @@ func _on_prev() -> void:
 	if _special != "":
 		_leave_special()
 		return
-	_load_level((level_index - 1 + ALL_LEVELS.size()) % ALL_LEVELS.size())
+	_load_level(_neighbour(level_index, -1))
 
 
 func _on_next() -> void:
@@ -2455,7 +2637,7 @@ func _on_next() -> void:
 	if _special != "":
 		_leave_special()
 		return
-	_load_level((level_index + 1) % ALL_LEVELS.size())
+	_load_level(_neighbour(level_index, 1))
 
 
 ## Zurueck aus Tageslevel oder eigenem Level: normales Level laden und dorthin
@@ -2492,6 +2674,10 @@ func _show_win() -> void:
 	_unlock_label.visible = false
 	_reveal.visible = false
 	_reveal_label.visible = false
+	_win_title.text = "Super gemacht!"
+	if _card:
+		_card.queue_free()
+		_card = null
 	if _special == "tag":
 		var before_days := _days.size()
 		_days[Tageslevel.today()] = true
@@ -2508,6 +2694,10 @@ func _show_win() -> void:
 	elif _special == "":
 		var before := _done.size()
 		_done[level_index] = true
+		if _is_giant(level_index):
+			_win_title.text = "Riese besiegt!"
+			if _world_of(level_index) + 1 < _world_count():
+				_show_card(_world_of(level_index) + 1)
 		# Neues Zubehoer freigeschaltet?
 		for h in Huete.ALL:
 			if h.get("days", 0) == 0 and h["need"] > before and h["need"] <= _done.size():
@@ -2523,6 +2713,56 @@ func _show_win() -> void:
 	_win_title.scale = Vector2(0.3, 0.3)
 	var tw := create_tween()
 	tw.tween_property(_win_title, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+var _card: Button # Ansichtskarte der naechsten Welt
+
+
+## Nach dem Riesen: Eine Ansichtskarte zeigt, wohin die Reise geht. Antippen
+## macht dasselbe wie "Weiter".
+func _show_card(w: int) -> void:
+	_card = Button.new()
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color.WHITE
+	paper.set_corner_radius_all(14)
+	paper.shadow_color = Color(0, 0, 0, 0.3)
+	paper.shadow_size = 12
+	paper.shadow_offset = Vector2(0, 6)
+	for s2 in ["normal", "hover", "focus", "pressed"]:
+		_card.add_theme_stylebox_override(s2, paper)
+	_card.size = Vector2(430, 282)
+	_card.position = Vector2(145, 925)
+	_card.pivot_offset = _card.size * 0.5
+	_card.pressed.connect(_on_next)
+	var pic := Welten.picture(Welten.of_world(w), Vector2(398, 206), 440, 62)
+	pic.position = Vector2(16, 16)
+	_card.add_child(pic)
+	var ball := Sprite2D.new()
+	ball.texture = KulliScript.SKINS["green"]
+	ball.scale = Vector2.ONE * 0.5
+	ball.position = Vector2(199, 206 - 62 + Welten.strip_top(199) - 29)
+	pic.add_child(ball)
+	var face := KulliScript.Gesicht.new()
+	face.skin = "green"
+	face.emote("juhu", INF)
+	ball.add_child(face)
+	var crown := Huete.new()
+	crown.kind = "krone"
+	ball.add_child(crown)
+	var text := _make_label(30, Color(0.2, 0.3, 0.55), Color.WHITE, 4)
+	text.text = "Welt %d: %s" % [w + 1, _world_name(w)]
+	text.position = Vector2(0, 226)
+	text.size = Vector2(430, 50)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_card.add_child(text)
+	_win_box.add_child(_card)
+	_card.scale = Vector2.ZERO
+	_card.rotation = 0.5
+	var tw := _card.create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(_card, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_card, "rotation", -0.05, 0.5)
 
 
 # --- Trampolin (im Boden eingelassen) ----------------------------------------
@@ -2602,6 +2842,9 @@ func _add_spring(pos: Vector2, angle_deg: float, power: float) -> void:
 			b.launch(tangential * 0.6 + normal * power)
 			pad.squash = 1.0
 			pad.queue_redraw()
+			if b.is_giant: # huepft vielleicht dauernd, darum leiser und tiefer
+				_play(SND_BOING, -14.0, 0.6)
+				return
 			_play(SND_BOING, -3.0, randf_range(0.9, 1.1))
 			_buzz(25))
 
@@ -2660,7 +2903,7 @@ func _add_portal(a: Vector2, b: Vector2, col: Color) -> void:
 	area.add_child(cs)
 	level_root.add_child(area)
 	area.body_entered.connect(func(body: Node) -> void:
-		if not body.has_method("teleport") or body.eaten:
+		if not body.has_method("teleport") or body.eaten or (body.is_giant and body.radius > Maschinen.MAX_FIT):
 			return
 		var now := Time.get_ticks_msec() / 1000.0
 		if now < body.portal_ready_at:

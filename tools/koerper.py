@@ -1,5 +1,6 @@
 """Macht aus den gemalten Kugeln (tools/quelle/kullis.png) Körper ohne Gesicht
-(assets/sprites/kulli_<farbe>_koerper.png, 128 x 128). Augen, Mund und Backen
+(assets/sprites/kulli_<farbe>_koerper.png, 128 x 128) und für die Riesenkugel
+die rote noch einmal grösser (riese_koerper.png, 400 x 400). Augen, Mund und Backen
 zeichnet das Spiel selbst (scripts/gesicht.gd), damit die Kugeln schauen,
 blinzeln, staunen, Angst haben und mampfen können.
 
@@ -13,6 +14,7 @@ from skimage.restoration import inpaint_biharmonic
 SRC = 'tools/quelle/kullis.png'
 OUT = 'assets/sprites'
 SIZE = 128
+GIANT = 400
 
 
 def balls():
@@ -55,13 +57,23 @@ for name, sq in balls():
     arr = np.asarray(sq).astype(np.float64) / 255.0
     rgb, alpha = arr[..., :3], arr[..., 3]
     mask = face_mask(rgb, alpha)
-    # Auf halbe Groesse rechnen (schneller), dann nur die Maske ersetzen
-    small = Image.fromarray((arr * 255).astype(np.uint8)).resize((SIZE * 2, SIZE * 2), Image.LANCZOS)
-    sarr = np.asarray(small).astype(np.float64) / 255.0
-    smask = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize((SIZE * 2, SIZE * 2), Image.NEAREST)) > 127
-    filled = inpaint_biharmonic(sarr[..., :3], smask, channel_axis=-1)
-    out = sarr.copy()
-    out[..., :3] = np.where(smask[..., None], filled, sarr[..., :3])
-    img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.LANCZOS)
-    img.save(f'{OUT}/kulli_{name}_koerper.png')
-    print(name, 'ok')
+    # Klein gerechnet geht es schneller; ersetzt wird nur die Maske
+    for size, work, path in [(SIZE, SIZE * 2, f'kulli_{name}_koerper')] + ([(GIANT, 600, 'riese_koerper')] if name == 'red' else []):
+        small = Image.fromarray((arr * 255).astype(np.uint8)).resize((work, work), Image.LANCZOS)
+        sarr = np.asarray(small).astype(np.float64) / 255.0
+        smask = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize((work, work), Image.NEAREST)) > 127
+        # Die Flaeche unter dem Gesicht aus dem Rand ergaenzen, dafuer reicht klein
+        w2 = SIZE * 2
+        lo = np.asarray(small.resize((w2, w2), Image.LANCZOS)).astype(np.float64) / 255.0
+        lomask = np.asarray(Image.fromarray(smask.astype(np.uint8) * 255).resize((w2, w2), Image.NEAREST)) > 127
+        filled = inpaint_biharmonic(lo[..., :3], lomask, channel_axis=-1)
+        if work != w2:
+            filled = np.stack([ndimage.zoom(filled[..., c], work / w2, order=3) for c in range(3)], axis=-1)
+            soft = ndimage.gaussian_filter(ndimage.binary_dilation(smask, iterations=3).astype(float), 3)[..., None]
+        else:
+            soft = smask[..., None].astype(float)
+        out = sarr.copy()
+        out[..., :3] = filled * soft + sarr[..., :3] * (1 - soft)
+        img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
+        img.save(f'{OUT}/{path}.png')
+        print(path, 'ok')

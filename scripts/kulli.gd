@@ -13,12 +13,15 @@ const SKINS := {
 	# Rot und Gruen ohne gemaltes Gesicht: das zeichnet gesicht.gd
 	"red": preload("res://assets/sprites/kulli_red_koerper.png"),
 	"green": preload("res://assets/sprites/kulli_green_koerper.png"),
+	"giant": preload("res://assets/sprites/riese_koerper.png"),
 }
 const Gesicht := preload("res://scripts/gesicht.gd")
 
 var skin := "red"
 var is_hero := false
+var is_giant := false # Riesenkugel (riese.gd)
 var hat := "" # Zubehoer der gruenen Kugel (siehe huete.gd)
+var _hat_node: Node2D
 var radius := 24.0: set = _set_radius
 var grow_to := 0.0 # Zielradius, waehrend die Kugel noch waechst
 var _grow_tw: Tween
@@ -70,9 +73,10 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_sprite)
 
-	if skin in ["red", "green"]:
+	if skin in ["red", "green", "giant"]:
 		face = Gesicht.new()
-		face.skin = skin
+		face.skin = "green" if skin == "green" else "red"
+		face.scale = Vector2.ONE * _sprite.texture.get_width() / 128.0
 		_sprite.add_child(face)
 
 	# Boese Augenbrauen (in Bildkoordinaten des Sprites, 128 x 128)
@@ -89,9 +93,7 @@ func _ready() -> void:
 	_sprite.add_child(_brows)
 
 	if is_hero and hat != "":
-		var h = load("res://scripts/huete.gd").new()
-		h.kind = hat
-		_sprite.add_child(h)
+		wear(hat)
 
 	if is_hero:
 		contact_monitor = true
@@ -121,6 +123,15 @@ func _on_body_entered(b: Node) -> void:
 		touched.emit(b)
 
 
+## Anderes Zubehoer aufsetzen.
+func wear(id: String) -> void:
+	if _hat_node:
+		_hat_node.queue_free()
+	_hat_node = load("res://scripts/huete.gd").new()
+	_hat_node.kind = id
+	_sprite.add_child(_hat_node)
+
+
 ## Setzt den Kulli an seinen Startpunkt zurueck (z. B. wenn er hinausfaellt).
 func reset_to_start() -> void:
 	_reset_requested = true
@@ -146,13 +157,13 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		_launch = false
 
 
-## Trampolin: Geschwindigkeit setzen (wird im naechsten Physikschritt uebernommen).
 ## Gesicht: kurze Stimmung (mampf, juhu, staunen, schwindlig)
 func emote(m: String, dur: float) -> void:
 	if face:
 		face.emote(m, dur)
 
 
+## Trampolin: Geschwindigkeit setzen (wird im naechsten Physikschritt uebernommen).
 func launch(vel: Vector2) -> void:
 	emote("juhu", 0.9)
 	_launch_vel = vel

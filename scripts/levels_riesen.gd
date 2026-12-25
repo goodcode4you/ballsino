@@ -1,0 +1,321 @@
+extends RefCounted
+## Riesen-Levels: ein Endgegner pro Welt, in der Reihenfolge der Welten.
+## Gebaut mit tools/riesen.py (dort ändern) und vom Lösbarkeits-Roboter geprüft.
+## giants: [{pos, r}], siehe riese.gd
+
+const ALL := [
+	# Riese 1, die grüne Kugel wird 50 gross
+	{
+		"hint": "Friss zuerst die Kleinen!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(130.0, 500.0), "r": 28.0}, {"pos": Vector2(590.0, 540.0), "r": 30.0}, {"pos": Vector2(150.0, 770.0), "r": 32.0}],
+		"giants": [{"pos": Vector2(400.0, 1108.0), "r": 130.0}],
+	},
+	# Riese 2, die grüne Kugel wird 54 gross
+	{
+		"hint": "Wer schnarcht denn da?",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(392.0, 860.0), Vector2(420.0, 860.0), Vector2(420.0, 1118.0), Vector2(392.0, 1118.0)]],
+		"hero": {"pos": Vector2(200.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(590.0, 470.0), "r": 28.0}, {"pos": Vector2(120.0, 640.0), "r": 30.0}, {"pos": Vector2(560.0, 740.0), "r": 32.0}, {"pos": Vector2(150.0, 960.0), "r": 30.0}],
+		"giants": [{"pos": Vector2(560.0, 1113.0), "r": 125.0}],
+	},
+	# Riese 3, die grüne Kugel wird 54 gross
+	{
+		"hint": "Der Riese als Stöpsel",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(140.0, 752.0), Vector2(285.0, 752.0), Vector2(285.0, 780.0), Vector2(140.0, 780.0)], [Vector2(435.0, 752.0), Vector2(580.0, 752.0), Vector2(580.0, 780.0), Vector2(435.0, 780.0)]],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 470.0), "r": 28.0}, {"pos": Vector2(610.0, 500.0), "r": 30.0}, {"pos": Vector2(110.0, 1000.0), "r": 30.0}, {"pos": Vector2(600.0, 1190.0), "r": 33.0}],
+		"giants": [{"pos": Vector2(360.0, 655.0), "r": 122.0}],
+	},
+	# Riese 4, die grüne Kugel wird 54 gross
+	{
+		"hint": "Ab in die Schatzkammer!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(20.0, 880.0), Vector2(700.0, 880.0), Vector2(700.0, 908.0), Vector2(20.0, 908.0)]],
+		"hero": {"pos": Vector2(330.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 500.0), "r": 28.0}, {"pos": Vector2(600.0, 470.0), "r": 30.0}, {"pos": Vector2(300.0, 620.0), "r": 30.0}, {"pos": Vector2(120.0, 800.0), "r": 33.0}],
+		"giants": [{"pos": Vector2(530.0, 1118.0), "r": 120.0}],
+		"portals": [{"a": Vector2(600.0, 780.0), "b": Vector2(110.0, 1000.0)}],
+	},
+	# Riese 5, die grüne Kugel wird 59 gross
+	{
+		"hint": "Hol ihn vom Thron!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(220.0, 610.0), Vector2(360.0, 636.0), Vector2(360.0, 662.0), Vector2(220.0, 636.0)], [Vector2(360.0, 636.0), Vector2(500.0, 610.0), Vector2(500.0, 636.0), Vector2(360.0, 662.0)]],
+		"hero": {"pos": Vector2(110.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 600.0), "r": 28.0}, {"pos": Vector2(610.0, 640.0), "r": 30.0}, {"pos": Vector2(130.0, 1000.0), "r": 30.0}, {"pos": Vector2(590.0, 1010.0), "r": 33.0}, {"pos": Vector2(360.0, 1190.0), "r": 34.0}],
+		"giants": [{"pos": Vector2(360.0, 512.0), "r": 115.0}],
+	},
+	# Riese 6, die grüne Kugel wird 60 gross
+	{
+		"hint": "Gleich rollt er los!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(20.0, 540.0), Vector2(330.0, 640.0), Vector2(330.0, 666.0), Vector2(20.0, 566.0)]],
+		"hero": {"pos": Vector2(560.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(610.0, 520.0), "r": 28.0}, {"pos": Vector2(440.0, 640.0), "r": 30.0}, {"pos": Vector2(620.0, 900.0), "r": 32.0}, {"pos": Vector2(110.0, 900.0), "r": 33.0}, {"pos": Vector2(330.0, 1190.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(140.0, 455.0), "r": 110.0}],
+	},
+	# Riese 7, die grüne Kugel wird 55 gross
+	{
+		"hint": "Die Bombe weckt ihn auf",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 480.0), "r": 28.0}, {"pos": Vector2(610.0, 480.0), "r": 30.0}, {"pos": Vector2(120.0, 760.0), "r": 33.0}, {"pos": Vector2(600.0, 760.0), "r": 34.0}],
+		"giants": [{"pos": Vector2(360.0, 1110.0), "r": 128.0}],
+		"bricks": [Rect2(20.0, 900.0, 680.0, 28.0)],
+		"bombs": [{"pos": Vector2(360.0, 560.0)}],
+	},
+	# Riese 8, die grüne Kugel wird 55 gross
+	{
+		"hint": "Karussell überm Riesen",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(280.0, 560.0), "r": 28.0}, {"pos": Vector2(440.0, 720.0), "r": 30.0}, {"pos": Vector2(110.0, 900.0), "r": 32.0}, {"pos": Vector2(620.0, 900.0), "r": 33.0}],
+		"giants": [{"pos": Vector2(360.0, 1112.0), "r": 125.0}],
+		"carousels": [{"pos": Vector2(360.0, 640.0), "r": 170.0, "speed": 22.0, "spokes": 4}],
+	},
+	# Riese 9, die grüne Kugel wird 60 gross
+	{
+		"hint": "Die Biene bewacht ihn",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 480.0), "r": 28.0}, {"pos": Vector2(610.0, 480.0), "r": 30.0}, {"pos": Vector2(100.0, 830.0), "r": 32.0}, {"pos": Vector2(110.0, 1190.0), "r": 34.0}, {"pos": Vector2(420.0, 1195.0), "r": 34.0}],
+		"giants": [{"pos": Vector2(360.0, 770.0), "r": 130.0}],
+		"bees": [{"pos": Vector2(630.0, 860.0), "speed": 80.0}],
+	},
+	# Riese 10, die grüne Kugel wird 60 gross
+	{
+		"hint": "Achtung, Laser!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(130.0, 480.0), "r": 28.0}, {"pos": Vector2(590.0, 520.0), "r": 30.0}, {"pos": Vector2(110.0, 830.0), "r": 32.0}, {"pos": Vector2(610.0, 860.0), "r": 34.0}, {"pos": Vector2(110.0, 1190.0), "r": 34.0}],
+		"giants": [{"pos": Vector2(450.0, 1112.0), "r": 125.0}],
+		"lasers": [{"a": Vector2(700.0, 700.0), "b": Vector2(20.0, 700.0), "on": 1.6, "off": 2.4, "phase": 0.0}, {"a": Vector2(20.0, 960.0), "b": Vector2(700.0, 960.0), "on": 1.4, "off": 2.6, "phase": 1.0}],
+	},
+	# Riese 11, die grüne Kugel wird 60 gross
+	{
+		"hint": "Psst! Er liegt nebenan",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(20.0, 545.0), Vector2(230.0, 545.0), Vector2(230.0, 573.0), Vector2(20.0, 573.0)], [Vector2(330.0, 420.0), Vector2(358.0, 420.0), Vector2(358.0, 760.0), Vector2(330.0, 760.0)]],
+		"hero": {"pos": Vector2(590.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(600.0, 520.0), "r": 28.0}, {"pos": Vector2(590.0, 780.0), "r": 30.0}, {"pos": Vector2(120.0, 800.0), "r": 32.0}, {"pos": Vector2(580.0, 1040.0), "r": 34.0}, {"pos": Vector2(130.0, 1180.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(160.0, 410.0), "r": 120.0}],
+		"spikes": [{"pos": Vector2(420.0, 1000.0), "r": 20.0}, {"pos": Vector2(440.0, 640.0), "r": 20.0}],
+	},
+	# Riese 12, die grüne Kugel wird 60 gross
+	{
+		"hint": "Der Riese im Keksschrank",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(440.0, 690.0), Vector2(700.0, 690.0), Vector2(700.0, 718.0), Vector2(440.0, 718.0)]],
+		"hero": {"pos": Vector2(200.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 520.0), "r": 28.0}, {"pos": Vector2(110.0, 820.0), "r": 30.0}, {"pos": Vector2(330.0, 900.0), "r": 32.0}, {"pos": Vector2(130.0, 1190.0), "r": 34.0}, {"pos": Vector2(600.0, 1190.0), "r": 34.0}],
+		"giants": [{"pos": Vector2(575.0, 560.0), "r": 118.0}],
+		"bricks": [Rect2(412.0, 420.0, 28.0, 298.0)],
+		"bombs": [{"pos": Vector2(320.0, 440.0)}],
+		"spikes": [{"pos": Vector2(420.0, 1060.0), "r": 20.0}],
+	},
+	# Riese 13, die grüne Kugel wird 60 gross
+	{
+		"hint": "Immer eine Etage tiefer",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(180.0, 580.0), Vector2(285.0, 580.0), Vector2(285.0, 606.0), Vector2(180.0, 606.0)], [Vector2(515.0, 580.0), Vector2(610.0, 580.0), Vector2(610.0, 606.0), Vector2(515.0, 606.0)], [Vector2(20.0, 770.0), Vector2(270.0, 770.0), Vector2(270.0, 796.0), Vector2(20.0, 796.0)], [Vector2(460.0, 770.0), Vector2(570.0, 770.0), Vector2(570.0, 796.0), Vector2(460.0, 796.0)], [Vector2(150.0, 970.0), Vector2(285.0, 970.0), Vector2(285.0, 996.0), Vector2(150.0, 996.0)], [Vector2(435.0, 970.0), Vector2(700.0, 970.0), Vector2(700.0, 996.0), Vector2(435.0, 996.0)]],
+		"hero": {"pos": Vector2(110.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 500.0), "r": 28.0}, {"pos": Vector2(610.0, 690.0), "r": 30.0}, {"pos": Vector2(110.0, 890.0), "r": 32.0}, {"pos": Vector2(610.0, 1080.0), "r": 34.0}, {"pos": Vector2(120.0, 1190.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(400.0, 470.0), "r": 122.0}],
+	},
+	# Riese 14, die grüne Kugel wird 60 gross
+	{
+		"hint": "Heisser Weg zum Riesen",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(360.0, 480.0), "r": 28.0}, {"pos": Vector2(110.0, 620.0), "r": 30.0}, {"pos": Vector2(610.0, 620.0), "r": 32.0}, {"pos": Vector2(110.0, 940.0), "r": 34.0}, {"pos": Vector2(610.0, 940.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(360.0, 1108.0), "r": 130.0}],
+		"lasers": [{"a": Vector2(20.0, 780.0), "b": Vector2(700.0, 780.0), "on": 1.2, "off": 3.2, "phase": 0.0}],
+		"spikes": [{"pos": Vector2(360.0, 660.0), "r": 20.0}],
+	},
+	# Riese 15, die grüne Kugel wird 59 gross
+	{
+		"hint": "Zwei Riesen!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 500.0), "r": 28.0}, {"pos": Vector2(610.0, 520.0), "r": 30.0}, {"pos": Vector2(360.0, 640.0), "r": 32.0}, {"pos": Vector2(110.0, 820.0), "r": 33.0}, {"pos": Vector2(610.0, 840.0), "r": 34.0}],
+		"giants": [{"pos": Vector2(140.0, 1135.0), "r": 102.0}, {"pos": Vector2(580.0, 1135.0), "r": 102.0}],
+	},
+	# Riese 16, die grüne Kugel wird 60 gross
+	{
+		"hint": "Er passt nicht durch",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(205.0, 880.0), Vector2(233.0, 880.0), Vector2(233.0, 1112.0), Vector2(205.0, 1112.0)], [Vector2(487.0, 880.0), Vector2(515.0, 880.0), Vector2(515.0, 1112.0), Vector2(487.0, 1112.0)]],
+		"hero": {"pos": Vector2(120.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(120.0, 560.0), "r": 28.0}, {"pos": Vector2(600.0, 480.0), "r": 30.0}, {"pos": Vector2(360.0, 660.0), "r": 32.0}, {"pos": Vector2(610.0, 700.0), "r": 34.0}, {"pos": Vector2(110.0, 1190.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(360.0, 1115.0), "r": 122.0}],
+		"lasers": [{"a": Vector2(20.0, 800.0), "b": Vector2(700.0, 800.0), "on": 1.2, "off": 3.2, "phase": 0.0}],
+		"spikes": [{"pos": Vector2(610.0, 1100.0), "r": 20.0}],
+	},
+	# Riese 17, die grüne Kugel wird 65 gross
+	{
+		"hint": "Kipp ihn vom Thron!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(215.0, 622.0), Vector2(360.0, 646.0), Vector2(360.0, 672.0), Vector2(215.0, 648.0)], [Vector2(360.0, 646.0), Vector2(505.0, 622.0), Vector2(505.0, 648.0), Vector2(360.0, 672.0)]],
+		"hero": {"pos": Vector2(600.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(610.0, 560.0), "r": 28.0}, {"pos": Vector2(110.0, 540.0), "r": 30.0}, {"pos": Vector2(110.0, 820.0), "r": 32.0}, {"pos": Vector2(610.0, 860.0), "r": 34.0}, {"pos": Vector2(190.0, 1190.0), "r": 35.0}, {"pos": Vector2(550.0, 1190.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(360.0, 520.0), "r": 118.0}],
+		"spikes": [{"pos": Vector2(300.0, 780.0), "r": 20.0}, {"pos": Vector2(420.0, 860.0), "r": 20.0}],
+	},
+	# Riese 18, die grüne Kugel wird 65 gross
+	{
+		"hint": "Welches Portal ist es?",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(150.0, 700.0), Vector2(570.0, 700.0), Vector2(570.0, 726.0), Vector2(150.0, 726.0)], [Vector2(150.0, 726.0), Vector2(176.0, 726.0), Vector2(176.0, 1000.0), Vector2(150.0, 1000.0)], [Vector2(544.0, 726.0), Vector2(570.0, 726.0), Vector2(570.0, 1000.0), Vector2(544.0, 1000.0)], [Vector2(150.0, 1000.0), Vector2(570.0, 1000.0), Vector2(570.0, 1026.0), Vector2(150.0, 1026.0)]],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 480.0), "r": 28.0}, {"pos": Vector2(610.0, 500.0), "r": 30.0}, {"pos": Vector2(360.0, 580.0), "r": 32.0}, {"pos": Vector2(620.0, 860.0), "r": 34.0}, {"pos": Vector2(430.0, 1190.0), "r": 35.0}, {"pos": Vector2(230.0, 1190.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(280.0, 884.0), "r": 114.0}],
+		"portals": [{"a": Vector2(62.0, 1195.0), "b": Vector2(480.0, 800.0)}, {"a": Vector2(80.0, 880.0), "b": Vector2(240.0, 420.0)}],
+	},
+	# Riese 19, die grüne Kugel wird 65 gross
+	{
+		"hint": "Riese auf der Rutschbahn",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(580.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(610.0, 500.0), "r": 28.0}, {"pos": Vector2(430.0, 520.0), "r": 30.0}, {"pos": Vector2(110.0, 860.0), "r": 32.0}, {"pos": Vector2(600.0, 960.0), "r": 34.0}, {"pos": Vector2(120.0, 1190.0), "r": 35.0}, {"pos": Vector2(400.0, 1190.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(135.0, 470.0), "r": 112.0}],
+		"ice": [[Vector2(20.0, 560.0), Vector2(330.0, 690.0), Vector2(330.0, 714.0), Vector2(20.0, 584.0)], [Vector2(390.0, 820.0), Vector2(700.0, 700.0), Vector2(700.0, 724.0), Vector2(390.0, 844.0)]],
+		"spikes": [{"pos": Vector2(330.0, 960.0), "r": 20.0}],
+	},
+	# Riese 20, die grüne Kugel wird 65 gross
+	{
+		"hint": "Der Riese hüpft!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 440.0), Rect2(20.0, 700.0, 170.0, 540.0), Rect2(530.0, 700.0, 170.0, 540.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(110.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 500.0), "r": 28.0}, {"pos": Vector2(610.0, 480.0), "r": 30.0}, {"pos": Vector2(360.0, 620.0), "r": 32.0}, {"pos": Vector2(100.0, 860.0), "r": 34.0}, {"pos": Vector2(620.0, 860.0), "r": 35.0}, {"pos": Vector2(100.0, 1190.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(360.0, 1060.0), "r": 118.0}],
+		"springs": [{"pos": Vector2(360.0, 1240.0), "angle": 0.0, "power": 560.0}],
+		"spikes": [{"pos": Vector2(620.0, 1180.0), "r": 20.0}],
+	},
+	# Riese 21, die grüne Kugel wird 60 gross
+	{
+		"hint": "Drück den Schalter!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(20.0, 940.0), Vector2(300.0, 940.0), Vector2(300.0, 968.0), Vector2(20.0, 968.0)]],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 500.0), "r": 28.0}, {"pos": Vector2(610.0, 480.0), "r": 30.0}, {"pos": Vector2(360.0, 640.0), "r": 32.0}, {"pos": Vector2(600.0, 820.0), "r": 34.0}, {"pos": Vector2(110.0, 860.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(150.0, 1115.0), "r": 122.0}],
+		"switches": [{"pos": Vector2(600.0, 1234.0), "door": Rect2(300.0, 940.0, 26.0, 300.0)}],
+		"spikes": [{"pos": Vector2(420.0, 800.0), "r": 20.0}, {"pos": Vector2(230.0, 760.0), "r": 20.0}],
+	},
+	# Riese 22, die grüne Kugel wird 65 gross
+	{
+		"hint": "Der Riese auf der Wippe",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(20.0, 1130.0), Vector2(126.0, 1130.0), Vector2(126.0, 1240.0), Vector2(20.0, 1240.0)], [Vector2(594.0, 1130.0), Vector2(700.0, 1130.0), Vector2(700.0, 1240.0), Vector2(594.0, 1240.0)]],
+		"hero": {"pos": Vector2(560.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(610.0, 480.0), "r": 28.0}, {"pos": Vector2(110.0, 500.0), "r": 30.0}, {"pos": Vector2(360.0, 620.0), "r": 32.0}, {"pos": Vector2(610.0, 720.0), "r": 34.0}, {"pos": Vector2(90.0, 760.0), "r": 35.0}, {"pos": Vector2(600.0, 930.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(265.0, 1010.0), "r": 112.0}],
+		"seesaws": [{"pos": Vector2(360.0, 1150.0), "len": 440.0, "max": 11.0, "angle": -11.0, "h": 90.0}],
+		"spikes": [{"pos": Vector2(480.0, 560.0), "r": 20.0}],
+	},
+	# Riese 23, die grüne Kugel wird 65 gross
+	{
+		"hint": "Der Riese joggt!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(214.0, 690.0), Vector2(238.0, 690.0), Vector2(238.0, 812.0), Vector2(214.0, 812.0)], [Vector2(482.0, 540.0), Vector2(506.0, 540.0), Vector2(506.0, 670.0), Vector2(482.0, 670.0)]],
+		"hero": {"pos": Vector2(110.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 560.0), "r": 28.0}, {"pos": Vector2(620.0, 480.0), "r": 30.0}, {"pos": Vector2(100.0, 900.0), "r": 32.0}, {"pos": Vector2(330.0, 960.0), "r": 34.0}, {"pos": Vector2(200.0, 1190.0), "r": 35.0}, {"pos": Vector2(540.0, 1190.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(365.0, 664.0), "r": 115.0}],
+		"belts": [{"a": Vector2(258.0, 794.0), "b": Vector2(510.0, 794.0), "speed": 170.0}],
+		"bees": [{"pos": Vector2(620.0, 1000.0), "speed": 80.0}],
+	},
+	# Riese 24, die grüne Kugel wird 65 gross
+	{
+		"hint": "Kanone zum Riesen",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 255.0)],
+		"stones": [[Vector2(440.0, 752.0), Vector2(700.0, 760.0), Vector2(700.0, 786.0), Vector2(440.0, 778.0)], [Vector2(440.0, 704.0), Vector2(462.0, 704.0), Vector2(462.0, 752.0), Vector2(440.0, 752.0)], [Vector2(20.0, 790.0), Vector2(150.0, 790.0), Vector2(150.0, 814.0), Vector2(20.0, 814.0)]],
+		"hero": {"pos": Vector2(300.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(90.0, 420.0), "r": 28.0}, {"pos": Vector2(210.0, 480.0), "r": 30.0}, {"pos": Vector2(330.0, 420.0), "r": 32.0}, {"pos": Vector2(90.0, 745.0), "r": 34.0}, {"pos": Vector2(330.0, 1200.0), "r": 35.0}, {"pos": Vector2(540.0, 1200.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(582.0, 638.0), "r": 116.0}],
+		"cannons": [{"pos": Vector2(82.0, 1197.0), "angle": 25.0, "power": 1360.0}],
+		"bees": [{"pos": Vector2(640.0, 1000.0), "speed": 45.0}],
+	},
+	# Riese 25, die grüne Kugel wird 60 gross
+	{
+		"hint": "Im Aufzug zum Riesen",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(420.0, 670.0), Vector2(700.0, 670.0), Vector2(700.0, 696.0), Vector2(420.0, 696.0)]],
+		"hero": {"pos": Vector2(330.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(330.0, 560.0), "r": 28.0}, {"pos": Vector2(560.0, 860.0), "r": 30.0}, {"pos": Vector2(330.0, 860.0), "r": 32.0}, {"pos": Vector2(600.0, 1190.0), "r": 34.0}, {"pos": Vector2(360.0, 1190.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(560.0, 540.0), "r": 118.0}],
+		"lifts": [{"x": 110.0, "top": 420.0, "bottom": 1200.0, "w": 150.0, "dir": 1, "phase": 0.0}],
+		"spikes": [{"pos": Vector2(450.0, 1020.0), "r": 20.0}],
+	},
+	# Riese 26, die grüne Kugel wird 63 gross
+	{
+		"hint": "Immer dünner und tiefer",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(110.0, 580.0), Vector2(215.0, 580.0), Vector2(215.0, 606.0), Vector2(110.0, 606.0)], [Vector2(445.0, 580.0), Vector2(540.0, 580.0), Vector2(540.0, 606.0), Vector2(445.0, 606.0)], [Vector2(150.0, 770.0), Vector2(260.0, 770.0), Vector2(260.0, 796.0), Vector2(150.0, 796.0)], [Vector2(450.0, 770.0), Vector2(700.0, 770.0), Vector2(700.0, 796.0), Vector2(450.0, 796.0)], [Vector2(20.0, 970.0), Vector2(285.0, 970.0), Vector2(285.0, 996.0), Vector2(20.0, 996.0)], [Vector2(435.0, 970.0), Vector2(570.0, 970.0), Vector2(570.0, 996.0), Vector2(435.0, 996.0)]],
+		"hero": {"pos": Vector2(610.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(610.0, 500.0), "r": 28.0}, {"pos": Vector2(110.0, 690.0), "r": 30.0}, {"pos": Vector2(610.0, 890.0), "r": 32.0}, {"pos": Vector2(110.0, 1080.0), "r": 34.0}, {"pos": Vector2(600.0, 1190.0), "r": 35.0}, {"pos": Vector2(110.0, 480.0), "r": 28.0}],
+		"giants": [{"pos": Vector2(330.0, 470.0), "r": 122.0}],
+		"spikes": [{"pos": Vector2(650.0, 690.0), "r": 20.0}],
+	},
+	# Riese 27, die grüne Kugel wird 60 gross
+	{
+		"hint": "Bomben für zwei Riesen",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [[Vector2(346.0, 900.0), Vector2(374.0, 900.0), Vector2(374.0, 1088.0), Vector2(346.0, 1088.0)]],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(360.0, 480.0), "r": 28.0}, {"pos": Vector2(230.0, 600.0), "r": 30.0}, {"pos": Vector2(490.0, 600.0), "r": 32.0}, {"pos": Vector2(360.0, 720.0), "r": 34.0}, {"pos": Vector2(240.0, 800.0), "r": 35.0}],
+		"giants": [{"pos": Vector2(150.0, 1130.0), "r": 105.0}, {"pos": Vector2(570.0, 1130.0), "r": 105.0}],
+		"bricks": [Rect2(20.0, 900.0, 326.0, 28.0), Rect2(374.0, 900.0, 326.0, 28.0)],
+		"bombs": [{"pos": Vector2(65.0, 520.0)}, {"pos": Vector2(655.0, 520.0)}],
+	},
+	# Riese 28, die grüne Kugel wird 65 gross
+	{
+		"hint": "Die ganze Riesenfamilie!",
+		"dough_color": Color(1, 1, 1, 1),
+		"dough": [Rect2(20.0, 300.0, 680.0, 940.0)],
+		"stones": [],
+		"hero": {"pos": Vector2(360.0, 270.0), "r": 36.0},
+		"greens": [{"pos": Vector2(110.0, 480.0), "r": 28.0}, {"pos": Vector2(610.0, 480.0), "r": 30.0}, {"pos": Vector2(360.0, 560.0), "r": 32.0}, {"pos": Vector2(110.0, 800.0), "r": 34.0}, {"pos": Vector2(610.0, 800.0), "r": 35.0}, {"pos": Vector2(360.0, 860.0), "r": 36.0}],
+		"giants": [{"pos": Vector2(135.0, 1125.0), "r": 112.0}, {"pos": Vector2(400.0, 1140.0), "r": 96.0}, {"pos": Vector2(600.0, 1165.0), "r": 72.0}],
+		"lasers": [{"a": Vector2(20.0, 960.0), "b": Vector2(700.0, 960.0), "on": 1.2, "off": 3.0, "phase": 0.0}],
+	},
+]
