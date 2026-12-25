@@ -20,6 +20,14 @@ uniform float top_px = 7.0;
 uniform float grass_y = 100000.0;
 uniform vec4 low_top_col : source_color = vec4(0.75, 0.6, 0.45, 1.0);
 
+// Zweite Fassung einer Welt: Erde umfaerben wie in ton.gdshader
+uniform bool ton_an = false;
+uniform float ton_farbe = 0.0;
+uniform vec3 ton_bereich = vec3(0.0, 0.5, 1.0);
+uniform vec4 ton_dunkel : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform vec4 ton_mitte : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+uniform vec4 ton_hell : source_color = vec4(1.0);
+
 uniform float cell_px = 4.0;
 
 float mask(vec2 uv) {
@@ -53,6 +61,12 @@ void fragment() {
 	float rim = 1.0 - smoothstep(0.55, 1.0, depth);
 	// Oberkante: oberhalb ist keine Knete mehr
 	vec3 sand = texture(sand_tex, UV * field_size / tex_scale).rgb;
+	if (ton_an) {
+		float l = dot(sand, vec3(0.3, 0.59, 0.11));
+		vec3 neu = mix(ton_dunkel.rgb, ton_mitte.rgb, smoothstep(ton_bereich.x, ton_bereich.y, l));
+		neu = mix(neu, ton_hell.rgb, smoothstep(ton_bereich.y, ton_bereich.z, l));
+		sand = clamp(neu + (sand - l) * ton_farbe, 0.0, 1.0);
+	}
 	// Oberkante leicht ausgefranst (Grasbueschel, Schneehaube)
 	float jag = (sand.g - 0.5) * 6.0 + sin(UV.x * field_size.x * 0.35) * 2.0;
 	float above = mask_smooth(UV - vec2(0.0, top_px + jag) * px, px * cell_px);
