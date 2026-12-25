@@ -667,6 +667,30 @@ def baustelle():
     return s
 
 
+def riese():
+    """Auf Zehenspitzen am schlafenden Riesen vorbei: Fagott, Tuba, Pizzicato."""
+    s = Song('riese Riesenkugel', 108, 4, 48, 16)           # a-Moll (C-Dur, Stufe 6)
+    s.quality = '3'
+    s.prog = [6, 6, 2, 6, 6, 4, '3d', 6,  1, 5, 1, 5, 4, 2, '3d', 6]
+    s.setup(0, 70, 116, 45); s.setup(1, 45, 100, 40); s.setup(2, 58, 116, 25)
+    s.setup(3, 71, 68, 50); s.setup(4, 9, 88, 70)
+    s.melody(0, """
+        6,/1 r/1 1/1 r/1 3/2 1/2 | 6,/1 r/1 1/1 r/1 3/3 r/1 | 4/1 r/1 2/1 r/1 4/1 3/1 2/2 | 3/1 1/1 6,/2 r/4 |
+        6,/1 r/1 1/1 r/1 3/2 1/2 | 4/1 r/1 6/1 r/1 4/2 1/2 | 3/1 r/1 2/1 r/1 7,/2 #5,/2 | 6,/2 3/2 6,/2 r/2 |
+        1/2 5,/2 1/2 r/2 | 5,/2 2/2 5,/2 r/2 | 1/2 5,/2 1/2 r/2 | 5,/1 5,/1 6,/1 7,/1 5,/2 r/2 |
+        4/2 1/2 4/2 r/2 | 2/2 6,/2 2/2 r/2 | 3/1 r/1 2/1 r/1 7,/1 r/1 #5,/1 r/1 | 6,/2 r/2 6,/2 r/2""", 60, 92)
+    # die Klarinette kichert dazwischen und fuehrt den mittleren Teil an
+    s.melody(3, """
+        r/8 | r/8 | r/8 | r/4 3/1 4/1 #4/1 5/1 | r/8 | r/8 | r/8 | r/6 5/1 5/1 |
+        5/2 3/1 5/1 1'/2 5/2 | 4/1 5/1 4/1 2/1 7,/2 r/2 | 3/2 1/1 3/1 5/2 3/2 | 2/2 5/2 5/2 r/2 |
+        6/2 4/1 6/1 1'/2 6/2 | 6/1 4/1 2/2 4/2 6/2 | 7/2 #5/2 3/2 2/2 | 1/2 3/2 6/2 r/2""", 72, 84, check=False)
+    s.chords(1, 'nachschlag', 84, octave=1)
+    s.chords(4, 'glitzer', 44, octave=2)
+    s.bass(2, 'oompah', 88, low=31)
+    s.drums('bienen', 70)
+    return s
+
+
 def schlaf():
     """Schlaflied für das Ende der Spielzeit."""
     s = Song('schlaf Schlaflied', 66, 3, 53, 7)      # F-Dur, ruhiger Walzer
@@ -689,6 +713,6 @@ if __name__ == '__main__':
     stuecke = {'welt1': welt1, 'welt2': welt2, 'welt3': welt3, 'welt4': welt4,
                'welt5': welt5, 'welt6': welt6, 'regenbogen': regenbogen, 'dino': dino,
                'keks': keks, 'kristall': kristall, 'vulkan': vulkan, 'wald': wald,
-               'insel': insel, 'baustelle': baustelle, 'schlaf': schlaf}
+               'insel': insel, 'baustelle': baustelle, 'riese': riese, 'schlaf': schlaf}
     for name in sys.argv[1:] or stuecke:             # ohne Angabe alle
         stuecke[name]().render(f'{OUT}/{name}.ogg')

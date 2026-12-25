@@ -6,6 +6,7 @@ extends Control
 signal closed
 
 const TEXTS := {
+	"giants": "Der Riese! Friss zuerst die kleinen Kugeln. Jede lässt ihm Luft ab, bis du ihn fressen kannst.",
 	"lasers": "Ein Laser! Wenn er leuchtet, macht er Kugeln kaputt. Warte, bis er aus ist.",
 	"bombs": "Eine Bombe! Prallt sie hart auf, explodiert sie. Halte Abstand!",
 	"portals": "Ein Portal! Was hineinrollt, kommt beim anderen wieder heraus.",
@@ -71,6 +72,8 @@ static func spot_radius(key: String, data: Dictionary) -> float:
 			return 110.0
 		"magnets":
 			return 90.0
+		"giants":
+			return float(e["r"]) + 25.0
 	return 70.0
 
 

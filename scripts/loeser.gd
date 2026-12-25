@@ -47,6 +47,9 @@ func run(attempts: int, from: int, to: int, seconds: float) -> void:
 				won_at = a
 				break
 			lost_by[res] = lost_by.get(res, 0) + 1
+			if _check:
+				var where: Vector2 = main.hero.global_position if is_instance_valid(main.hero) else Vector2.ZERO
+				print("CHECK Versuch ", a + 1, " ", res, " bei ", where.round(), ", noch ", main.greens.size(), " rote")
 		if _check and (main.test_resets > 0 or _worst_ms > 40.0 or _in_stone > 0):
 			print("CHECK Level ", i + 1, " rausgefallen=", main.test_resets, " im_stein=", _in_stone, " langsamster_tick_ms=", snappedf(_worst_ms, 0.1))
 		if won_at >= 0:
@@ -240,6 +243,12 @@ func _prepare_grid() -> void:
 	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
 	astar.update()
 	_static_solid.clear()
+	# Waende und Boden, sonst fuehrt der Weg um ein breites Brett durch die Wand
+	for cy in astar.region.size.y:
+		for cx in astar.region.size.x:
+			var x := (cx + 0.5) * CELL
+			if x < main.WALL or x > main.FIELD.x - main.WALL or (cy + 0.5) * CELL > main.FLOOR_Y:
+				_static_solid[Vector2i(cx, cy)] = true
 	for poly in main._stones + main._ice:
 		var r: Rect2 = Rect2(poly[0], Vector2.ZERO)
 		for v in poly:

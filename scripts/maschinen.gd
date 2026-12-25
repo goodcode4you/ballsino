@@ -18,6 +18,7 @@ const WOOD := Color(0.78, 0.5, 0.24)
 const WOOD_LIGHT := Color(0.92, 0.66, 0.36)
 const METAL := Color(0.72, 0.74, 0.8)
 const METAL_DARK := Color(0.32, 0.33, 0.4)
+const MAX_FIT := 66.0 # Riesen, die noch dicker sind, passen nicht in Kanone und Portal
 
 
 ## Sandfreie Flaeche (Polygone) fuer eine Maschine, damit sie nicht im Sand steckt.
@@ -298,7 +299,7 @@ class Cannon extends Node2D:
 		if _ball == null:
 			var c := _catch_point()
 			for k in kullis:
-				if not is_instance_valid(k) or k.eaten or k.held or _cool.has(k):
+				if not is_instance_valid(k) or k.eaten or k.held or _cool.has(k) or (k.is_giant and k.radius > MAX_FIT):
 					continue
 				var dist: float = k.global_position.distance_to(c)
 				if dist < CATCH + k.radius * 0.5:
