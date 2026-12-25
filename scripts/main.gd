@@ -8,6 +8,7 @@ const LevelsHard := preload("res://scripts/levels_hard.gd")
 const LevelsNeu := preload("res://scripts/levels_neu.gd")
 const Levels500 := preload("res://scripts/levels_500.gd")
 const Levels600 := preload("res://scripts/levels_600.gd")
+const Welten := preload("res://scripts/welten.gd")
 const Bausteine := preload("res://scripts/bausteine.gd")
 const Huete := preload("res://scripts/huete.gd")
 const Elemente := preload("res://scripts/elemente.gd")
@@ -23,52 +24,8 @@ const Eltern := preload("res://scripts/eltern.gd")
 const Schlaf := preload("res://scripts/schlaf.gd")
 const MACHINE_KEYS := ["belts", "seesaws", "cannons", "lifts"]
 
-const LEVELS_PER_WORLD := 22
-## Drei Welten: Gartenerde, Schnee und Zuckerwatte. Gaenge darin bleiben offen.
-const WORLDS := [
-	{
-		"name": "Gartenerde", "bg": preload("res://assets/sprites/bg_erde.jpg"),
-		"tex": preload("res://assets/textures/earth.png"), "colored": 1.0, "tint": Color(1, 1, 1),
-		"rim_col": Color(0.35, 0.22, 0.12), "rim_amt": 0.55,
-		"top_col": Color(0.42, 0.78, 0.28), "top_amt": 1.0, "top_px": 11.0, "tex_scale": 460.0,
-		"crumbs": Color(0.45, 0.3, 0.17), "grass": true, "low_top_col": Color(0.66, 0.48, 0.32),
-	},
-	{
-		"name": "Schneeland", "bg": preload("res://assets/sprites/bg_schnee.jpg"),
-		"tex": preload("res://assets/textures/snow.png"), "colored": 1.0, "tint": Color(1, 1, 1),
-		"rim_col": Color(0.55, 0.68, 0.92), "rim_amt": 0.6,
-		"top_col": Color(1.0, 1.0, 1.0), "top_amt": 0.8, "top_px": 8.0, "tex_scale": 560.0,
-		"crumbs": Color(0.92, 0.96, 1.0),
-	},
-	{
-		"name": "Zuckerwatte", "bg": preload("res://assets/sprites/bg_watte.jpg"),
-		"tex": preload("res://assets/textures/candy.png"), "colored": 1.0, "tint": Color(1, 1, 1),
-		"rim_col": Color(0.85, 0.35, 0.6), "rim_amt": 0.55,
-		"top_col": Color(1.0, 0.92, 0.97), "top_amt": 0.7, "top_px": 9.0, "tex_scale": 600.0,
-		"crumbs": Color(1.0, 0.7, 0.86),
-	},
-	{
-		"name": "Weltall", "bg": preload("res://assets/sprites/bg_weltall.jpg"),
-		"tex": preload("res://assets/textures/moon.png"), "colored": 1.0, "tint": Color(1, 1, 1),
-		"rim_col": Color(0.4, 0.38, 0.55), "rim_amt": 0.6,
-		"top_col": Color(0.92, 0.92, 1.0), "top_amt": 0.6, "top_px": 6.0, "tex_scale": 520.0,
-		"crumbs": Color(0.7, 0.68, 0.78),
-	},
-	{
-		"name": "Unterwasser", "bg": preload("res://assets/sprites/bg_meer.jpg"),
-		"tex": preload("res://assets/textures/sponge.png"), "colored": 1.0, "tint": Color(1, 1, 1),
-		"rim_col": Color(0.75, 0.45, 0.1), "rim_amt": 0.6,
-		"top_col": Color(1.0, 0.95, 0.65), "top_amt": 0.55, "top_px": 6.0, "tex_scale": 460.0,
-		"crumbs": Color(0.98, 0.84, 0.35),
-	},
-	{
-		"name": "Bienenstock", "bg": preload("res://assets/sprites/bg_bienen.jpg"),
-		"tex": preload("res://assets/textures/wax.png"), "colored": 1.0, "tint": Color(1, 1, 1),
-		"rim_col": Color(0.7, 0.35, 0.05), "rim_amt": 0.6,
-		"top_col": Color(1.0, 0.92, 0.6), "top_amt": 0.6, "top_px": 6.0, "tex_scale": 480.0,
-		"crumbs": Color(1.0, 0.7, 0.15),
-	},
-]
+const LEVELS_PER_WORLD := Welten.PER_WORLD
+const WORLDS := Welten.LOOKS
 const TEX_STONE := preload("res://assets/textures/stein_block.png")
 const TEX_FRAME := preload("res://assets/textures/stein_rahmen.png")
 const SND_DIG := preload("res://assets/sounds/dig.wav")
@@ -86,11 +43,6 @@ const SND_PUFF := preload("res://assets/sounds/puff.wav")
 const SND_KANONE := preload("res://assets/sounds/kanone.wav")
 const SND_DING := preload("res://assets/sounds/ding.wav")
 const SND_KLONK := preload("res://assets/sounds/klonk.wav")
-const MUSIC := [
-	preload("res://assets/music/welt1.ogg"), preload("res://assets/music/welt2.ogg"),
-	preload("res://assets/music/welt3.ogg"), preload("res://assets/music/welt4.ogg"),
-	preload("res://assets/music/welt5.ogg"), preload("res://assets/music/welt6.ogg"),
-]
 const LULLABY := preload("res://assets/music/schlaf.ogg")
 const MUSIC_DB := -12.0
 
@@ -135,7 +87,8 @@ var _buzz_cd := 0.0
 var _plop_cd := 0.0
 var _players: Array = []
 var _music: AudioStreamPlayer
-var _music_idx := -1
+var _song: AudioStreamOggVorbis # was gerade laufen soll
+var _world: Dictionary = WORLDS[0] # Aussehen und Lied des Levels
 var opt_music := true
 var opt_sfx := true
 var opt_vibe := true
@@ -348,6 +301,10 @@ func _maybe_screenshot() -> void:
 					_on_back_button()
 				"kugel":
 					_open_wardrobe()
+				"level": # anderes Level laden (ab 0)
+					_load_level(int(v))
+				"welt": # dasselbe Level im Aussehen der Welt Nummer v (ab 0)
+					_build_level(ALL_LEVELS[level_index], Welten.of_world(int(v)))
 				"tipp":
 					_show_tip()
 				"tag":
@@ -499,18 +456,18 @@ func _exit_tree() -> void:
 
 ## Hintergrundmusik der Welt (jede Welt hat ihr eigenes Lied). Schlaeft die
 ## Kugel, spielt stattdessen das Schlaflied.
-func _update_music(index: int) -> void:
-	var want := MUSIC.size() if _sleep else (index / LEVELS_PER_WORLD) % MUSIC.size()
+func _update_music() -> void:
+	var want: AudioStreamOggVorbis = LULLABY if _sleep else _world["song"]
 	# Ohne Bildschirm (automatische Pruefung) keine Musik: dort hoert sie niemand
 	if not opt_music or OS.get_cmdline_user_args().size() > 0 or DisplayServer.get_name() == "headless":
 		if _music_tween:
 			_music_tween.kill()
 		_music.stop()
-		_music_idx = -1
+		_song = null
 		return
-	if want == _music_idx and (_music.playing or _sleep):
+	if want == _song and (_music.playing or _sleep):
 		return
-	_music_idx = want
+	_song = want
 	if _music_tween:
 		_music_tween.kill()
 	if _sleep:
@@ -522,7 +479,7 @@ func _update_music(index: int) -> void:
 		_music_tween.tween_property(_music, "volume_db", -60.0, 4.0)
 		_music_tween.tween_callback(_music.stop)
 		return
-	_start_song(MUSIC[want], MUSIC_DB)
+	_start_song(want, MUSIC_DB)
 
 
 func _start_song(song: AudioStreamOggVorbis, volume_db: float) -> void:
@@ -538,29 +495,27 @@ func _load_level(index: int) -> void:
 	_special = ""
 	level_index = index
 	_save_progress()
-	_build_level(ALL_LEVELS[index], index)
+	_build_level(ALL_LEVELS[index], Welten.of_world(index / LEVELS_PER_WORLD))
 
 
 ## Tageslevel ("tag") oder eigenes Level aus dem Editor ("eigen").
-func _load_special(data: Dictionary, mode: String, look_index: int) -> void:
+func _load_special(data: Dictionary, mode: String, world: Dictionary) -> void:
 	_special = mode
 	_custom_level = data
-	_special_look = look_index
-	_build_level(data, look_index)
+	_build_level(data, world)
 
 
 func _reload() -> void:
 	if _special != "":
-		_build_level(_custom_level, _special_look)
+		_build_level(_custom_level, _world)
 	else:
 		_load_level(level_index)
 
 
 var _special := "" # "", "tag" oder "eigen"
-var _special_look := 0
 
 
-func _build_level(data: Dictionary, index: int) -> void:
+func _build_level(data: Dictionary, world: Dictionary) -> void:
 	if data.has("water") or data.has("clouds"): # Wasser und Wolke gibt es nicht mehr
 		data = data.duplicate()
 		data.erase("water")
@@ -572,15 +527,16 @@ func _build_level(data: Dictionary, index: int) -> void:
 	kullis.clear()
 	greens.clear()
 	_dragging = false
-	_update_music(index)
+	_world = world
+	_update_music()
 
 	level_root = Node2D.new()
 	add_child(level_root)
 	move_child(level_root, 0)
 
 	var bg := Sprite2D.new()
-	var world: Dictionary = WORLDS[(index / LEVELS_PER_WORLD) % WORLDS.size()]
 	bg.texture = world["bg"]
+	bg.material = Welten.sky_material(world)
 	bg.centered = false
 	level_root.add_child(bg)
 
@@ -777,14 +733,14 @@ func _build_level(data: Dictionary, index: int) -> void:
 		_bees.append(bee)
 	_update_danger()
 
-	_level_label.text = "%d / %d" % [index + 1, ALL_LEVELS.size()]
+	_level_label.text = "%d / %d" % [level_index + 1, ALL_LEVELS.size()]
 	_hint_label.text = data.get("hint", "")
 	if _special == "tag":
 		_level_label.text = "Tageslevel"
 	elif _special == "eigen":
 		_level_label.text = "Eigenes"
-	elif index % LEVELS_PER_WORLD == 0:
-		_hint_label.text = "Welt %d: %s\n%s" % [index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
+	elif level_index % LEVELS_PER_WORLD == 0:
+		_hint_label.text = "Welt %d: %s\n%s" % [level_index / LEVELS_PER_WORLD + 1, world["name"], data["hint"]]
 	# Lange Hinweise kleiner schreiben und umbrechen, sonst fehlen die Raender
 	var longest := 0
 	for line in _hint_label.text.split("\n"):
@@ -1837,7 +1793,7 @@ func _world_count() -> int:
 
 
 func _world_name(w: int) -> String:
-	return WORLDS[w % WORLDS.size()]["name"]
+	return Welten.of_world(w)["name"]
 
 
 func _world_stars(w: int) -> int:
@@ -1857,6 +1813,9 @@ func _set_menu(page: Control, for_parents := false) -> void:
 	_ui.add_child(page)
 
 
+const PAGE_COLOR := Color(0.93, 0.96, 1.0)
+
+
 ## back: was die Zurueck-Taste von Android auf dieser Seite macht
 func _menu_page(title: String, back := _close_menu) -> Control:
 	var page := Control.new()
@@ -1864,7 +1823,7 @@ func _menu_page(title: String, back := _close_menu) -> Control:
 	page.set_meta("zurueck", back)
 	_set_menu(page)
 	var shade := ColorRect.new()
-	shade.color = Color(0.93, 0.96, 1.0, 0.97)
+	shade.color = Color(PAGE_COLOR, 0.97)
 	shade.size = Vector2(FIELD)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_menu.add_child(shade)
@@ -2074,7 +2033,7 @@ func _open_custom(entry: Dictionary, from: String) -> void:
 		own.save_all()
 	var data: Dictionary = entry["level"].duplicate(true)
 	data["hint"] = entry["name"]
-	_load_special(data, "eigen", int(data.get("look", 0)) * LEVELS_PER_WORLD)
+	_load_special(data, "eigen", WORLDS[int(data.get("look", 0)) % WORLDS.size()])
 
 
 # ---------------------------------------------------------------- Eltern-Bereich
@@ -2182,7 +2141,7 @@ func _fall_asleep() -> void:
 	_ui.add_child(_sleep)
 	_moon.visible = false
 	level_root.process_mode = Node.PROCESS_MODE_DISABLED
-	_update_music(level_index)
+	_update_music()
 	_save_progress()
 	DisplayServer.screen_set_keep_on(false) # das Handy darf auch einschlafen
 
@@ -2193,7 +2152,7 @@ func _wake_up() -> void:
 	DisplayServer.screen_set_keep_on(true)
 	if _win_box.visible: # geschafftes Level: weiter geht es mit "Weiter"
 		level_root.process_mode = Node.PROCESS_MODE_INHERIT
-		_update_music(level_index)
+		_update_music()
 	else:
 		_reload()
 
@@ -2235,7 +2194,7 @@ func _start_daily() -> void:
 	if _menu:
 		_menu.queue_free()
 		_menu = null
-	_load_special(Tageslevel.level(), "tag", Tageslevel.day_number() * LEVELS_PER_WORLD)
+	_load_special(Tageslevel.level(), "tag", Welten.of_world(Tageslevel.day_number()))
 
 
 func _hat_open(id: String) -> bool:
@@ -2310,25 +2269,16 @@ func _world_tile(w: int, current: bool) -> Control:
 	tile.custom_minimum_size = Vector2(330, 230)
 	tile.clip_contents = true
 	tile.mouse_filter = Control.MOUSE_FILTER_PASS # sonst kommt das Wischen nicht beim Scrollen an
-	var st := StyleBoxTexture.new()
-	st.texture = WORLDS[w % WORLDS.size()]["bg"]
-	st.region_rect = Rect2(0, 420, 720, 500)
-	var st_p := st.duplicate() as StyleBoxTexture
-	st_p.modulate_color = Color(0.85, 0.85, 0.85)
-	for s2 in ["normal", "hover", "focus"]:
-		tile.add_theme_stylebox_override(s2, st)
-	tile.add_theme_stylebox_override("pressed", st_p)
+	for s2 in ["normal", "hover", "focus", "pressed"]:
+		tile.add_theme_stylebox_override(s2, StyleBoxEmpty.new())
+	var pic := Welten.picture(Welten.of_world(w), Vector2(330, 230), 420, 66)
+	tile.add_child(pic)
+	# gedrueckt dunkler (bricht Scrollen das Druecken ab, kommt kein button_up)
+	tile.draw.connect(func() -> void:
+		var down := tile.get_draw_mode() == BaseButton.DRAW_PRESSED
+		pic.modulate = Color(0.85, 0.85, 0.85) if down else Color.WHITE)
 	tile.pressed.connect(_open_world.bind(w))
-	var frame := Panel.new()
-	frame.size = Vector2(330, 230)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fs := StyleBoxFlat.new()
-	fs.bg_color = Color(0, 0, 0, 0)
-	fs.set_corner_radius_all(24)
-	fs.border_color = Color(1.0, 0.76, 0.22) if current else Color(1, 1, 1, 0.9)
-	fs.set_border_width_all(8 if current else 4)
-	frame.add_theme_stylebox_override("panel", fs)
-	tile.add_child(frame)
+	tile.add_child(_round_frame(Vector2(330, 230), current))
 	var name_l := _make_label(34, Color.WHITE, Color(0.2, 0.25, 0.45), 10)
 	name_l.text = "Welt %d\n%s" % [w + 1, _world_name(w)]
 	name_l.position = Vector2(0, 14)
@@ -2354,6 +2304,65 @@ func _world_tile(w: int, current: bool) -> Control:
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(stars)
 	return tile
+
+
+## Fortschritt ohne Zahlen: Mit jedem geschafften Level der Welt rollt die Kugel
+## ein Stueck weiter zur Fahne.
+func _add_progress(pic: Control, w: int, earth: float) -> void:
+	var first := w * LEVELS_PER_WORLD
+	var count := mini(LEVELS_PER_WORLD, ALL_LEVELS.size() - first)
+	var won := range(first, first + count).filter(func(i: int) -> bool: return _done.has(i)).size()
+	var ground := pic.size.y - earth
+	var goal := pic.size.x - 38.0
+	var flag := Node2D.new()
+	flag.position = Vector2(goal, ground + Welten.strip_top(goal) + 4.0)
+	flag.draw.connect(func() -> void:
+		flag.draw_line(Vector2.ZERO, Vector2(0, -78), Color(0.35, 0.3, 0.42), 6.0)
+		flag.draw_colored_polygon(PackedVector2Array([Vector2(-2, -78), Vector2(-44, -62), Vector2(-2, -46)]), Color(1.0, 0.76, 0.22)))
+	pic.add_child(flag)
+	var ball := Sprite2D.new()
+	ball.texture = KulliScript.SKINS["green"]
+	var r := 27.0
+	ball.scale = Vector2.ONE * r * 2.0 / ball.texture.get_width()
+	var x := lerpf(46.0, goal - 34.0, float(won) / count)
+	ball.position = Vector2(x, ground + Welten.strip_top(x) - r + 2.0)
+	pic.add_child(ball)
+	var face := KulliScript.Gesicht.new()
+	face.skin = "green"
+	ball.add_child(face)
+	if hat != "":
+		var acc := Huete.new()
+		acc.kind = hat
+		ball.add_child(acc)
+	if won == count:
+		face.emote("juhu", 6.0)
+
+
+## Runder Rahmen um ein Bild, gelb fuer die Welt, in der man gerade spielt.
+func _round_frame(size: Vector2, current: bool) -> Panel:
+	var frame := Panel.new()
+	frame.draw.connect(_round_corners.bind(frame, 24.0))
+	frame.size = size
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0, 0, 0, 0)
+	fs.set_corner_radius_all(24)
+	fs.border_color = Color(1.0, 0.76, 0.22) if current else Color(1, 1, 1, 0.9)
+	fs.set_border_width_all(8 if current else 4)
+	frame.add_theme_stylebox_override("panel", fs)
+	return frame
+
+
+## Deckt die vier Ecken mit der Seitenfarbe ab, damit ein Bild rund aussieht.
+func _round_corners(pic: Control, r: float) -> void:
+	for k in 4:
+		var corner := pic.size * Vector2([0, 1, 1, 0][k], [0, 0, 1, 1][k])
+		var inward := Vector2([1, -1, -1, 1][k], [1, 1, -1, -1][k])
+		var pts := PackedVector2Array([corner])
+		for i in 9:
+			var a := PI / 2.0 * i / 8.0
+			pts.append(corner + inward * r * (Vector2.ONE - Vector2(cos(a), sin(a))))
+		pic.draw_colored_polygon(pts, PAGE_COLOR)
 
 
 func _open_world(w: int) -> void:
@@ -2387,9 +2396,14 @@ func _open_world(w: int) -> void:
 			b.add_theme_color_override("font_color", Color(0.85, 0.1, 0.25))
 		b.pressed.connect(_pick_level.bind(i))
 		grid.add_child(b)
+	var pic := Welten.picture(Welten.of_world(w), Vector2(650, 170), 520, 62)
+	pic.position = Vector2(35, 885)
+	_add_progress(pic, w, 62.0)
+	pic.add_child(_round_frame(pic.size, false))
+	m.add_child(pic)
 	var legend := _make_label(28, Color(0.3, 0.4, 0.6), Color.WHITE, 6)
 	legend.text = "Grün = geschafft"
-	legend.position = Vector2(0, 1060)
+	legend.position = Vector2(0, 1072)
 	legend.size = Vector2(FIELD.x, 50)
 	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	m.add_child(legend)

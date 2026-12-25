@@ -1,17 +1,20 @@
-"""Komponiert die sechs Welt-Musikstücke und das Schlaflied und spielt sie mit
-echten Instrumentenklängen ein (assets/music/welt1..6.ogg, schlaf.ogg).
+"""Komponiert die Lieder der Welten und das Schlaflied und spielt sie mit
+echten Instrumentenklängen ein (assets/music/welt1..6.ogg, schlaf.ogg und je
+eines pro neuere Welt: regenbogen.ogg, dino.ogg, ...).
 
 Melodien, Akkordfolgen, Begleitung und Schlagzeug sind hier selbst
 geschrieben. Die Instrumentenklänge kommen aus dem Klangsatz FluidR3_GM
 (MIT-Lizenz, siehe assets/LIZENZEN.txt). Damit gehört die Musik dem Projekt.
 
-Aufruf:  python3 tools/komponist.py [welt1 ... schlaf]
+Aufruf:  python3 tools/komponist.py [welt1 ... dino ... schlaf]
 Braucht: pip install mido numpy; apt install fluidsynth fluid-soundfont-gm;
          ffmpeg mit libvorbis.
 
 Melodie-Schreibweise: Tonleiterstufe 1..7 der Dur-Tonart, ' eine Oktave
-höher, , eine Oktave tiefer, r = Pause; nach dem / die Dauer in Achteln.
-Ein | trennt Takte (wird geprüft).
+höher, , eine Oktave tiefer, # davor einen Halbton höher, r = Pause; nach dem /
+die Dauer in Achteln. Ein | trennt Takte (wird geprüft). Lieder in Moll stehen
+in der Dur-Tonart daneben und kreisen um Stufe 6 (oder 2); '3d' in der
+Akkordfolge ist der Dur-Dreiklang auf Stufe 3.
 """
 import os
 import subprocess
@@ -36,7 +39,11 @@ def degree_pitch(key_root, deg, octs=0):
 
 
 def chord(key_root, deg, seventh=False):
+    major = isinstance(deg, str)                     # '3d' = Dur statt Moll
+    deg = int(deg[0]) if major else deg
     tones = [degree_pitch(key_root, deg + k) for k in (0, 2, 4)]
+    if major:
+        tones[1] += 1
     if seventh:
         tones.append(degree_pitch(key_root, deg + 6))
     return tones
@@ -53,8 +60,8 @@ def parse(text, key_root):
                 notes.append((int(dur), None))
                 continue
             octs = name.count("'") - name.count(',')
-            deg = int(name.strip("',"))
-            notes.append((int(dur), degree_pitch(key_root, deg, octs)))
+            deg = int(name.strip("#',"))
+            notes.append((int(dur), degree_pitch(key_root, deg, octs) + name.count('#')))
         bars.append(notes)
     return bars
 
@@ -70,6 +77,7 @@ class Song:
         self.events = []
         self.programs = {}
         self.prog = []
+        self.quality = '4'
 
     def setup(self, ch, program, vol, reverb, chorus=0):
         self.programs[ch] = program
@@ -134,6 +142,15 @@ class Song:
             elif pattern == 'calypso':
                 for off, n, d in [(0, root, 1.4), (1.5, root, .45), (2, fifth, .9), (3.5, root + 12, .45)]:
                     self.note(ch, t + int(off * TPB), int(d * TPB), n, vel - (0 if off == 0 else 10))
+            elif pattern == 'sechsacht':
+                self.note(ch, t, TPB, root, vel)
+                self.note(ch, t + 3 * TPB // 2, TPB, fifth if b % 2 else root, vel - 8)
+            elif pattern == 'galopp':
+                for i in range(4):
+                    n = fifth if i == 3 and b % 2 else root
+                    self.note(ch, t + i * TPB, TPB // 2 - 30, n, vel - (0 if i % 2 == 0 else 8))
+                    self.note(ch, t + i * TPB + TPB // 2, TPB // 4 - 15, n, vel - 20)
+                    self.note(ch, t + i * TPB + 3 * TPB // 4, TPB // 4 - 15, n, vel - 14)
             elif pattern == 'laufen':
                 nxt = place(chord(self.key, self.prog[(b + 1) % len(self.prog)])[0])
                 third = chord(self.key, deg)[1]
@@ -165,6 +182,10 @@ class Song:
                 for i in (1, 2):
                     for n in notes:
                         self.note(ch, t + i * TPB, TPB - 60, n, vel - (0 if i == 1 else 6))
+            elif pattern == 'sechsacht':
+                for i in (1, 2, 4, 5):
+                    for n in notes:
+                        self.note(ch, t + i * TPB // 2, TPB // 2 - 40, n, vel - (6 if i in (2, 5) else 0))
             elif pattern == 'glitzer':
                 for i in range(self.beats):
                     if self.rng.random() < 0.7:
@@ -224,6 +245,59 @@ class Song:
                 if fill:
                     for i in range(4):
                         hit(3 + i / 4, 77, vel - 12)
+            elif pattern == 'schimmer':
+                for i in range(8):
+                    hit(i / 2, 82, vel - 24 + (6 if i % 2 == 0 else 0))     # Schüttelei
+                hit(0, 36, vel - 6); hit(2.5, 36, vel - 16)
+                hit(1, 54, vel - 24); hit(3, 54, vel - 22)                  # Tamburin
+                if b % 4 == 3:
+                    hit(3, 81, vel - 24)                                    # Triangel
+            elif pattern == 'stampfen':
+                hit(0, 41, vel + 6); hit(0, 36, vel); hit(2, 41, vel - 2); hit(2, 36, vel - 10)
+                hit(1, 73, vel - 22); hit(3, 73, vel - 22)                  # Guiro
+                hit(1.5, 64, vel - 18); hit(3.5, 63, vel - 16)              # Conga
+                if fill:
+                    hit(3, 45, vel - 6); hit(3.5, 43, vel - 4)
+            elif pattern == 'backen':
+                hit(0, 36, vel - 12); hit(2, 36, vel - 16)
+                hit(1, 76, vel - 22); hit(3, 76, vel - 22); hit(3.5, 77, vel - 28)
+                for i in range(4):
+                    hit(i + .5, 42, vel - 30)
+                if b % 4 == 3:
+                    hit(3, 81, vel - 22)
+            elif pattern == 'tropfen':
+                hit(0, 36, vel - 14)
+                hit([2.5, 1.5, 3, 2][b % 4], 76, vel - 24)                  # ein Tropfen
+                hit(2, 82, vel - 30); hit(3, 82, vel - 32)
+                if fill:
+                    hit(3.5, 81, vel - 26)
+            elif pattern == 'abenteuer':
+                hit(0, 41, vel); hit(1.5, 41, vel - 14); hit(2, 43, vel - 6)
+                hit(3, 45, vel - 12); hit(3.5, 43, vel - 16)
+                for i in range(8):
+                    hit(i / 2, 70, vel - 26 + (6 if i % 2 else 0))
+                hit(0, 36, vel - 4)
+                if fill:
+                    for i in range(4):
+                        hit(3 + i / 4, 45 if i % 2 else 47, vel - 10 + 2 * i)
+            elif pattern == 'waldwalzer':
+                hit(0, 36, vel - 16)
+                hit(1, 82, vel - 26); hit(2, 82, vel - 28); hit(2.5, 82, vel - 34)
+                if b % 4 == 3:
+                    hit(2, 75, vel - 24)                                    # Klanghölzer
+            elif pattern == 'shanty':
+                hit(0, 36, vel); hit(1.5, 54, vel - 10); hit(1.5, 39, vel - 20)
+                for i in range(6):
+                    hit(i / 2, 70, vel - 26 + (8 if i % 3 == 0 else 0))
+                if fill:
+                    hit(2, 54, vel - 18); hit(2.5, 54, vel - 14)
+            elif pattern == 'baustelle':
+                hit(0, 36, vel); hit(2, 36, vel - 6)
+                hit(1, 39, vel - 14); hit(3, 39, vel - 14)
+                for i in range(8):
+                    hit(i / 2, 42, vel - 26 + (6 if i % 2 == 0 else 0))
+                if b % 2:                                                   # Hammer
+                    hit(2.5, 76, vel - 10); hit(3, 76, vel - 4); hit(3.5, 76, vel - 10)
 
     # ---------------------------------------------------------- Ausgabe
 
@@ -280,7 +354,7 @@ class Song:
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR),
                             '-ac', '2', '-i', f32, '-af',
                             f'volume={-16.0 - lufs:.2f}dB,alimiter=limit=0.85:level=false',
-                            '-c:a', 'libvorbis', '-q:a', '4', path], check=True)
+                            '-c:a', 'libvorbis', '-q:a', self.quality, path], check=True)
         print(f'{self.name}: {sec:.1f} s Schleife')
 
 
@@ -288,8 +362,9 @@ class Song:
 # GM-Instrumente: 0 Klavier, 8 Celesta, 9 Glockenspiel, 10 Spieluhr,
 # 11 Vibraphon, 12 Marimba, 13 Xylophon, 24 Nylongitarre, 32 Kontrabass,
 # 33 E-Bass, 38 Synthbass, 43 Kontrabass (gestrichen), 45 Pizzicato,
-# 48 Streicher, 52 Chor, 70 Fagott, 71 Klarinette, 73 Flöte, 89 warme Fläche,
-# 114 Steeldrums.
+# 46 Harfe, 47 Pauken, 48 Streicher, 52 Chor, 57 Posaune, 58 Tuba, 60 Horn,
+# 68 Oboe, 70 Fagott, 71 Klarinette, 73 Flöte, 79 Okarina, 89 warme Fläche,
+# 105 Banjo, 110 Geige, 114 Steeldrums; 21 Akkordeon, 22 Mundharmonika.
 
 def welt1():
     s = Song('welt1 Garten', 112, 4, 53, 1)          # F-Dur
@@ -407,6 +482,191 @@ def welt6():
     return s
 
 
+def regenbogen():
+    """Leicht und strahlend: die Melodie steigt immer wieder wie ein Bogen auf."""
+    s = Song('regenbogen Regenbogenland', 112, 4, 51, 8)    # Es-Dur
+    s.quality = '3'
+    s.prog = [1, 3, 4, 5, 1, 6, 2, 5,  4, 5, 3, 6, 4, 2, 5, 1]
+    s.setup(0, 73, 104, 60); s.setup(1, 46, 96, 60); s.setup(2, 48, 52, 80)
+    s.setup(3, 32, 100, 20); s.setup(4, 9, 54, 80)
+    b_teil = """
+        6/2 1'/1 6/1 4'/2 1'/2 | 7/2 2'/1 7/1 5'/2 2'/2 | 5/2 7/1 5/1 3'/2 7/2 | 1'/3 7/1 6/4 |
+        4/1 6/1 1'/2 4'/2 3'/1 1'/1 | 2'/2 4'/2 6/2 2'/2 | 7/1 1'/1 2'/2 5/2 7/2 | 1'/6 r/2"""
+    s.melody(0, """
+        3/1 5/1 1'/2 7/1 6/1 5/2 | 5/1 3/1 7/3 5/1 3/2 | 4/1 6/1 1'/2 2'/1 1'/1 6/2 | 5/4 2'/2 7/2 |
+        3/1 5/1 1'/2 7/1 1'/1 3'/2 | 3'/2 1'/2 6/2 1'/2 | 2'/2 1'/1 6/1 4/2 6/2 | 5/6 r/2 |""" + b_teil,
+        63, 92)
+    s.melody(4, "r/8 | " * 8 + b_teil, 75, 52, check=False)   # Glockenspiel dazu
+    s.chords(1, 'arpeggio', 70)
+    s.chords(2, 'fläche', 50)
+    s.bass(3, 'puls', 78)
+    s.drums('schimmer', 74)
+    return s
+
+
+def dino():
+    """Stampfender Marsch: das tiefe Fagott ist der Dinosaurier."""
+    s = Song('dino Dinoland', 104, 4, 48, 9)                # C-Dur
+    s.quality = '3'
+    s.prog = [1, 1, 4, 1, 1, 6, 2, 5,  4, 1, 5, 1, 4, 1, 5, 1]
+    s.setup(0, 70, 116, 40); s.setup(1, 58, 96, 25); s.setup(2, 12, 84, 45)
+    s.setup(3, 45, 78, 40)
+    b_teil = """
+        1'/2 6/1 1'/1 6/2 4/2 | 5/1 6/1 5/1 3/1 1/2 3/2 | 2/2 5/1 2/1 7,/2 5/2 | 3/2 5/2 1/2 r/2 |
+        1'/2 6/1 1'/1 6/2 4/2 | 5/1 6/1 5/1 3/1 1'/2 5/2 | 7/2 5/1 4/1 2/2 7,/2 | 1/2 5,/2 1/2 r/2"""
+    s.melody(0, """
+        1/2 1/1 2/1 3/2 1/2 | 5/2 3/2 1/4 | 4/2 4/1 5/1 6/2 4/2 | 5/2 3/2 1/2 r/2 |
+        1/2 1/1 2/1 3/2 5/2 | 6/2 1'/2 6/2 3/2 | 4/2 6/1 4/1 2/2 4/2 | 5/3 4/1 2/2 r/2 |""" + b_teil,
+        48, 96)
+    # die Marimba antwortet wie ein kleiner Dino, spaeter spielt sie mit
+    s.melody(2, """
+        r/8 | r/4 1'/1 3'/1 5'/2 | r/8 | r/4 r/2 5/1 5/1 |
+        r/8 | r/4 r/2 3'/1 3'/1 | r/8 | r/4 r/2 7/1 7/1 |""" + b_teil, 60, 76, check=False)
+    s.chords(3, 'nachschlag', 72, octave=1)
+    s.bass(1, 'oompah', 88, low=31)
+    s.drums('stampfen', 80)
+    return s
+
+
+def keks():
+    """Zuckerbäckermarsch: gezupfte Geigen, im Mittelteil singt die Oboe."""
+    s = Song('keks Keksland', 114, 4, 55, 10)               # G-Dur
+    s.quality = '3'
+    s.prog = [1, 5, 1, 5, 6, 3, 4, 5,  1, 4, 2, 5, 3, 6, 5, 1]
+    s.setup(0, 45, 118, 50); s.setup(1, 68, 92, 60); s.setup(2, 24, 74, 40)
+    s.setup(3, 32, 98, 20); s.setup(4, 8, 74, 70)
+    a_teil = """
+        1/1 3/1 5/1 3/1 1'/2 5/2 | 7/1 5/1 2/1 5/1 7/2 r/2 | 1/1 3/1 5/1 3/1 1'/2 3'/2 | 2'/2 7/1 6/1 5/2 r/2 |
+        3'/1 1'/1 6/1 1'/1 3'/2 1'/2 | 7/1 5/1 3/1 5/1 7/2 5/2 | 6/1 5/1 4/1 6/1 1'/2 6/2 | 5/2 7/2 2'/2 r/2 |"""
+    s.melody(0, a_teil + "r/8 | " * 7 + "r/8", 67, 100)
+    s.melody(4, a_teil + """
+        r/4 r/2 1'/1 1'/1 | r/8 | r/4 r/2 6/1 6/1 | r/8 | r/4 r/2 7/1 7/1 | r/8 | r/8 | r/4 5'/1 3'/1 1'/2""",
+        79, 60, check=False)
+    s.melody(1, "r/8 | " * 8 + """
+        3'/3 2'/1 1'/2 5/2 | 6/3 5/1 4/2 6/2 | 2'/3 1'/1 6/2 4/2 | 5/3 6/1 7/2 2'/2 |
+        3'/3 2'/1 7/2 5/2 | 1'/3 7/1 6/2 3/2 | 5/1 6/1 7/1 1'/1 2'/2 7/2 | 1'/2 5/2 1'/2 r/2""", 67, 88)
+    s.chords(2, 'nachschlag', 66)
+    s.bass(3, 'oompah', 88)
+    s.drums('backen', 76)
+    return s
+
+
+def kristall():
+    """Ruhig und funkelnd, in Moll mit viel Nachhall."""
+    s = Song('kristall Kristallhöhle', 86, 4, 55, 11)       # e-Moll (G-Dur, Stufe 6)
+    s.quality = '3'
+    s.prog = [6, 4, 1, 5, 6, 4, 2, 3,  4, 5, 6, 1, 4, 2, '3d', 6]
+    s.setup(0, 11, 112, 100, 30); s.setup(1, 46, 84, 90); s.setup(2, 89, 70, 100, 50)
+    s.setup(3, 32, 92, 40); s.setup(4, 8, 62, 110)
+    s.melody(0, """
+        6/3 1'/1 3'/4 | 1'/3 6/1 4/4 | 5/3 3/1 5/2 1'/2 | 7/4 2'/4 |
+        6/3 1'/1 3'/2 1'/2 | 4'/3 3'/1 1'/2 6/2 | 2'/4 6/2 4/2 | 3/4 5/2 7/2 |
+        6/2 1'/2 4'/4 | 5'/2 2'/2 7/4 | 1'/2 3'/2 6/4 | 5/2 1'/2 3'/4 |
+        1'/3 6/1 4'/2 1'/2 | 2'/3 4'/1 2'/2 6/2 | 7/4 #5/2 7/2 | 6/8""", 67, 88)
+    s.chords(1, 'arpeggio', 62)
+    s.chords(2, 'fläche', 56)
+    s.chords(4, 'glitzer', 50, octave=2)
+    s.bass(3, 'lang', 76)
+    s.drums('tropfen', 62)
+    return s
+
+
+def vulkan():
+    """Abenteuer: das Horn ruft, darunter galoppieren die tiefen Streicher."""
+    s = Song('vulkan Vulkan', 122, 4, 53, 12)               # d-Moll (F-Dur, Stufe 6)
+    s.quality = '3'
+    s.prog = [6, 6, 4, 5, 6, 6, 2, '3d',  6, 4, 1, 5, 2, 6, '3d', 6]
+    s.setup(0, 60, 106, 60); s.setup(1, 48, 118, 60); s.setup(2, 45, 92, 35)
+    s.setup(3, 32, 104, 25); s.setup(4, 47, 116, 50)
+    s.melody(0, """
+        6,/3 6,/1 1/2 3/2 | 3/3 2/1 1/2 6,/2 | 1/3 6,/1 4/2 1/2 | 2/4 7,/2 5,/2 |
+        6,/3 6,/1 1/2 3/2 | 6/3 5/1 3/2 1/2 | 2/3 4/1 2/2 6,/2 | 3/4 #5,/2 7,/2 |
+        r/8 | r/8 | r/8 | r/8 | 2/2 4/2 6/2 4/2 | 3/3 1/1 6,/4 | 7,/2 1/1 7,/1 #5,/2 7,/2 | 6,/6 r/2""", 65, 94)
+    s.melody(1, "r/8 | " * 8 + """
+        6/1 1'/1 3'/1 1'/1 6'/2 3'/2 | 4'/1 3'/1 4'/1 1'/1 6/2 1'/2 | 5/1 1'/1 3'/1 1'/1 5'/2 3'/2 | 2'/1 1'/1 2'/1 7/1 5/2 7/2 |
+        2'/4 6/4 | 3'/4 1'/4 | 7/4 #5/4 | 6/6 r/2""", 65, 104)
+    s.chords(2, 'nachschlag', 78)
+    s.bass(3, 'galopp', 84)
+    s.bass(4, 'lang', 84, low=41)
+    s.drums('abenteuer', 78)
+    return s
+
+
+def wald():
+    """Märchenhafter Walzer in dorischer Tonart mit Okarina und Harfe."""
+    s = Song('wald Zauberwald', 120, 3, 50, 13)             # e-Dorisch (D-Dur, Stufe 2)
+    s.quality = '3'
+    runde = [2, 2, 1, 2, 2, 1, 5, 2,  6, 5, 1, 4, 2, 1, 5, 2]
+    s.prog = runde * 2
+    s.setup(0, 79, 98, 80); s.setup(1, 46, 92, 70); s.setup(2, 48, 56, 90)
+    s.setup(3, 32, 110, 30); s.setup(4, 73, 82, 80); s.setup(5, 11, 84, 90)
+    lied = """
+        2/2 4/1 5/1 6/2 | 6/3 5/1 4/2 | 3/2 5/1 4/1 3/2 | 2/4 r/2 |
+        2/2 4/1 6/1 2'/2 | 1'/3 7/1 5/2 | 7/2 6/1 5/1 2/2 | 4/4 2/2 |
+        1'/2 3'/2 1'/2 | 7/3 1'/1 2'/2 | 1'/2 5/2 3/2 | 6/4 4/2 |
+        2'/2 6/1 5/1 4/2 | 5/3 4/1 3/2 | 5/2 7/1 5/1 2/2 | 2/6"""
+    # zweite Stimme fuer die Wiederholung
+    dazu = """
+        6/4 4/2 | 4/6 | 5/4 1'/2 | 6/4 4/2 | 6/4 4/2 | 3/6 | 2/4 7/2 | 6/4 r/2 |
+        3'/4 6/2 | 2'/4 7/2 | 3'/4 5/2 | 1'/4 6/2 | 6/4 2'/2 | 1'/4 5/2 | 7/4 5/2 | 6/6"""
+    s.melody(0, lied + ' | ' + lied, 74, 90)
+    s.melody(4, "r/6 | " * 16 + dazu, 74, 66, check=False)
+    s.chords(1, 'arpeggio', 70)
+    s.chords(2, 'fläche', 50)
+    s.chords(5, 'glitzer', 46, octave=1)
+    s.bass(3, 'walzer', 90)
+    s.drums('waldwalzer', 80)
+    return s
+
+
+def insel():
+    """Seemannslied im Sechsachteltakt mit Akkordeon und Geige."""
+    s = Song('insel Pirateninsel', 156, 3, 50, 14)          # D-Dur, ein Takt = 6 Achtel
+    s.quality = '3'
+    s.prog = [1, 1, 4, 1, 1, 1, 5, 5, 1, 1, 4, 1, 4, 5, 1, 1,
+              4, 4, 1, 1, 5, 5, 1, 1, 4, 4, 1, 6, 2, 5, 1, 1]
+    s.setup(0, 21, 100, 40); s.setup(1, 24, 74, 35); s.setup(2, 32, 104, 20)
+    s.setup(3, 110, 74, 55)
+    b_teil = """
+        1'/2 1'/1 6/2 1'/1 | 4'/3 1'/3 | 3'/2 1'/1 5/2 1'/1 | 3'/3 1'/3 |
+        2'/2 2'/1 7/2 2'/1 | 5'/3 2'/3 | 3'/2 2'/1 1'/2 5/1 | 3/3 5/3 |
+        1'/2 1'/1 6/2 1'/1 | 4'/3 1'/3 | 3'/2 1'/1 5/2 1'/1 | 3'/3 6/3 |
+        2'/2 1'/1 6/2 4/1 | 5/2 6/1 7/2 2'/1 | 1'/2 5/1 3/2 5/1 | 1'/3 r/3"""
+    s.melody(0, """
+        5/2 3/1 1/2 3/1 | 5/2 6/1 5/3 | 6/2 4/1 6/2 1'/1 | 5/3 3/3 |
+        5/2 3/1 1/2 3/1 | 5/2 1'/1 5/3 | 2/2 5/1 7/2 5/1 | 2/3 r/3 |
+        5/2 3/1 1/2 3/1 | 5/2 6/1 5/3 | 6/2 1'/1 4'/2 1'/1 | 1'/3 5/3 |
+        6/2 1'/1 6/2 4/1 | 5/2 7/1 2'/2 7/1 | 1'/3 5/3 | 1'/3 r/3 |""" + b_teil, 62, 92)
+    s.melody(3, "r/6 | " * 16 + b_teil, 74, 60, check=False)  # Geige dazu
+    s.chords(1, 'sechsacht', 70)
+    s.bass(2, 'sechsacht', 94)
+    s.drums('shanty', 78)
+    return s
+
+
+def baustelle():
+    """Fröhliches Arbeitslied: Mundharmonika, Banjo, Tuba und ein Hammer."""
+    s = Song('baustelle Baustelle', 116, 4, 55, 15)         # G-Dur
+    s.quality = '3'
+    s.prog = [1, 4, 1, 5, 1, 4, 5, 1,  6, 4, 1, 5, 2, 4, 5, 1]
+    s.setup(0, 22, 92, 45); s.setup(1, 105, 74, 30); s.setup(2, 58, 100, 20)
+    s.setup(3, 57, 58, 40)
+    s.melody(0, """
+        5/2 5/1 6/1 5/2 3/2 | 4/2 6/2 1'/4 | 5/2 3/1 5/1 1'/2 5/2 | 2/4 5/2 r/2 |
+        5/2 5/1 6/1 5/2 1'/2 | 1'/2 6/2 4/4 | 5/1 6/1 7/1 5/1 2'/2 7/2 | 1'/4 r/4 |
+        1'/2 1'/1 7/1 6/2 3/2 | 4/2 6/1 4/1 1'/2 6/2 | 5/2 5/1 3/1 5/2 1'/2 | 7/3 6/1 5/4 |
+        6/2 6/1 5/1 4/2 2/2 | 4/2 6/2 1'/2 6/2 | 5/1 5/1 7/1 7/1 2'/2 7/2 | 1'/2 5/2 1'/2 r/2""", 67, 90)
+    # die Posaune brummt in die Pausen
+    s.melody(3, """
+        r/8 | r/8 | r/8 | r/4 r/2 7,/1 2/1 | r/8 | r/8 | r/8 | r/4 1/1 3/1 5/2 |
+        6,/4 3/4 | 4/4 6,/4 | 1/4 5/4 | 2/4 5/1 4/1 2/2 | 2/4 6,/4 | 4/4 1/4 | 5,/2 7,/2 2/2 5/2 | 1/2 5,/2 1/2 r/2""",
+        55, 74, check=False)
+    s.chords(1, 'zupfen', 66)
+    s.bass(2, 'oompah', 90, low=31)
+    s.drums('baustelle', 78)
+    return s
+
+
 def schlaf():
     """Schlaflied für das Ende der Spielzeit."""
     s = Song('schlaf Schlaflied', 66, 3, 53, 7)      # F-Dur, ruhiger Walzer
@@ -427,6 +687,8 @@ def schlaf():
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     stuecke = {'welt1': welt1, 'welt2': welt2, 'welt3': welt3, 'welt4': welt4,
-               'welt5': welt5, 'welt6': welt6, 'schlaf': schlaf}
+               'welt5': welt5, 'welt6': welt6, 'regenbogen': regenbogen, 'dino': dino,
+               'keks': keks, 'kristall': kristall, 'vulkan': vulkan, 'wald': wald,
+               'insel': insel, 'baustelle': baustelle, 'schlaf': schlaf}
     for name in sys.argv[1:] or stuecke:             # ohne Angabe alle
         stuecke[name]().render(f'{OUT}/{name}.ogg')

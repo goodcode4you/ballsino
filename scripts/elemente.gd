@@ -34,16 +34,37 @@ class Ice extends StaticBody2D:
 		var closed := poly.duplicate()
 		closed.append(poly[0])
 		draw_polyline(closed, Color(0.35, 0.62, 0.9), 3.0, true)
-		# Glanzstreifen, der langsam ueber das Eis wandert
-		var r := Rect2(poly[0], Vector2.ZERO)
+		# Glanz auf der Oberkante und Streifen, die langsam ueber das Eis wandern
+		var top := _top_edge()
+		var dir := (top[1] - top[0]).normalized()
+		var down := dir.orthogonal() * -1.0 if dir.orthogonal().y < 0.0 else dir.orthogonal()
+		var length := top[0].distance_to(top[1])
+		var thick := 0.0
 		for v in poly:
-			r = r.expand(v)
-		var x := r.position.x + fposmod(_t * 60.0, r.size.x + 60.0) - 30.0
+			thick = maxf(thick, (v - top[0]).dot(down))
+		var at := fposmod(_t * 60.0, length + 60.0) - 30.0
 		for k in 2:
-			var xx := x - k * 22.0
-			if xx > r.position.x + 4.0 and xx < r.end.x - 10.0:
-				draw_line(Vector2(xx, r.position.y + 3.0), Vector2(xx + 8.0, r.position.y + 3.0 + minf(r.size.y - 6.0, 14.0)), Color(1, 1, 1, 0.8), 3.0)
-		draw_line(r.position + Vector2(4, 3), Vector2(r.end.x - 4, r.position.y + 3), Color(1, 1, 1, 0.7), 2.0)
+			var from := at - k * 22.0
+			if from > 4.0 and from < length - 14.0:
+				var p := top[0] + dir * from + down * 3.0
+				draw_line(p, p + dir * 8.0 + down * minf(thick - 6.0, 14.0), Color(1, 1, 1, 0.8), 3.0)
+		draw_line(top[0] + dir * 5.0 + down * 3.0, top[1] - dir * 5.0 + down * 3.0, Color(1, 1, 1, 0.7), 2.0)
+
+	## Oberkante von links nach rechts, auch bei schraegen Rampen: die hoechste
+	## der langen Kanten.
+	func _top_edge() -> PackedVector2Array:
+		var longest := 0.0
+		for i in poly.size():
+			longest = maxf(longest, poly[i].distance_to(poly[(i + 1) % poly.size()]))
+		var best := PackedVector2Array([poly[0], poly[1]])
+		var best_y := INF
+		for i in poly.size():
+			var a := poly[i]
+			var b := poly[(i + 1) % poly.size()]
+			if a.distance_to(b) > longest * 0.6 and a.y + b.y < best_y:
+				best_y = a.y + b.y
+				best = PackedVector2Array([a, b]) if a.x <= b.x else PackedVector2Array([b, a])
+		return best
 
 
 # --- Magnet ----------------------------------------------------------------

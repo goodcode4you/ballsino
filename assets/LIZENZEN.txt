@@ -1,7 +1,7 @@
-Herkunft von Musik, Tönen und Stickern
-======================================
+Herkunft von Musik, Tönen, Bildern und Stickern
+===============================================
 
-Die sechs Musikstücke, das Schlaflied (assets/music/*.ogg) und alle
+Die Lieder der Welten, das Schlaflied (assets/music/*.ogg) und alle
 Soundeffekte (assets/sounds/*.wav) sind für Ballsino selbst gemacht:
 
 - Melodien, Akkorde, Begleitung und Schlagzeug stehen in tools/komponist.py.
@@ -12,6 +12,10 @@ Soundeffekte (assets/sounds/*.wav) sind für Ballsino selbst gemacht:
   auch in verkauften Programmen. Der Lizenztext folgt unten.
 
 Es werden keine fremden Musikstücke, Aufnahmen oder Geräusche verwendet.
+
+Auch die Bilder der Welten sind für Ballsino gemacht. Hintergrund und Erde von
+Regenbogenland, Dinoland, Keksland, Kristallhöhle, Vulkan, Zauberwald,
+Pirateninsel und Baustelle zeichnet tools/welten.py.
 
 
 FluidR3_GM - MIT-Lizenz

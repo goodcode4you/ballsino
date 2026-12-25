@@ -100,6 +100,13 @@ func setup(size_px: Vector2i, fill_rects: Array, stones: Array, color: Color, ho
 	for key in ["colored", "rim_col", "rim_amt", "top_col", "top_amt", "top_px", "tex_scale"]:
 		if look.has(key):
 			mat.set_shader_parameter(key, look[key])
+	if look.has("erde"): # zweite Fassung der Welt: Erde in anderen Farben
+		mat.set_shader_parameter("ton_an", true)
+		mat.set_shader_parameter("ton_farbe", look.get("erde_farbe", 0.0))
+		mat.set_shader_parameter("ton_bereich", look["tex_hell"])
+		mat.set_shader_parameter("ton_dunkel", look["erde"][0])
+		mat.set_shader_parameter("ton_mitte", look["erde"][1])
+		mat.set_shader_parameter("ton_hell", look["erde"][2])
 	mat.set_shader_parameter("field_size", Vector2(size_px))
 	mat.set_shader_parameter("cell_px", float(CELL))
 	sprite.material = mat
